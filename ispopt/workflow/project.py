@@ -1,0 +1,232 @@
+"""Validate the owner-authored project and freeze its evaluator dependencies."""
+
+from copy import deepcopy
+from hashlib import sha256
+import importlib
+from pathlib import Path
+import re
+import sys
+from types import ModuleType
+
+from ispopt.explore.decode import parse
+from ispopt.explore.engine import MAX_BATCH, MAX_ROUNDS, fingerprint
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = frozenset(
+    {"original", "iq", "train", "development", "holdout", "quality", "area_tool"}
+)
+STRATEGIES = {
+    "direct": None,
+    "released": "ispopt.explore.planner",
+    "planner-b": "benchmark.explore_ab.planner_b",
+    "planner-c": "benchmark.explore_ab.planner_c",
+}
+MATF_ASSETS = {
+    "original": "benchmark/matf_arch/original.json",
+    "iq": "benchmark/matf/pipeline.py",
+    "train": "benchmark/matf/scenes.py",
+    "development": "benchmark/matf/scenes.py",
+    "holdout": "benchmark/matf/scenes.py",
+    "quality": "benchmark/matf_arch/quality.py",
+    "area_tool": "benchmark/matf_arch/resource.py",
+}
+CORE_FILES = (
+    "ispopt/explore/decode.py",
+    "ispopt/explore/engine.py",
+    "ispopt/explore/provider.py",
+    "ispopt/workflow/cli.py",
+    "ispopt/workflow/project.py",
+    "ispopt/workflow/experiment.py",
+)
+MAX_REPEATS = 10
+_PLUGIN = re.compile(r"trusted:([^:]+\.py):([A-Za-z_]\w*)\Z")
+
+
+def assert_fields(data, keys, *, optional=frozenset()):
+    if not isinstance(data, dict) or not keys <= set(data) <= keys | optional:
+        raise ValueError(
+            "unexpected project fields; expected " + ", ".join(sorted(keys))
+        )
+
+
+def owner_file(project_dir, value):
+    if not isinstance(value, str) or not value or "\0" in value:
+        raise ValueError("project asset paths must name files")
+    path = Path(value)
+    if path.is_absolute():
+        raise ValueError("project asset paths must be relative to the project")
+    resolved = (project_dir / path).resolve()
+    if not resolved.is_relative_to(project_dir) or not resolved.is_file():
+        raise ValueError(
+            "project assets must be existing files within the project directory"
+        )
+    return resolved
+
+
+def digest(path):
+    result = sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(1024 * 1024):
+            result.update(chunk)
+    return result.hexdigest()
+
+
+def module_path(module):
+    path = ROOT.joinpath(*module.split(".")).with_suffix(".py")
+    if not path.is_file():
+        raise ValueError("selected strategy is unavailable in this checkout")
+    return path
+
+
+class Project:
+    @classmethod
+    def load(cls, manifest):
+        path = manifest.resolve(strict=True)
+        return cls(parse(path.read_bytes()), path.parent)
+
+    def __init__(self, config, directory):
+        assert_fields(
+            config,
+            {
+                "version",
+                "mode",
+                "intent",
+                "adapter",
+                "assets",
+                "strategy",
+                "budget",
+                "selection",
+            },
+        )
+        self.directory = directory
+        self.config = config
+        self.adapter_spec = config["adapter"]
+        self.strategy = config["strategy"]
+        self.budget = config["budget"]
+        assert_fields(self.budget, {"rounds", "batch", "repeats"})
+        for key, maximum in (
+            ("rounds", MAX_ROUNDS),
+            ("batch", MAX_BATCH),
+            ("repeats", MAX_REPEATS),
+        ):
+            value = self.budget[key]
+            if type(value) is not int or not 1 <= value <= maximum:
+                raise ValueError(f"budget {key} must be in 1..{maximum}")
+        if type(config["version"]) is not int or config["version"] != 1:
+            raise ValueError("project version must be 1")
+        if config["mode"] not in ("single", "comparison"):
+            raise ValueError("mode must be single or comparison")
+        if config["intent"] not in ("smoke", "exploration"):
+            raise ValueError("intent must be smoke or exploration")
+        if config["selection"] not in ("cheapest", "exact-preferred"):
+            raise ValueError("invalid selection policy")
+        if not isinstance(self.strategy, str) or self.strategy not in STRATEGIES:
+            raise ValueError("unknown workflow strategy")
+        if config["mode"] == "comparison" and self.strategy == "direct":
+            raise ValueError("comparisons require a system strategy")
+        if not isinstance(self.adapter_spec, str):
+            raise ValueError("invalid project adapter")
+        self.plugin = _PLUGIN.fullmatch(self.adapter_spec)
+        if self.adapter_spec == "matf-arch":
+            if config["assets"] != "matf-arch-v1":
+                raise ValueError("matf-arch requires the matf-arch-v1 assets preset")
+            self.paths = {name: ROOT / path for name, path in MATF_ASSETS.items()}
+        elif self.plugin:
+            if self.strategy in ("planner-b", "planner-c"):
+                raise ValueError("planner-b and planner-c require the MATF graph")
+            assets = config["assets"]
+            assert_fields(assets, ASSETS, optional={"dependencies"})
+            deps = assets.get("dependencies", [])
+            if not isinstance(deps, list):
+                raise ValueError("asset dependencies must be a list of relative paths")
+            self.paths = {name: owner_file(directory, assets[name]) for name in ASSETS}
+            self.paths.update(
+                {
+                    f"dependency-{index}": owner_file(directory, path)
+                    for index, path in enumerate(deps)
+                }
+            )
+            self.paths["adapter"] = owner_file(directory, self.plugin[1])
+        else:
+            raise ValueError("adapter must be matf-arch or trusted:module.py:factory")
+
+    def frozen(self):
+        paths = dict(self.paths)
+        paths.update({f"core:{file}": ROOT / file for file in CORE_FILES})
+        if self.strategy != "direct":
+            released = STRATEGIES["released"]
+            paths["planner:released"] = module_path(released)
+            paths[f"planner:{self.strategy}"] = module_path(STRATEGIES[self.strategy])
+        hashes = {}
+        seen = {}
+        for role, path in sorted(paths.items()):
+            if path not in seen:
+                seen[path] = digest(path)
+            hashes[role] = seen[path]
+        return hashes
+
+    def load_adapter(self, *, trust_plugin):
+        if not self.plugin:
+            from ispopt.explore.matf import Matf
+
+            return Matf()
+        if not trust_plugin:
+            raise ValueError(
+                "a trusted local adapter requires --trust-local-adapter at init"
+            )
+        path = self.paths["adapter"]
+        # Execute the verified source directly, avoiding an old bytecode cache.
+        source = path.read_bytes()
+        module_name = (
+            f"_ispopt_adapter_{fingerprint([str(path), sha256(source).hexdigest()])}"
+        )
+        module = ModuleType(module_name)
+        module.__file__ = str(path)
+        sys.modules[module_name] = module
+        try:
+            exec(compile(source, str(path), "exec"), module.__dict__)
+            factory = getattr(module, self.plugin[2], None)
+            if not callable(factory):
+                raise ValueError("trusted adapter factory is missing")
+            adapter = factory(deepcopy(self.config), self.directory)
+        except Exception:
+            sys.modules.pop(module_name, None)
+            raise
+        if not isinstance(getattr(adapter, "name", None), str) or not isinstance(
+            getattr(adapter, "objective", None), dict
+        ):
+            raise ValueError("adapter must supply a task name and a JSON objective")
+        for method in ("identity", "baseline", "normalize", "evaluate", "audit"):
+            if not callable(getattr(adapter, method, None)):
+                raise ValueError(f"adapter must supply {method}()")
+        return adapter
+
+    @property
+    def public(self):
+        return {
+            "mode": self.config["mode"],
+            "intent": self.config["intent"],
+            "adapter": "local" if self.plugin else "matf-arch",
+            "selection": self.config["selection"],
+            "budget": self.budget,
+        }
+
+    def groups(self):
+        arms = (
+            ("direct", "system") if self.config["mode"] == "comparison" else ("single",)
+        )
+        return [
+            {
+                "id": f"{arm}-{repeat:02}",
+                "arm": arm,
+                "repeat": repeat,
+                "strategy": "direct" if arm == "direct" else self.strategy,
+            }
+            for repeat in range(1, self.budget["repeats"] + 1)
+            for arm in arms
+        ]
+
+
+def planner(strategy):
+    module = STRATEGIES[strategy]
+    return (lambda _: {}) if module is None else importlib.import_module(module).plan

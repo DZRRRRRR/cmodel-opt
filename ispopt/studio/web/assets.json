@@ -1,0 +1,4 @@
+{
+  "styles": ["styles.css", "quality.css"],
+  "scripts": ["quality-math.js", "quality-input.js", "quality-viewer.js", "app.js"]
+}

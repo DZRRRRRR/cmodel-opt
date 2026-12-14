@@ -1,4 +1,19 @@
-# 从 CModel 优化 ISP 面积的实施方案
+# ISP CModel 优化流程与交互复盘
+
+从冻结 CModel、IQ、输入和评测工具开始，经 AI 结构提案、开发评测、失败反馈、等预算对照、唯一锁定和独立盲验，交付可复盘的流程报告与脱敏证据包。
+
+- **[优化流程手册](docs/workflow.md)**　从离线示例开始，接入项目评测并执行完整实验。 [项目适配器指南](docs/workflow-adapter.md)
+- **[离线交互工作台 HTML](docs/studio/index.html)**　下载后用浏览器打开，查看真实 MATF 对照中的算法 DAG、候选谱系、画质、资源和验收。 [工作台使用说明](docs/studio.md)
+- **[非 MATF 离线示例](examples/workflow/project.json)**　用本地预写提案脚本跑通实际编译、反馈与验收。 [公开 MATF 项目清单](examples/workflow/matf-arch.json) · [A、B、C 等预算实验报告](benchmark/results/explore_ab/report.md)
+- **[可选面积工具接口](docs/area-interface.md)**　构造冻结请求、验证响应，与同口径基线比较。 [工业化审查](docs/industrial-review-astra.md)
+- **[专家画质与工程审查](docs/studio.md)**　查看样本来源、ROI 原生码值及候选证据。 [画质工作台截图](docs/studio/quality.png) · [工程审查](docs/studio/engineering-review.md) · [工作台验收](docs/studio/acceptance.md)
+
+~~~sh
+bash examples/workflow/studio-smoke.sh "$PWD/.runs/workflow/demo"
+python3 -m ispopt.workflow report "$PWD/.runs/workflow/demo" --format markdown
+~~~
+
+## 实现背景与原有工程指南
 
 **[MATF 自主算法探索闭环](docs/exploration-loop.md)**　以开放整数图或父图修改提交算法，逐轮回传资源与画质证据，锁定唯一交付项后执行本次独立留出。既有等预算实验见 [MATF 全架构历史报告](benchmark/results/matf_arch/report.md)。
 

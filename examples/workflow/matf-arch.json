@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "mode": "comparison",
+  "intent": "exploration",
+  "adapter": "matf-arch",
+  "assets": "matf-arch-v1",
+  "strategy": "released",
+  "budget": {
+    "rounds": 3,
+    "batch": 2,
+    "repeats": 2
+  },
+  "selection": "exact-preferred"
+}

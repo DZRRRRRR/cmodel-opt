@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Studio engineering evidence v1",
+  "oneOf": [{"$ref": "#/$defs/caseReview"}, {"$ref": "#/$defs/attemptReview"}],
+  "$defs": {
+    "endpoint": {
+      "type": "object", "required": ["id", "description", "bitDepth"],
+      "properties": {
+        "id": {"type": "string"},
+        "description": {"type": ["string", "null"]},
+        "bitDepth": {"type": ["integer", "null"]}
+      }
+    },
+    "statement": {
+      "type": "object", "required": ["title", "description", "source"],
+      "properties": {
+        "title": {"type": "string"}, "description": {"type": "string"},
+        "source": {"type": "string"}
+      }
+    },
+    "ids": {"type": "array", "items": {"type": "string"}},
+    "caseReview": {
+      "type": "object",
+      "required": ["version", "module", "inputs", "outputs", "scales", "dataflow", "invariants", "hotspots", "tool", "scope"],
+      "properties": {
+        "version": {"const": 1}, "module": {"type": "string"},
+        "inputs": {"type": "array", "items": {"$ref": "#/$defs/endpoint"}},
+        "outputs": {"type": "array", "items": {"$ref": "#/$defs/endpoint"}},
+        "scales": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["level", "inputs", "outputs", "nodes"],
+            "properties": {
+              "level": {"type": ["integer", "null"]},
+              "inputs": {"$ref": "#/$defs/ids"},
+              "outputs": {"$ref": "#/$defs/ids"},
+              "nodes": {"$ref": "#/$defs/ids"}
+            }
+          }
+        },
+        "dataflow": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+        "invariants": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+        "hotspots": {"type": "array", "items": {"type": "object", "required": ["node", "metrics"]}},
+        "tool": {"type": "object", "required": ["name", "version", "kind", "source"]},
+        "scope": {"type": "object", "required": ["development", "audit", "hardware", "synthetic"]}
+      }
+    },
+    "delta": {
+      "type": "object", "required": ["before", "after", "delta", "percent"],
+      "properties": {
+        "before": {"type": ["number", "null"]}, "after": {"type": ["number", "null"]},
+        "delta": {"type": ["number", "null"]}, "percent": {"type": ["number", "null"]}
+      }
+    },
+    "impact": {
+      "type": ["object", "null"], "required": ["cost", "resources", "error"],
+      "properties": {
+        "cost": {"$ref": "#/$defs/delta"},
+        "resources": {"type": "object", "additionalProperties": {"$ref": "#/$defs/delta"}},
+        "error": {"type": "object", "additionalProperties": {"$ref": "#/$defs/delta"}}
+      }
+    },
+    "structure": {
+      "type": ["object", "null"],
+      "required": ["added", "removed", "modified", "output", "affectedOutputPath", "pathBasis"],
+      "properties": {
+        "added": {"$ref": "#/$defs/ids"}, "removed": {"$ref": "#/$defs/ids"},
+        "affectedOutputPath": {"$ref": "#/$defs/ids"},
+        "pathBasis": {"const": "declared-graph"},
+        "output": {"type": ["object", "null"], "required": ["before", "after"]},
+        "modified": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["node", "fields"],
+            "properties": {
+              "node": {"type": "string"},
+              "fields": {
+                "type": "array",
+                "items": {"type": "object", "required": ["field", "before", "after"]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "attemptReview": {
+      "type": "object",
+      "required": ["version", "parentId", "structure", "impact", "purpose", "validation", "decision"],
+      "properties": {
+        "version": {"const": 1}, "parentId": {"type": ["string", "null"]},
+        "structure": {
+          "type": "object", "required": ["parent", "original"],
+          "properties": {"parent": {"$ref": "#/$defs/structure"}, "original": {"$ref": "#/$defs/structure"}}
+        },
+        "impact": {
+          "type": "object", "required": ["parent", "original"],
+          "properties": {"parent": {"$ref": "#/$defs/impact"}, "original": {"$ref": "#/$defs/impact"}}
+        },
+        "area": {
+          "type": "object", "required": ["kind", "tool", "hardwareStatus", "memorySensitivity"],
+          "properties": {
+            "kind": {"const": "proxy"}, "tool": {"type": ["string", "null"]},
+            "hardwareStatus": {"const": "unrecorded"},
+            "memorySensitivity": {"type": "object", "additionalProperties": {"$ref": "#/$defs/delta"}}
+          }
+        },
+        "purpose": {
+          "type": "object", "required": ["status", "label", "source"],
+          "properties": {
+            "status": {"enum": ["recorded", "unrecorded"]},
+            "label": {"type": ["string", "null"]}, "source": {"type": ["string", "null"]},
+            "topics": {"$ref": "#/$defs/ids"}
+          }
+        },
+        "validation": {
+          "type": "object", "required": ["development", "holdout", "formal"],
+          "properties": {
+            "development": {"type": "object"},
+            "holdout": {"type": ["object", "null"]},
+            "formal": {"type": ["object", "null"]}
+          }
+        },
+        "decision": {
+          "type": "object", "required": ["status", "reason", "policy"],
+          "properties": {
+            "status": {"enum": ["pending", "excluded", "not_selected", "eligible", "locked", "retained", "fallback", "audit_failed", "audit_unverified"]},
+            "reason": {"type": ["string", "null"]}, "policy": {"type": ["string", "null"]}
+          }
+        }
+      }
+    }
+  }
+}

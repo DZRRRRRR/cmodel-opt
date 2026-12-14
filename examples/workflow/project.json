@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "mode": "single",
+  "intent": "smoke",
+  "adapter": "trusted:adapter.py:create_adapter",
+  "assets": {
+    "original": "original.c",
+    "iq": "iq.json",
+    "train": "train.json",
+    "development": "dev.json",
+    "holdout": "holdout.py",
+    "quality": "quality.json",
+    "area_tool": "area.py",
+    "dependencies": [
+      "fake_provider.py"
+    ]
+  },
+  "strategy": "released",
+  "budget": {
+    "rounds": 2,
+    "batch": 1,
+    "repeats": 1
+  },
+  "selection": "exact-preferred"
+}

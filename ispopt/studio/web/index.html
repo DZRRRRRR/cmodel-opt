@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CModel Studio · 算法结构评审</title>
+<style>/*__STUDIO_CSS__*/</style>
+</head>
+<body>
+<a class="skip-link" href="#review">跳到评审内容</a>
+<header class="topbar">
+  <a class="brand" href="#review"><span class="brand-mark" data-icon="network"></span><div><strong>CModel Studio</strong><span>算法结构评审</span></div></a>
+  <nav aria-label="工作台视图" class="top-nav"><a href="#review">概览</a><a href="#evolution">实验过程</a><a href="#algorithm">算法 DAG</a><a href="#quality">画质工具</a><a href="#conclusion">工程结论</a></nav>
+  <div id="watch" class="watch" hidden><span id="watch-status" role="status"></span><button type="button" id="watch-toggle">暂停</button></div>
+  <label class="import"><span data-icon="upload"></span>导入实验<input type="file" id="import" aria-label="导入实验 JSON" accept=".json,application/json"></label>
+</header>
+<main id="workspace">
+  <div id="notice" class="notice" role="alert" hidden></div>
+  <section id="review" aria-labelledby="case-title">
+    <div class="intro">
+      <div class="intro-copy"><div class="review-context"><span id="case-stage"></span><span id="case-source"></span></div>
+      <h1 id="case-title">算法结构评审</h1><p id="case-description"></p></div>
+      <div class="selectors"><label>实验<select id="case-select"></select></label><label>策略组<select id="group-select"></select></label><label>候选<select id="attempt-select"></select></label></div>
+    </div>
+    <div class="review-board panel">
+      <div class="review-lead">
+        <div><span class="review-guide" id="review-candidate"></span><h2 id="review-title">未载入实验</h2><p id="review-summary"></p></div>
+        <a href="#conclusion" class="review-decision" id="review-decision"><span>工程状态</span><strong id="review-readiness">未提供</strong><small id="review-readiness-detail"></small></a>
+      </div>
+      <div class="review-metrics" id="metrics" aria-label="候选资源与画质摘要"></div>
+    </div>
+    <div class="review-grid">
+      <section class="panel review-pane" aria-labelledby="baseline-title">
+        <div class="pane-head"><h2 id="baseline-title"><span data-icon="source"></span>基线算法</h2><a href="#algorithm">查看原版 DAG <span aria-hidden="true">↗</span></a></div>
+        <div id="baseline-facts"></div>
+      </section>
+      <section class="panel review-pane" aria-labelledby="evidence-title">
+        <div class="pane-head"><h2 id="evidence-title"><span data-icon="branch"></span>候选具体改动</h2><a href="#resources">资源分项 <span aria-hidden="true">↗</span></a></div>
+        <div id="evidence-cards"></div>
+      </section>
+    </div>
+  </section>
+  <section id="evolution" class="panel evolution" aria-labelledby="evolution-title">
+    <div class="section-head"><div><span class="eyebrow"><span data-icon="branch"></span>实验记录</span><h2 id="evolution-title">方案派生与验收</h2><p id="evolution-caption"></p></div><a class="action-link" href="#algorithm"><span data-icon="network"></span>算法 DAG</a></div>
+    <div class="evolution-body">
+      <div class="evolution-main">
+        <div id="evolution-legend" class="evolution-legend" aria-label="关系图例"></div>
+        <div id="evolution-canvas" class="evolution-canvas" tabindex="0" aria-label="候选派生、实验选择和留出关系，可横向滚动"></div>
+        <div class="graph-meta" id="evolution-meta"></div>
+      </div>
+      <aside id="evolution-detail" class="evolution-detail" aria-live="polite"></aside>
+    </div>
+  </section>
+  <section id="algorithm" class="structure panel" aria-labelledby="graph-title">
+    <div class="section-head"><div><span class="eyebrow"><span data-icon="network"></span>算法结构</span><h2 id="graph-title">计算依赖 DAG</h2><p id="graph-caption"></p></div><div class="segmented" id="graph-mode" role="group" aria-label="算法图版本"><button type="button" data-mode="compare" aria-pressed="true">对照</button><button type="button" data-mode="original" aria-pressed="false">原版</button><button type="button" data-mode="candidate" aria-pressed="false">候选</button></div></div>
+    <div class="structure-body">
+      <div class="graph-main">
+        <div class="graph-bar"><div class="legend"><span><i class="key changed"></i>变更节点</span><span><i class="key ordinary"></i>其余节点</span><span><i class="key deleted"></i>候选移除</span><span><i class="key edge"></i>数据依赖</span></div>
+        <div class="controls" role="group" aria-label="图缩放"><button type="button" id="zoom-out" title="缩小" aria-label="缩小">−</button><output id="zoom-value">100%</output><button type="button" id="zoom-in" title="放大" aria-label="放大">+</button><button type="button" id="zoom-reset" title="适应窗口" aria-label="适应窗口"><span data-icon="fit"></span></button></div></div>
+        <div class="dag-comparison" id="dag-comparison">
+          <section id="graph-original-pane" class="dag-pane" aria-labelledby="graph-original-title">
+            <h3 id="graph-original-title">原版</h3>
+            <div id="graph-canvas" class="dag-canvas" tabindex="0" aria-label="原版算法依赖图，可拖拽平移">
+              <svg id="graph" role="group" aria-label="原版有向计算依赖图"></svg>
+              <p class="dag-empty" id="graph-original-empty" hidden>原版结构未提供。</p>
+            </div>
+          </section>
+          <section id="graph-candidate-pane" class="dag-pane" aria-labelledby="graph-candidate-title">
+            <h3 id="graph-candidate-title">候选</h3>
+            <div id="graph-candidate-canvas" class="dag-canvas" tabindex="0" aria-label="候选算法依赖图，可拖拽平移">
+              <svg id="graph-candidate" role="group" aria-label="候选有向计算依赖图"></svg>
+              <p class="dag-empty" id="graph-candidate-empty" hidden>候选结构未提供。</p>
+            </div>
+          </section>
+        </div>
+        <div id="graph-meta" class="graph-meta"></div>
+      </div>
+      <aside id="node-detail" class="node-detail" aria-live="polite"></aside>
+    </div>
+  </section>
+  <section id="search" class="section-block" aria-labelledby="search-title">
+    <div class="block-head"><div><h2 id="search-title">资源与候选记录</h2></div><span id="search-summary" class="muted"></span></div>
+    <article class="panel sub-panel resource-panel" id="resources"><h3>资源分项变化</h3><div id="resource"></div></article>
+    <details class="panel sub-panel attempts"><summary>按策略比较每轮候选</summary><div id="round-record"></div></details>
+    <details class="panel sub-panel attempts"><summary>展开候选台账</summary><div class="block-head"><label>轮次 <select id="round-filter" aria-label="按轮次筛选"></select></label></div><div id="attempts"></div></details>
+  </section>
+  <section id="quality" class="section-block" aria-labelledby="quality-title">
+    <div class="block-head"><div><span class="eyebrow"><span data-icon="target"></span>CModel 输出</span><h2 id="quality-title">画质统计与像素对照</h2></div><div class="segmented" id="quality-mode" role="group" aria-label="画质数据划分"><button type="button" data-split="development" aria-pressed="true">开发集</button><button type="button" data-split="audit" aria-pressed="false">独立留出</button></div></div>
+    <div class="analysis-grid"><article class="panel sub-panel" id="quality-metrics"></article><article class="panel sub-panel" id="quality-scenes"></article></div>
+    <article class="panel sub-panel pixel-panel" id="image-panel"></article>
+  </section>
+  <section class="section-block" id="conclusion" aria-labelledby="conclusion-title">
+    <div class="block-head"><h2 id="conclusion-title">工程结论</h2></div>
+    <div id="engineering-conclusion" class="panel conclusion-grid"></div>
+  </section>
+  <footer><span>CModel Studio</span><span id="footer-source"></span></footer>
+</main>
+<script type="application/json" id="studio-data">__STUDIO_DATA__</script>
+<script>/*__STUDIO_JS__*/</script>
+</body>
+</html>
