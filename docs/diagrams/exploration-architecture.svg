@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 822" width="880" height="822" role="img" aria-labelledby="title description">
+<title id="title">MATF 算法探索架构</title>
+<desc id="description">规划器根据原版和开发证据提出实验路线。模型提交整数图或编辑。可信工具验图、测量、保留谱系，并在锁定唯一版本后独立验收。</desc>
+<defs>
+<marker id="next" markerWidth="8" markerHeight="8" refX="7.2" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#526D8B" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="back" markerWidth="8" markerHeight="8" refX="7.2" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#387C70" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="exception" markerWidth="8" markerHeight="8" refX="7.2" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#A16A2E" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<g font-family="PingFang SC, Microsoft YaHei, Hiragino Sans GB, Noto Sans CJK SC, WenQuanYi Micro Hei, sans-serif">
+<rect x="0" y="0" width="880" height="822" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="25" y="28" width="4" height="52" rx="2" fill="#3779B6" stroke="none"/>
+<text x="42" y="52" fill="#122744" font-size="29" font-weight="700">MATF 算法探索架构</text>
+<text x="42" y="77" fill="#405571" font-size="16">模型负责提出候选，项目工具负责开发测量与交付判定。</text>
+<rect x="27" y="665" width="826" height="131" rx="10" fill="#F4FAF8" stroke="#CFE4DD"/>
+<text x="42" y="692" fill="#387C70" font-size="14" font-weight="700">交付区 · 留出仅在锁定后使用</text>
+<path d="M241 174 V213" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M825 139 H847 V573 H825" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M241 280 V320" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M411 359 H475" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M650 398 V432" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M650 510 V534" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M475 473 H448 V510 H354 V534" fill="none" stroke="#A16A2E" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#exception)"/>
+<path d="M475 593 H411" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M70 588 H41 V247 H70" fill="none" stroke="#387C70" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#back)"/>
+<path d="M241 629 V708" fill="none" stroke="#387C70" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#back)"/>
+<path d="M288 742 H318" fill="none" stroke="#387C70" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#back)"/>
+<path d="M570 742 H600" fill="none" stroke="#387C70" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#back)"/>
+<text x="266" y="199" fill="#526D8B" font-size="14" font-weight="700">原版拓扑与源码</text>
+<text x="436" y="346" fill="#526D8B" font-size="14" font-weight="700" text-anchor="middle">请求</text>
+<text x="394" y="501" fill="#A16A2E" font-size="14" font-weight="700" text-anchor="middle">无效／重复</text>
+<text x="455" y="581" fill="#526D8B" font-size="14" font-weight="700" text-anchor="middle">读数</text>
+<text x="53" y="482" fill="#387C70" font-size="14" font-weight="700">开发证据回流</text>
+<rect x="70" y="104" width="341" height="70" rx="10" fill="#F3F6FA" stroke="#BAC8DA"/>
+<rect x="80" y="118" width="3" height="42" rx="1.5" fill="#40546D" stroke="none"/>
+<text x="92" y="135.5" fill="#122744" font-size="19" font-weight="700">公开原版</text>
+<text x="92" y="157.5" fill="#405571" font-size="15">整数 C、端口顺序与有序节点图</text>
+<rect x="475" y="104" width="350" height="70" rx="10" fill="#F3F6FA" stroke="#BAC8DA"/>
+<rect x="485" y="118" width="3" height="42" rx="1.5" fill="#40546D" stroke="none"/>
+<text x="497" y="135.5" fill="#122744" font-size="19" font-weight="700">开发评测契约</text>
+<text x="497" y="157.5" fill="#405571" font-size="15">开发帧与原版输出、固定探针、画质门槛</text>
+<rect x="70" y="213" width="341" height="67" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="80" y="227" width="3" height="39" rx="1.5" fill="#265785" stroke="none"/>
+<text x="92" y="243.0" fill="#122744" font-size="19" font-weight="700">规划器 · planner</text>
+<text x="92" y="265.0" fill="#405571" font-size="15">精确推进／结构改造，近失修复／换路</text>
+<rect x="70" y="320" width="341" height="78" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="80" y="334" width="3" height="50" rx="1.5" fill="#265785" stroke="none"/>
+<text x="92" y="355.5" fill="#122744" font-size="19" font-weight="700">探索引擎 · engine</text>
+<text x="92" y="377.5" fill="#405571" font-size="15">固定请求与槽位，附原图、父图和证据</text>
+<rect x="475" y="320" width="350" height="78" rx="10" fill="#F9F0FF" stroke="#C9A7DA"/>
+<rect x="485" y="334" width="3" height="50" rx="1.5" fill="#79428D" stroke="none"/>
+<text x="497" y="345.5" fill="#122744" font-size="19" font-weight="700">模型或实验代理</text>
+<text x="497" y="367.5" fill="#405571" font-size="15">手动／本地命令／兼容 API</text>
+<text x="497" y="387.5" fill="#405571" font-size="15">提交父图、假设、完整图或 edits</text>
+<rect x="475" y="432" width="350" height="78" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="485" y="446" width="3" height="50" rx="1.5" fill="#265785" stroke="none"/>
+<text x="497" y="467.5" fill="#122744" font-size="19" font-weight="700">图接入 · engine + decode</text>
+<text x="497" y="489.5" fill="#405571" font-size="15">应用编辑、验证并规范化，按指纹去重</text>
+<rect x="475" y="534" width="350" height="95" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="485" y="548" width="3" height="67" rx="1.5" fill="#265785" stroke="none"/>
+<text x="497" y="568.0" fill="#122744" font-size="19" font-weight="700">MATF 开发评测</text>
+<text x="497" y="590.0" fill="#405571" font-size="15">编译并执行整数 C，测图像误差与探针</text>
+<text x="497" y="610.0" fill="#405571" font-size="15">测 LLVM 指令及调度存储的资源代理</text>
+<rect x="70" y="534" width="341" height="95" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="80" y="548" width="3" height="67" rx="1.5" fill="#265785" stroke="none"/>
+<text x="92" y="568.0" fill="#122744" font-size="19" font-weight="700">运行账本 · state.json</text>
+<text x="92" y="590.0" fill="#405571" font-size="15">谱系与结构差异，开发测量与失败</text>
+<text x="92" y="610.0" fill="#405571" font-size="15">精确前沿／质量–成本前沿供规划</text>
+<rect x="42" y="708" width="246" height="68" rx="10" fill="#E9F7F2" stroke="#8EBEAF"/>
+<rect x="52" y="722" width="3" height="40" rx="1.5" fill="#22675A" stroke="none"/>
+<text x="64" y="738.5" fill="#122744" font-size="19" font-weight="700">锁定 · lock</text>
+<text x="64" y="760.5" fill="#405571" font-size="15">按规则选唯一版本，固定指纹</text>
+<rect x="318" y="708" width="252" height="68" rx="10" fill="#E9F7F2" stroke="#8EBEAF"/>
+<rect x="328" y="722" width="3" height="40" rx="1.5" fill="#22675A" stroke="none"/>
+<text x="340" y="738.5" fill="#122744" font-size="19" font-weight="700">留出验收 · audit</text>
+<text x="340" y="760.5" fill="#405571" font-size="15">核对种子承诺，独立生成留出帧</text>
+<rect x="600" y="708" width="237" height="68" rx="10" fill="#E9F7F2" stroke="#8EBEAF"/>
+<rect x="610" y="722" width="3" height="40" rx="1.5" fill="#22675A" stroke="none"/>
+<text x="622" y="738.5" fill="#122744" font-size="19" font-weight="700">交付报告 · report</text>
+<text x="622" y="760.5" fill="#405571" font-size="15">通过保留锁定项，失败回退原版</text>
+</g>
+</svg>

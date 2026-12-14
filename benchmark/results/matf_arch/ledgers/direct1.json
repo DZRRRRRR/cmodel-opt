@@ -1,0 +1,122 @@
+{
+  "attempts": [
+    {
+      "cost": {
+        "total": 49643,
+        "unit": "matf_arch_llvm_schedule_proxy_v1"
+      },
+      "error": {
+        "mae": 0.0,
+        "max": 0,
+        "p99": 0
+      },
+      "passes": true,
+      "round": 1,
+      "sha256": "790b6f75dd6d06fd9b0f88e28dc09834d806e28dafcb1b9c948689dc48c31ae3",
+      "slot": 1,
+      "source": "r1_1.json",
+      "status": "scored"
+    },
+    {
+      "cost": {
+        "total": 28057,
+        "unit": "matf_arch_llvm_schedule_proxy_v1"
+      },
+      "error": {
+        "mae": 0.5188021180126193,
+        "max": 14,
+        "p99": 4
+      },
+      "passes": false,
+      "round": 1,
+      "sha256": "1b6223d6d9cce51c8e87fe3009705a535153edee2fd95e48644926c63e0635f7",
+      "slot": 2,
+      "source": "r1_2.json",
+      "status": "scored"
+    },
+    {
+      "cost": {
+        "total": 39539,
+        "unit": "matf_arch_llvm_schedule_proxy_v1"
+      },
+      "error": {
+        "mae": 0.0,
+        "max": 0,
+        "p99": 0
+      },
+      "passes": true,
+      "round": 2,
+      "sha256": "e363bc760e4d74427f364129c8d96770faa406bba0ad3de7412e303450944b96",
+      "slot": 1,
+      "source": "r2_1.json",
+      "status": "scored"
+    },
+    {
+      "cost": {
+        "total": 36643,
+        "unit": "matf_arch_llvm_schedule_proxy_v1"
+      },
+      "error": {
+        "mae": 0.20276483084435143,
+        "max": 3,
+        "p99": 1
+      },
+      "passes": true,
+      "round": 2,
+      "sha256": "cddb7e9421f03652974377c062142a431480d147c421593e4e2abe7276c8af24",
+      "slot": 2,
+      "source": "r2_2.json",
+      "status": "scored"
+    },
+    {
+      "cost": {
+        "total": 25081,
+        "unit": "matf_arch_llvm_schedule_proxy_v1"
+      },
+      "error": {
+        "mae": 0.4320999397571261,
+        "max": 5,
+        "p99": 2
+      },
+      "passes": true,
+      "round": 3,
+      "sha256": "5c9f75aa9b364fafe2b9638a0f1c67a63782b4c42cf304d6877e19b0885cf014",
+      "slot": 1,
+      "source": "r3_1.json",
+      "status": "scored"
+    },
+    {
+      "cost": {
+        "total": 22052,
+        "unit": "matf_arch_llvm_schedule_proxy_v1"
+      },
+      "error": {
+        "mae": 0.6436475474808967,
+        "max": 30,
+        "p99": 5
+      },
+      "passes": false,
+      "round": 3,
+      "sha256": "e52892964ddf9b43b5c238fb3890881ff2d33d6a61e6abeb8c2cba85f9c438a2",
+      "slot": 2,
+      "source": "r3_2.json",
+      "status": "scored"
+    }
+  ],
+  "group": "direct1",
+  "locked": {
+    "cost": {
+      "total": 25081,
+      "unit": "matf_arch_llvm_schedule_proxy_v1"
+    },
+    "error": {
+      "mae": 0.4320999397571261,
+      "max": 5,
+      "p99": 2
+    },
+    "round": 3,
+    "sha256": "5c9f75aa9b364fafe2b9638a0f1c67a63782b4c42cf304d6877e19b0885cf014",
+    "slot": 1,
+    "source": "r3_1.json"
+  }
+}

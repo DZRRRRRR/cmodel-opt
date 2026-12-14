@@ -1,0 +1,38 @@
+flowchart TB
+    init["init · 建立运行<br/>测原版 · 固定门槛和轮次／槽位 · 承诺留出种子"]
+    plan["ask / run · 固定本轮请求<br/>按原图、父图和开发证据安排槽位"]
+    model["生成并提交提案<br/>自动 run 或手动 ask → tell"]
+    provider["自动提供方失败<br/>保留请求 · 有限次数重试或手动提交"]
+    reserve["接收批次并预留槽位<br/>完整图或相对父图编辑 · 规范化、验图、去重"]
+    invalid["缺项／无效／重复<br/>记入账本并占用槽位"]
+    eval["MATF 开发评测<br/>编译与执行 · 资源、误差、探针"]
+    recover["评测中断<br/>使用 resume / run 继续已接收批次"]
+    results["写入开发证据<br/>记录候选谱系、失败门槛与反例<br/>评测异常也消耗槽位"]
+    routes["为下一轮准备证据<br/>精确前沿／质量–成本前沿 · 低成本近失修复 · 反复失败则换路"]
+    budget{"还有轮次？"}
+    lock["lock · 锁定唯一版本<br/>优先精确或最低成本 · 无合格改进则选原版"]
+    audit{"audit · 独立留出通过？"}
+    retain["保留锁定项"]
+    fallback["回退原版"]
+    report["report · 汇总交付与验收记录"]
+
+    init --> plan --> model
+    model -->|自动失败| provider -->|复用同一请求| model
+    model -->|收到批次| reserve
+    reserve -->|缺项／无效／重复| invalid --> results
+    reserve -->|有效新图| eval --> results
+    eval -.->|中断| recover -.-> eval
+    results --> routes --> budget
+    budget -->|有| plan
+    budget -->|耗尽或显式提前停止| lock --> audit
+    audit -->|通过| retain --> report
+    audit -->|失败或中断| fallback --> report
+
+    classDef tool fill:#edf5ff,stroke:#94b4de,color:#192842
+    classDef outside fill:#fbf0ff,stroke:#bb92cd,color:#192842
+    classDef exception fill:#fff4e6,stroke:#c9a16a,color:#392940
+    classDef release fill:#e9f7f2,stroke:#81b9a8,color:#192842
+    class init,plan,reserve,eval,results,routes,budget tool
+    class model outside
+    class provider,invalid,recover,fallback exception
+    class lock,audit,retain,report release

@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.runs/
+.ruff_cache/
+.pytest_cache/
+.venv/
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.o
+*.so
+*.dylib
+*.dll

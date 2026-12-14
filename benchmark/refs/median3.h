@@ -1,0 +1,36 @@
+int reference(const int *p, int t) {
+    int x00 = p[0];
+    int x01 = p[1];
+    int x02 = p[2];
+    int lo0 = x00 < x01 ? x00 : x01;
+    int hi0 = x00 > x01 ? x00 : x01;
+    int a0 = lo0 < x02 ? lo0 : x02;
+    int b0 = lo0 > x02 ? lo0 : (x02 < hi0 ? x02 : hi0);
+    int c0 = hi0 > x02 ? hi0 : x02;
+    int x10 = p[3];
+    int x11 = p[4];
+    int x12 = p[5];
+    int lo1 = x10 < x11 ? x10 : x11;
+    int hi1 = x10 > x11 ? x10 : x11;
+    int a1 = lo1 < x12 ? lo1 : x12;
+    int b1 = lo1 > x12 ? lo1 : (x12 < hi1 ? x12 : hi1);
+    int c1 = hi1 > x12 ? hi1 : x12;
+    int x20 = p[6];
+    int x21 = p[7];
+    int x22 = p[8];
+    int lo2 = x20 < x21 ? x20 : x21;
+    int hi2 = x20 > x21 ? x20 : x21;
+    int a2 = lo2 < x22 ? lo2 : x22;
+    int b2 = lo2 > x22 ? lo2 : (x22 < hi2 ? x22 : hi2);
+    int c2 = hi2 > x22 ? hi2 : x22;
+    int a01 = a0 > a1 ? a0 : a1;
+    int a = a01 > a2 ? a01 : a2;
+    int b01lo = b0 < b1 ? b0 : b1;
+    int b01hi = b0 > b1 ? b0 : b1;
+    int b = b01lo > b2 ? b01lo : (b2 < b01hi ? b2 : b01hi);
+    int c01 = c0 < c1 ? c0 : c1;
+    int c = c01 < c2 ? c01 : c2;
+    int aclo = a < c ? a : c;
+    int achi = a > c ? a : c;
+    return b < aclo ? aclo : (b < achi ? b : achi);
+}

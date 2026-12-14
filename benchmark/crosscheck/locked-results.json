@@ -1,0 +1,892 @@
+{
+  "locked_sha256": "af072576bc6c8872e70307f0ed245922ab48ad0ed65f681ee12f89d714d7c021",
+  "baselines": {
+    "gauss5": {
+      "module": "gauss5",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "d468c7d108f529fa6b203541244bced87dde4e8a025dc7b865285343312f389c",
+      "validation": {
+        "seed": 48061,
+        "directed": 129,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2824,
+      "and_depth": 65,
+      "connected_pixels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "row_span": 4
+    },
+    "bayer-green": {
+      "module": "bayer-green",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "180b1f686df691fa8e6d2172a41171ea3b539dfafb7c5c6b1bcbc27b0aa59496",
+      "validation": {
+        "seed": 48061,
+        "directed": 129,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 3336,
+      "and_depth": 186,
+      "connected_pixels": [
+        2,
+        7,
+        10,
+        11,
+        12,
+        13,
+        14,
+        17,
+        22
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "row_span": 4
+    },
+    "median3": {
+      "module": "median3",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "3737eeaa2ec8ed6bd8057ee9401a100f9015c256141511a774787930b948824f",
+      "validation": {
+        "seed": 48061,
+        "directed": 57,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2226,
+      "and_depth": 140,
+      "connected_pixels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2
+      ],
+      "row_span": 2
+    }
+  },
+  "results": [
+    {
+      "group": "direct1",
+      "candidate": "c006",
+      "validated_path": ".runs/generalization/direct1/gauss5/engine/kernels/c006.h",
+      "locked_header_sha256": "4b52c7c5f2d3a4fab0f1519a195feabdbab930b5f44f568d02085fc70b53dbf2",
+      "module": "gauss5",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "4b52c7c5f2d3a4fab0f1519a195feabdbab930b5f44f568d02085fc70b53dbf2",
+      "validation": {
+        "seed": 48061,
+        "directed": 129,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2220,
+      "and_depth": 78,
+      "connected_pixels": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        21,
+        22,
+        23,
+        24
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "row_span": 4,
+      "main": {
+        "baseline": 285,
+        "locked": 261,
+        "final": 261,
+        "chosen": "c006"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": [
+        "深度"
+      ]
+    },
+    {
+      "group": "direct1",
+      "candidate": "c004",
+      "validated_path": ".runs/generalization/direct1/bayer-green/engine/kernels/c004.h",
+      "locked_header_sha256": "159ee09e480c77a354ade82743ee35e41362485e1f00f782ff3c2d14cd907240",
+      "module": "bayer-green",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "159ee09e480c77a354ade82743ee35e41362485e1f00f782ff3c2d14cd907240",
+      "validation": {
+        "seed": 48061,
+        "directed": 129,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2815,
+      "and_depth": 178,
+      "connected_pixels": [
+        2,
+        7,
+        10,
+        11,
+        12,
+        13,
+        14,
+        17,
+        22
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "row_span": 4,
+      "main": {
+        "baseline": 293,
+        "locked": 265,
+        "final": 265,
+        "chosen": "c004"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↓",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": []
+    },
+    {
+      "group": "direct1",
+      "candidate": "c005",
+      "validated_path": ".runs/generalization/direct1/median3/engine/kernels/c005.h",
+      "locked_header_sha256": "1f6889225888ee43f0270eb0edb511a76601762fe0b0b88373b3037a95b1a6ae",
+      "module": "median3",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "1f6889225888ee43f0270eb0edb511a76601762fe0b0b88373b3037a95b1a6ae",
+      "validation": {
+        "seed": 48061,
+        "directed": 57,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2092,
+      "and_depth": 167,
+      "connected_pixels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2
+      ],
+      "row_span": 2,
+      "main": {
+        "baseline": 261,
+        "locked": 233,
+        "final": 233,
+        "chosen": "c005"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": [
+        "深度"
+      ]
+    },
+    {
+      "group": "system1",
+      "candidate": "c005",
+      "validated_path": ".runs/generalization/system1/gauss5/engine/kernels/c005.h",
+      "locked_header_sha256": "08092efb47655a666146a8347302249b6dbed744cc415bb5fd21ec09717dba6a",
+      "module": "gauss5",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "08092efb47655a666146a8347302249b6dbed744cc415bb5fd21ec09717dba6a",
+      "validation": {
+        "seed": 48061,
+        "directed": 129,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2361,
+      "and_depth": 100,
+      "connected_pixels": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        21,
+        22,
+        23,
+        24
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "row_span": 4,
+      "main": {
+        "baseline": 285,
+        "locked": 257,
+        "final": 257,
+        "chosen": "c005"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": [
+        "深度"
+      ]
+    },
+    {
+      "group": "system1",
+      "candidate": "c006",
+      "validated_path": ".runs/generalization/system1/bayer-green/engine/kernels/c006.h",
+      "locked_header_sha256": "f03b022a6eae9de77c324c40b818827b02de0314cecc23645130b76bdbf89df4",
+      "module": "bayer-green",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "f03b022a6eae9de77c324c40b818827b02de0314cecc23645130b76bdbf89df4",
+      "validation": {
+        "seed": 48061,
+        "directed": 129,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2932,
+      "and_depth": 149,
+      "connected_pixels": [
+        2,
+        7,
+        10,
+        11,
+        12,
+        13,
+        14,
+        17,
+        22
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "row_span": 4,
+      "main": {
+        "baseline": 293,
+        "locked": 277,
+        "final": 277,
+        "chosen": "c006"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↓",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": []
+    },
+    {
+      "group": "system1",
+      "candidate": "c003",
+      "validated_path": ".runs/generalization/system1/median3/engine/kernels/c003.h",
+      "locked_header_sha256": "6e0f52fec831f7a4d380c13276c233f813a01a3f1c57333748ae797495bf4bfc",
+      "module": "median3",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "6e0f52fec831f7a4d380c13276c233f813a01a3f1c57333748ae797495bf4bfc",
+      "validation": {
+        "seed": 48061,
+        "directed": 57,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 1984,
+      "and_depth": 121,
+      "connected_pixels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2
+      ],
+      "row_span": 2,
+      "main": {
+        "baseline": 261,
+        "locked": 227,
+        "final": 227,
+        "chosen": "c003"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↓",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": []
+    },
+    {
+      "group": "direct2",
+      "candidate": "c006",
+      "validated_path": ".runs/generalization/direct2/gauss5/engine/kernels/c006.h",
+      "locked_header_sha256": "e0df2799ea8782a6272a80450ae69520349238228a9fc79affa6d19096c39699",
+      "module": "gauss5",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "e0df2799ea8782a6272a80450ae69520349238228a9fc79affa6d19096c39699",
+      "validation": {
+        "seed": 48061,
+        "directed": 129,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2256,
+      "and_depth": 82,
+      "connected_pixels": [
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        21,
+        22,
+        23
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "row_span": 4,
+      "main": {
+        "baseline": 285,
+        "locked": 261,
+        "final": 285,
+        "chosen": "B"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": [
+        "深度"
+      ]
+    },
+    {
+      "group": "direct2",
+      "candidate": "c005",
+      "validated_path": ".runs/generalization/direct2/bayer-green/engine/kernels/c005.h",
+      "locked_header_sha256": "0b83002224fff9c90ed9abecd444fc02ca52305a47eca4b6ada9c2021209e407",
+      "module": "bayer-green",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "0b83002224fff9c90ed9abecd444fc02ca52305a47eca4b6ada9c2021209e407",
+      "validation": {
+        "seed": 48061,
+        "directed": 129,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2888,
+      "and_depth": 162,
+      "connected_pixels": [
+        2,
+        7,
+        10,
+        11,
+        12,
+        13,
+        14,
+        17,
+        22
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "row_span": 4,
+      "main": {
+        "baseline": 293,
+        "locked": 273,
+        "final": 273,
+        "chosen": "c005"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↓",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": []
+    },
+    {
+      "group": "direct2",
+      "candidate": "c004",
+      "validated_path": ".runs/generalization/direct2/median3/engine/kernels/c004.h",
+      "locked_header_sha256": "c6367925f8a19f3bf04ed25d9df2309c00206a897e2cceaa042d4fe66a9b1937",
+      "module": "median3",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "c6367925f8a19f3bf04ed25d9df2309c00206a897e2cceaa042d4fe66a9b1937",
+      "validation": {
+        "seed": 48061,
+        "directed": 57,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2332,
+      "and_depth": 148,
+      "connected_pixels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2
+      ],
+      "row_span": 2,
+      "main": {
+        "baseline": 261,
+        "locked": 233,
+        "final": 233,
+        "chosen": "c004"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↑",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": [
+        "节点",
+        "深度"
+      ]
+    },
+    {
+      "group": "system2",
+      "candidate": "c003",
+      "validated_path": ".runs/generalization/system2/gauss5/engine/kernels/c003.h",
+      "locked_header_sha256": "91ec579ab071e923f201b27d3871515761d262af55afc5fff40ad469cfc65d2a",
+      "module": "gauss5",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "91ec579ab071e923f201b27d3871515761d262af55afc5fff40ad469cfc65d2a",
+      "validation": {
+        "seed": 48061,
+        "directed": 129,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 2254,
+      "and_depth": 82,
+      "connected_pixels": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        21,
+        22,
+        23,
+        24
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "row_span": 4,
+      "main": {
+        "baseline": 285,
+        "locked": 257,
+        "final": 257,
+        "chosen": "c003"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": [
+        "深度"
+      ]
+    },
+    {
+      "group": "system2",
+      "candidate": "c006",
+      "validated_path": ".runs/generalization/system2/bayer-green/engine/kernels/c006.h",
+      "locked_header_sha256": "c4e45606f822e675592b10918cb7bb8abfe7adbbac3beb0eeeefa3b15fd3f92a",
+      "module": "bayer-green",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "c4e45606f822e675592b10918cb7bb8abfe7adbbac3beb0eeeefa3b15fd3f92a",
+      "validation": {
+        "seed": 48061,
+        "directed": 129,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 3056,
+      "and_depth": 218,
+      "connected_pixels": [
+        2,
+        7,
+        10,
+        11,
+        12,
+        13,
+        14,
+        17,
+        22
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "row_span": 4,
+      "main": {
+        "baseline": 293,
+        "locked": 261,
+        "final": 261,
+        "chosen": "c006"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": [
+        "深度"
+      ]
+    },
+    {
+      "group": "system2",
+      "candidate": "c006",
+      "validated_path": ".runs/generalization/system2/median3/engine/kernels/c006.h",
+      "locked_header_sha256": "436ccc5b616cd27e1ae281a0b69e89efe9918197658f7936e9651c776fc9d69f",
+      "module": "median3",
+      "input_bits": 10,
+      "t": 0,
+      "method": "structural-aig-v1",
+      "status": "measured",
+      "source_sha256": "436ccc5b616cd27e1ae281a0b69e89efe9918197658f7936e9651c776fc9d69f",
+      "validation": {
+        "seed": 48061,
+        "directed": 57,
+        "random": 4096,
+        "native_ubsan": true
+      },
+      "and_nodes": 1936,
+      "and_depth": 197,
+      "connected_pixels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "connected_rows": [
+        0,
+        1,
+        2
+      ],
+      "row_span": 2,
+      "main": {
+        "baseline": 261,
+        "locked": 228,
+        "final": 228,
+        "chosen": "c006"
+      },
+      "directions_vs_baseline": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed_vs_baseline": [
+        "深度"
+      ]
+    }
+  ],
+  "main_audit_locked_sha256": "af072576bc6c8872e70307f0ed245922ab48ad0ed65f681ee12f89d714d7c021",
+  "pairs": [
+    {
+      "module": "gauss5",
+      "trial": 1,
+      "directions": {
+        "main": "↓",
+        "and_nodes": "↑",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed": [
+        "节点",
+        "深度"
+      ]
+    },
+    {
+      "module": "gauss5",
+      "trial": 2,
+      "directions": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "=",
+        "row_span": "="
+      },
+      "opposed": []
+    },
+    {
+      "module": "bayer-green",
+      "trial": 1,
+      "directions": {
+        "main": "↑",
+        "and_nodes": "↑",
+        "and_depth": "↓",
+        "row_span": "="
+      },
+      "opposed": [
+        "深度"
+      ]
+    },
+    {
+      "module": "bayer-green",
+      "trial": 2,
+      "directions": {
+        "main": "↓",
+        "and_nodes": "↑",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed": [
+        "节点",
+        "深度"
+      ]
+    },
+    {
+      "module": "median3",
+      "trial": 1,
+      "directions": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↓",
+        "row_span": "="
+      },
+      "opposed": []
+    },
+    {
+      "module": "median3",
+      "trial": 2,
+      "directions": {
+        "main": "↓",
+        "and_nodes": "↓",
+        "and_depth": "↑",
+        "row_span": "="
+      },
+      "opposed": [
+        "深度"
+      ]
+    }
+  ]
+}

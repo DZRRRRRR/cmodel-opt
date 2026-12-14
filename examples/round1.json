@@ -1,0 +1,14 @@
+{
+  "tests": [
+    {
+      "hypothesis": "内窗只有一个亮脉冲时，低幅度的外角点有机会和它共同跨过方差阈值",
+      "patch": [[560,512,512,512,512],[512,512,512,512,512],[512,512,560,512,512],[512,512,512,512,512],[512,512,512,512,512]],
+      "predicted": 560
+    }
+  ],
+  "proposals": [
+    {"id":"wide_sad","parent":"B","hypothesis":"复用内均值，检验三行原始数据能否保留决策。","structure":{"window":"3x5","metric":"sad"}},
+    {"id":"sparse_events","parent":"B","hypothesis":"对超阈值的像素只计数，测试能否抵抗偶发噪声。","structure":{"window":"3x5","metric":"count","edge":"any"}},
+    {"id":"tail","parent":"B","hypothesis":"保留完整上下文，仅累加偏差大于 T 的部分，检验平方运算的必要性。","structure":{"window":"5x5","metric":"excess"}}
+  ]
+}

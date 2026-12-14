@@ -1,0 +1,2748 @@
+{
+  "task": "matf-arch",
+  "run": "sol-live-01",
+  "model": "GPT-6.2-Sol",
+  "driver": "manual ask/tell",
+  "identity": {
+    "compiler": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+    "numpy": "2.4.2",
+    "python": "3.14.3 (main, Feb  3 2026, 15:32:20) [Clang 17.0.0 (clang-1700.6.3.2)]",
+    "sources": {
+      "benchmark/matf/cli.py": "ac39cf030d58d9a633e167a2a4845036f1bbc65094426b6ca74a0c47004b317b",
+      "benchmark/matf/evaluate.py": "993c6b886127f0ae910b2265b25fad46cabe037343b60d6204cdce4902fe3dd8",
+      "benchmark/matf/original.c": "35726766b3155f5c22dce26f0592ba72d49eac6172c9b81c2304da711aec7e2a",
+      "benchmark/matf/pipeline.py": "2c5de65a65991f5c9ce85b5cb3751f35c7599c3227305a78cacc1b450d2b6313",
+      "benchmark/matf/scenes.py": "a090417598430d191a0bc23f192b36a3a31d92563fb256f53c8daa43b6d6319c",
+      "benchmark/matf_arch/README.md": "60685e34a8e318ea1fe8f4cb7f26ca1411b2d3fa584d3a8a19f7c7e2d06819e4",
+      "benchmark/matf_arch/__main__.py": "403bb79a7d72d4f4e82241447323532039eadaec48f28e3d044eb998e4db5886",
+      "benchmark/matf_arch/cli.py": "cc5dc09531212a7e77d192cccc0295e529744402c68ee4020b9c061ad942b3d8",
+      "benchmark/matf_arch/graph.py": "11d8405ff5de2127fc2a156e757f9ef6f63e4586732286ede1eae4ceccdaef75",
+      "benchmark/matf_arch/original.json": "b76c19789d031e22f35c1eafe31609a83270428a625a68bb5713b855c64d8a8b",
+      "benchmark/matf_arch/original.py": "93a27258281875cd73c1ddbad5989807d1b0506f87c29dfcf4fe42ad11347403",
+      "benchmark/matf_arch/quality.py": "c4d24a6712241cb0b6a84b58d2e819207f45ab3f39a2e7821d67bf224cd9186d",
+      "benchmark/matf_arch/resource.py": "0085f431045133f88bcf5643812eb19986d0ee6d53451b0269f77c34690734f2",
+      "benchmark/resource.py": "85bae41f6dca2d6553cce35459f06083b53c8970ed5f2c01678573acbb3b456a",
+      "ispopt/explore/decode.py": "94db5b732043e29c2f929017ac797a36e581de1474535b1eee1f5df9ffb80de0",
+      "ispopt/explore/engine.py": "b9b6ad79f09d2bdade39c1a939aff2f129b4f31a6bb5595dc9f97c39c58888cf",
+      "ispopt/explore/matf.py": "04df62842b81cd7669e6006af5656260ba078e9fe4d7f0183112c6c8b4e32e95",
+      "ispopt/intcode.py": "5dd15e77e66387c2b6575c6c96ab65fc17f10a172fd7f42e0b417f1749776e8f",
+      "ispopt/kernel.py": "8cad3995709fe58a3709d76d05537b725319ea647b61b3a382af1608baf10ee6",
+      "ispopt/source_task.py": "40de312efad4f3a8e57b9502ddc5481d9ae39f5a05852148caff87cded930e8d"
+    }
+  },
+  "objective": {
+    "cost_model": {
+      "height": 1080,
+      "unit": "matf_arch_llvm_schedule_proxy_v1",
+      "width": 1920
+    },
+    "description": "Minimize complete MATF architecture cost under the frozen 10-bit temporal denoising quality limits.",
+    "external_probe_limits": {
+      "coarse_intervention_min_changed_pixels": 8,
+      "flash_max_response": 2.0,
+      "moving_patch_max_retention": 0.8,
+      "moving_patch_min_low_response": 0.5,
+      "output_max_delta": 12,
+      "static_reference_min_response": 0.5
+    },
+    "graph": {
+      "input_frames": [
+        "current",
+        "reference"
+      ],
+      "levels": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "limits": {
+        "level": 3,
+        "nodes": 36,
+        "offset": 4,
+        "ports": 96,
+        "work": 12000000
+      },
+      "node_body": "checked int candidate(const int *p, int t) body; p ports are ordered",
+      "node_types": [
+        "map",
+        "sum",
+        "scalar"
+      ],
+      "storage": [
+        "frame",
+        "line",
+        "inline"
+      ]
+    },
+    "quality_limits": {
+      "all_vs_original_mae": 1.65,
+      "clean_scene_mae_regression": 0.8,
+      "motion_ghost_regression": 1.0,
+      "motion_region_mae_regression": 1.25,
+      "pixel_vs_original_max": 36,
+      "pixel_vs_original_p99": 11,
+      "read_noise_rmse_vs_input_ratio": 0.55,
+      "scene_vs_original_mae": 3.25,
+      "static_region_mae_regression": 0.65
+    },
+    "selection": "exact-preferred",
+    "development": {
+      "scenes": [
+        "read_noise",
+        "static_texture",
+        "translation",
+        "reveal",
+        "local_motion",
+        "flash",
+        "scene_cut",
+        "border"
+      ],
+      "sequences_per_scene": 3
+    }
+  },
+  "limits": {
+    "batch": 2,
+    "rounds": 3
+  },
+  "baseline": {
+    "id": "original",
+    "hash": "77c9b62d34a836d3f7e936656a7b300a7dc5af8eb2269e7d3e1b9e1b151e613a",
+    "cost": 63847,
+    "resource_components": {
+      "logic": 15542,
+      "memory": 47461,
+      "routing": 816,
+      "traffic": 28
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "attempts": [
+        "c001",
+        "c002"
+      ],
+      "leaders_after": {
+        "bounded": "c002",
+        "exact": "c001"
+      },
+      "provider_errors": [],
+      "proposal": "proposal-1.json",
+      "proposal_source_sha256": "f88f9e62f799ab49109807e884099c484760f1c313211963d5d81a90234c50f0",
+      "request_source_sha256": "e6065c503d406bc8e33447e2336d2dfd0dbf002d4a380a236579db6b1161a171",
+      "request_excerpt": {
+        "slots": 2,
+        "remaining": {
+          "rounds": 3,
+          "slots": 6
+        },
+        "response_schema": {
+          "type": "object",
+          "required": [
+            "candidates"
+          ],
+          "candidate": {
+            "required": [
+              "parent",
+              "hypothesis"
+            ],
+            "one_of": [
+              "graph",
+              "edits"
+            ],
+            "edits": {
+              "replace_node": {
+                "op": "replace_node",
+                "id": "node_id",
+                "node": "complete node"
+              },
+              "patch_node": {
+                "op": "patch_node",
+                "id": "node_id",
+                "changes": {
+                  "body": "return p[0];"
+                }
+              },
+              "insert_node": {
+                "op": "insert_node",
+                "before": "existing_node_id",
+                "node": "complete node"
+              },
+              "remove_node": {
+                "op": "remove_node",
+                "id": "node_id"
+              },
+              "set_output": {
+                "op": "set_output",
+                "id": "node_id"
+              }
+            }
+          }
+        },
+        "parents": [],
+        "diagnosis": {
+          "best_exact": "original",
+          "lowest_cost_pass": "original",
+          "exact_frontier": [
+            "original"
+          ],
+          "quality_cost_frontier": [
+            "original"
+          ],
+          "repair_parent": null,
+          "repeated_failed_gates": [],
+          "outcomes": {},
+          "low_novelty_or_invalidity": false
+        },
+        "recommended_parents": [
+          "original"
+        ],
+        "suggestions": [
+          {
+            "id": 1,
+            "parent": "original",
+            "lane": "exact",
+            "objective": "Preserve sampled bit equality. Find a cost reduction by deriving a legal integer identity, representation, dependency or schedule with equivalent result.",
+            "reason": "Protect and improve the lowest-cost sample-exact branch.",
+            "focus_component": "memory",
+            "avoid_repeated_gates": []
+          },
+          {
+            "id": 2,
+            "parent": "original",
+            "lane": "structural",
+            "objective": "Invent a different computational mechanism for the targeted path. Preserve observable task intent, distinguish the expected cost/quality trade-off and name the likely failure regime.",
+            "reason": "Test a new mechanism before the budget is exhausted.",
+            "focus_component": "logic",
+            "avoid_repeated_gates": []
+          }
+        ],
+        "selected_history": []
+      }
+    },
+    {
+      "round": 2,
+      "attempts": [
+        "c003",
+        "c004"
+      ],
+      "leaders_after": {
+        "bounded": "c002",
+        "exact": "c001"
+      },
+      "provider_errors": [],
+      "proposal": "proposal-2.json",
+      "proposal_source_sha256": "1bac56b8f45b6bb9160242eebd816a80b32c412e3dccc020d8e4c65c8abb00a9",
+      "request_source_sha256": "460c1c0623c0a0d2624c6854decbe864a94ce05d5027081ade9022037c0b5896",
+      "request_excerpt": {
+        "slots": 2,
+        "remaining": {
+          "rounds": 2,
+          "slots": 4
+        },
+        "response_schema": {
+          "type": "object",
+          "required": [
+            "candidates"
+          ],
+          "candidate": {
+            "required": [
+              "parent",
+              "hypothesis"
+            ],
+            "one_of": [
+              "graph",
+              "edits"
+            ],
+            "edits": {
+              "replace_node": {
+                "op": "replace_node",
+                "id": "node_id",
+                "node": "complete node"
+              },
+              "patch_node": {
+                "op": "patch_node",
+                "id": "node_id",
+                "changes": {
+                  "body": "return p[0];"
+                }
+              },
+              "insert_node": {
+                "op": "insert_node",
+                "before": "existing_node_id",
+                "node": "complete node"
+              },
+              "remove_node": {
+                "op": "remove_node",
+                "id": "node_id"
+              },
+              "set_output": {
+                "op": "set_output",
+                "id": "node_id"
+              }
+            }
+          }
+        },
+        "parents": [
+          "c001",
+          "c002"
+        ],
+        "diagnosis": {
+          "best_exact": "c001",
+          "lowest_cost_pass": "c001",
+          "exact_frontier": [
+            "c001"
+          ],
+          "quality_cost_frontier": [
+            "c001"
+          ],
+          "repair_parent": null,
+          "repeated_failed_gates": [],
+          "outcomes": {
+            "exact": 1,
+            "bounded": 1
+          },
+          "low_novelty_or_invalidity": false
+        },
+        "recommended_parents": [
+          "c001"
+        ],
+        "suggestions": [
+          {
+            "id": 1,
+            "parent": "c001",
+            "lane": "exact",
+            "objective": "Preserve sampled bit equality. Find a cost reduction by deriving a legal integer identity, representation, dependency or schedule with equivalent result.",
+            "reason": "Protect and improve the lowest-cost sample-exact branch.",
+            "focus_component": "memory",
+            "avoid_repeated_gates": []
+          },
+          {
+            "id": 2,
+            "parent": "c001",
+            "lane": "structural",
+            "objective": "Invent a different computational mechanism for the targeted path. Preserve observable task intent, distinguish the expected cost/quality trade-off and name the likely failure regime.",
+            "reason": "Test a new mechanism before the budget is exhausted.",
+            "focus_component": "logic",
+            "avoid_repeated_gates": []
+          }
+        ],
+        "selected_history": [
+          {
+            "id": "c001",
+            "parent": "original",
+            "category": "exact",
+            "cost": 49615,
+            "error": {
+              "mae": 0.0,
+              "max": 0,
+              "p99": 0
+            },
+            "resource_components": {
+              "logic": 15514,
+              "memory": 33286,
+              "routing": 790,
+              "traffic": 25
+            },
+            "relative_to_parent": {
+              "logic": -28,
+              "memory": -14175,
+              "routing": -26,
+              "traffic": -3,
+              "total": -14232
+            },
+            "quality_failures": [],
+            "quality_failure_count": 0,
+            "tightest_gates": [
+              {
+                "measure": "read_noise_rmse_vs_input_ratio",
+                "observed": 0.3245579687477139,
+                "limit": 0.55,
+                "direction": "max",
+                "normalized_slack": 0.409895,
+                "scope": "read_noise"
+              },
+              {
+                "measure": "all_vs_original_mae",
+                "observed": 0.0,
+                "limit": 1.65,
+                "direction": "max",
+                "normalized_slack": 1.0,
+                "scope": "overall"
+              },
+              {
+                "measure": "clean_scene_mae_regression",
+                "observed": 0.0,
+                "limit": 0.8,
+                "direction": "max",
+                "normalized_slack": 1.0,
+                "scope": "read_noise"
+              },
+              {
+                "measure": "clean_scene_mae_regression",
+                "observed": 0.0,
+                "limit": 0.8,
+                "direction": "max",
+                "normalized_slack": 1.0,
+                "scope": "static_texture"
+              }
+            ],
+            "round": 1,
+            "hypothesis": "Fuse fine spatial filtering, motion, temporal reconstruction and output clamp at the same raster point. Both old consumers used only the same-coordinate 28-bit tuple and the reconstruction output had one same-coordinate consumer. Use unpacked cf, rf, confidence directly and remove both full-resolution frame intermediates with no producer duplication. All stencil ports, boundary rules, phases, divisors and rounding re",
+            "graph_hash": "a27fcf10b42754a1cf494b233f52bdc101d8dee5cc0d00b6800d26a3d92efb8a",
+            "graph_delta": {
+              "added": [],
+              "changed_nodes": {
+                "out": [
+                  "body",
+                  "inputs",
+                  "t"
+                ]
+              },
+              "output_changed": false,
+              "removed": [
+                "history_0",
+                "spatial_motion_0"
+              ]
+            },
+            "counterexamples": [],
+            "node_signals": [
+              {
+                "level": 0,
+                "max": 7010,
+                "min": 6340,
+                "node": "c1_horizontal",
+                "shape": [
+                  36,
+                  35
+                ],
+                "std": 100.21563353193757
+              },
+              {
+                "level": 1,
+                "max": 427,
+                "min": 408,
+                "node": "c1",
+                "shape": [
+                  18,
+                  18
+                ],
+                "std": 3.533135115351776
+              },
+              {
+                "level": 0,
+                "max": 7013,
+                "min": 6409,
+                "node": "r1_horizontal",
+                "shape": [
+                  36,
+                  35
+                ],
+                "std": 94.2771364911906
+              },
+              {
+                "level": 1,
+                "max": 427,
+                "min": 411,
+                "node": "r1",
+                "shape": [
+                  18,
+                  18
+                ],
+                "std": 3.217216205003849
+              },
+              {
+                "level": 1,
+                "max": 6820,
+                "min": 6590,
+                "node": "c2_horizontal",
+                "shape": [
+                  18,
+                  18
+                ],
+                "std": 41.33662381624966
+              },
+              {
+                "level": 2,
+                "max": 423,
+                "min": 414,
+                "node": "c2",
+                "shape": [
+                  9,
+                  9
+                ],
+                "std": 1.9045185682962547
+              }
+            ],
+            "interventions": {
+              "coarse_intervention_min_changed_pixels": 1015,
+              "flash_max_response": 0.0,
+              "moving_patch_max_retention": 0.0,
+              "moving_patch_min_low_response": 3.0,
+              "static_reference_min_response": 3.0
+            },
+            "probe_witnesses": [
+              {
+                "probe": "flat_same",
+                "abs_error": 0,
+                "original": 420,
+                "candidate": 420
+              },
+              {
+                "probe": "flat_mild_reference",
+                "abs_error": 0,
+                "original": 423,
+                "candidate": 423
+              },
+              {
+                "probe": "motion_low",
+                "abs_error": 0,
+                "original": 420,
+                "candidate": 420
+              }
+            ],
+            "resource_hotspots": {
+              "stages": [
+                {
+                  "node": "out",
+                  "points": 2073600,
+                  "weighted_logic_per_lane": 2691,
+                  "max_expanded_calls_per_point": 1
+                },
+                {
+                  "node": "spatial_motion_2",
+                  "points": 129600,
+                  "weighted_logic_per_lane": 1931,
+                  "max_expanded_calls_per_point": 1
+                },
+                {
+                  "node": "spatial_motion_1",
+                  "points": 518400,
+                  "weighted_logic_per_lane": 1919,
+                  "max_expanded_calls_per_point": 1
+                }
+              ],
+              "caches": [
+                {
+                  "node": "c1",
+                  "logical_bits": 5184000,
+                  "replicated_bits": 15552000,
+                  "copies": 3
+                },
+                {
+                  "node": "r1",
+                  "logical_bits": 5184000,
+                  "replicated_bits": 15552000,
+                  "copies": 3
+                },
+                {
+                  "node": "spatial_motion_1",
+                  "logical_bits": 14515200,
+                  "replicated_bits": 14515200,
+                  "copies": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "c002",
+            "parent": "original",
+            "category": "bounded",
+            "cost": 50575,
+            "error": {
+              "mae": 0.17223120580868131,
+              "max": 3,
+              "p99": 1
+            },
+            "resource_components": {
+              "logic": 16474,
+              "memory": 33286,
+              "routing": 790,
+              "traffic": 25
+            },
+            "relative_to_parent": {
+              "logic": 932,
+              "memory": -14175,
+              "routing": -26,
+              "traffic": -3,
+              "total": -13272
+            },
+            "quality_failures": [],
+            "quality_failure_count": 0,
+            "tightest_gates": [
+              {
+                "measure": "read_noise_rmse_vs_input_ratio",
+                "observed": 0.3263625995673154,
+                "limit": 0.55,
+                "direction": "max",
+                "normalized_slack": 0.406613,
+                "scope": "read_noise"
+              },
+              {
+                "measure": "all_vs_original_mae",
+                "observed": 0.17223120580868131,
+                "limit": 1.65,
+                "direction": "max",
+                "normalized_slack": 0.895617,
+                "scope": "overall"
+              },
+              {
+                "measure": "pixel_vs_original_p99",
+                "observed": 1,
+                "limit": 11,
+                "direction": "max",
+                "normalized_slack": 0.909091,
+                "scope": "overall"
+              },
+              {
+                "measure": "scene_vs_original_mae",
+                "observed": 0.27626211116777155,
+                "limit": 3.25,
+                "direction": "max",
+                "normalized_slack": 0.914996,
+                "scope": "static_texture"
+              }
+            ],
+            "round": 1,
+            "hypothesis": "On the same cache-free fine-scale schedule, replace each quadratic bilateral tap similarity with a continuous three-segment shift/add envelope and saturate at zero. It approximates the distinct 0..32, 32..64 and 64..90 contrast regimes while maintaining center weight 64, nonnegative taps, exact normalization, scene-cut and motion behavior, and the original scale reconstruction. Compare to the paired exact candidate t",
+            "graph_hash": "a7210bd08c04090e7abb9e6f900e9fec5112a8f23d44d5bb0851f0f894e89d43",
+            "graph_delta": {
+              "added": [],
+              "changed_nodes": {
+                "out": [
+                  "body",
+                  "inputs",
+                  "t"
+                ],
+                "spatial_motion_1": [
+                  "body"
+                ],
+                "spatial_motion_2": [
+                  "body"
+                ]
+              },
+              "output_changed": false,
+              "removed": [
+                "history_0",
+                "spatial_motion_0"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "attempts": [
+        "c005",
+        "c006"
+      ],
+      "leaders_after": {
+        "bounded": "c006",
+        "exact": "c005"
+      },
+      "provider_errors": [],
+      "proposal": "proposal-3.json",
+      "proposal_source_sha256": "78aff76649b447891be8fb9db27e35dbe8404a437d24347e7dda436955fe2988",
+      "request_source_sha256": "2fd0231ce84f20e1461046d7c975c7883ceae9b22c6db991cd85a6cfb3c6efc7",
+      "request_excerpt": {
+        "slots": 2,
+        "remaining": {
+          "rounds": 1,
+          "slots": 2
+        },
+        "response_schema": {
+          "type": "object",
+          "required": [
+            "candidates"
+          ],
+          "candidate": {
+            "required": [
+              "parent",
+              "hypothesis"
+            ],
+            "one_of": [
+              "graph",
+              "edits"
+            ],
+            "edits": {
+              "replace_node": {
+                "op": "replace_node",
+                "id": "node_id",
+                "node": "complete node"
+              },
+              "patch_node": {
+                "op": "patch_node",
+                "id": "node_id",
+                "changes": {
+                  "body": "return p[0];"
+                }
+              },
+              "insert_node": {
+                "op": "insert_node",
+                "before": "existing_node_id",
+                "node": "complete node"
+              },
+              "remove_node": {
+                "op": "remove_node",
+                "id": "node_id"
+              },
+              "set_output": {
+                "op": "set_output",
+                "id": "node_id"
+              }
+            }
+          }
+        },
+        "parents": [
+          "c001",
+          "c002",
+          "c004"
+        ],
+        "diagnosis": {
+          "best_exact": "c001",
+          "lowest_cost_pass": "c001",
+          "exact_frontier": [
+            "c001"
+          ],
+          "quality_cost_frontier": [
+            "c001"
+          ],
+          "repair_parent": null,
+          "repeated_failed_gates": [],
+          "outcomes": {
+            "exact": 1,
+            "bounded": 1,
+            "error": 2
+          },
+          "low_novelty_or_invalidity": true
+        },
+        "recommended_parents": [
+          "c001"
+        ],
+        "suggestions": [
+          {
+            "id": 1,
+            "parent": "c001",
+            "lane": "exact",
+            "objective": "Preserve sampled bit equality. Find a cost reduction by deriving a legal integer identity, representation, dependency or schedule with equivalent result.",
+            "reason": "Protect and improve the lowest-cost sample-exact branch.",
+            "focus_component": "memory",
+            "avoid_repeated_gates": []
+          },
+          {
+            "id": 2,
+            "parent": "c001",
+            "lane": "pivot",
+            "objective": "Choose a different causal mechanism from recent blocked or repeated attempts. Preserve validated behavior and use the same gates to test whether the new route advances the frontier.",
+            "reason": "Recent results indicate a repeated failure or lack of executable novelty.",
+            "focus_component": "logic",
+            "avoid_repeated_gates": []
+          }
+        ],
+        "selected_history": [
+          {
+            "id": "c001",
+            "parent": "original",
+            "category": "exact",
+            "cost": 49615,
+            "error": {
+              "mae": 0.0,
+              "max": 0,
+              "p99": 0
+            },
+            "resource_components": {
+              "logic": 15514,
+              "memory": 33286,
+              "routing": 790,
+              "traffic": 25
+            },
+            "relative_to_parent": {
+              "logic": -28,
+              "memory": -14175,
+              "routing": -26,
+              "traffic": -3,
+              "total": -14232
+            },
+            "quality_failures": [],
+            "quality_failure_count": 0,
+            "tightest_gates": [
+              {
+                "measure": "read_noise_rmse_vs_input_ratio",
+                "observed": 0.3245579687477139,
+                "limit": 0.55,
+                "direction": "max",
+                "normalized_slack": 0.409895,
+                "scope": "read_noise"
+              },
+              {
+                "measure": "all_vs_original_mae",
+                "observed": 0.0,
+                "limit": 1.65,
+                "direction": "max",
+                "normalized_slack": 1.0,
+                "scope": "overall"
+              },
+              {
+                "measure": "clean_scene_mae_regression",
+                "observed": 0.0,
+                "limit": 0.8,
+                "direction": "max",
+                "normalized_slack": 1.0,
+                "scope": "read_noise"
+              },
+              {
+                "measure": "clean_scene_mae_regression",
+                "observed": 0.0,
+                "limit": 0.8,
+                "direction": "max",
+                "normalized_slack": 1.0,
+                "scope": "static_texture"
+              }
+            ],
+            "round": 1,
+            "hypothesis": "Fuse fine spatial filtering, motion, temporal reconstruction and output clamp at the same raster point. Both old consumers used only the same-coordinate 28-bit tuple and the reconstruction output had one same-coordinate consumer. Use unpacked cf, rf, confidence directly and remove both full-resolution frame intermediates with no producer duplication. All stencil ports, boundary rules, phases, divisors and rounding re",
+            "graph_hash": "a27fcf10b42754a1cf494b233f52bdc101d8dee5cc0d00b6800d26a3d92efb8a",
+            "graph_delta": {
+              "added": [],
+              "changed_nodes": {
+                "out": [
+                  "body",
+                  "inputs",
+                  "t"
+                ]
+              },
+              "output_changed": false,
+              "removed": [
+                "history_0",
+                "spatial_motion_0"
+              ]
+            },
+            "counterexamples": [],
+            "node_signals": [
+              {
+                "level": 0,
+                "max": 7010,
+                "min": 6340,
+                "node": "c1_horizontal",
+                "shape": [
+                  36,
+                  35
+                ],
+                "std": 100.21563353193757
+              },
+              {
+                "level": 1,
+                "max": 427,
+                "min": 408,
+                "node": "c1",
+                "shape": [
+                  18,
+                  18
+                ],
+                "std": 3.533135115351776
+              },
+              {
+                "level": 0,
+                "max": 7013,
+                "min": 6409,
+                "node": "r1_horizontal",
+                "shape": [
+                  36,
+                  35
+                ],
+                "std": 94.2771364911906
+              },
+              {
+                "level": 1,
+                "max": 427,
+                "min": 411,
+                "node": "r1",
+                "shape": [
+                  18,
+                  18
+                ],
+                "std": 3.217216205003849
+              },
+              {
+                "level": 1,
+                "max": 6820,
+                "min": 6590,
+                "node": "c2_horizontal",
+                "shape": [
+                  18,
+                  18
+                ],
+                "std": 41.33662381624966
+              },
+              {
+                "level": 2,
+                "max": 423,
+                "min": 414,
+                "node": "c2",
+                "shape": [
+                  9,
+                  9
+                ],
+                "std": 1.9045185682962547
+              }
+            ],
+            "interventions": {
+              "coarse_intervention_min_changed_pixels": 1015,
+              "flash_max_response": 0.0,
+              "moving_patch_max_retention": 0.0,
+              "moving_patch_min_low_response": 3.0,
+              "static_reference_min_response": 3.0
+            },
+            "probe_witnesses": [
+              {
+                "probe": "flat_same",
+                "abs_error": 0,
+                "original": 420,
+                "candidate": 420
+              },
+              {
+                "probe": "flat_mild_reference",
+                "abs_error": 0,
+                "original": 423,
+                "candidate": 423
+              },
+              {
+                "probe": "motion_low",
+                "abs_error": 0,
+                "original": 420,
+                "candidate": 420
+              }
+            ],
+            "resource_hotspots": {
+              "stages": [
+                {
+                  "node": "out",
+                  "points": 2073600,
+                  "weighted_logic_per_lane": 2691,
+                  "max_expanded_calls_per_point": 1
+                },
+                {
+                  "node": "spatial_motion_2",
+                  "points": 129600,
+                  "weighted_logic_per_lane": 1931,
+                  "max_expanded_calls_per_point": 1
+                },
+                {
+                  "node": "spatial_motion_1",
+                  "points": 518400,
+                  "weighted_logic_per_lane": 1919,
+                  "max_expanded_calls_per_point": 1
+                }
+              ],
+              "caches": [
+                {
+                  "node": "c1",
+                  "logical_bits": 5184000,
+                  "replicated_bits": 15552000,
+                  "copies": 3
+                },
+                {
+                  "node": "r1",
+                  "logical_bits": 5184000,
+                  "replicated_bits": 15552000,
+                  "copies": 3
+                },
+                {
+                  "node": "spatial_motion_1",
+                  "logical_bits": 14515200,
+                  "replicated_bits": 14515200,
+                  "copies": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "c002",
+            "parent": "original",
+            "category": "bounded",
+            "cost": 50575,
+            "error": {
+              "mae": 0.17223120580868131,
+              "max": 3,
+              "p99": 1
+            },
+            "resource_components": {
+              "logic": 16474,
+              "memory": 33286,
+              "routing": 790,
+              "traffic": 25
+            },
+            "relative_to_parent": {
+              "logic": 932,
+              "memory": -14175,
+              "routing": -26,
+              "traffic": -3,
+              "total": -13272
+            },
+            "quality_failures": [],
+            "quality_failure_count": 0,
+            "tightest_gates": [
+              {
+                "measure": "read_noise_rmse_vs_input_ratio",
+                "observed": 0.3263625995673154,
+                "limit": 0.55,
+                "direction": "max",
+                "normalized_slack": 0.406613,
+                "scope": "read_noise"
+              },
+              {
+                "measure": "all_vs_original_mae",
+                "observed": 0.17223120580868131,
+                "limit": 1.65,
+                "direction": "max",
+                "normalized_slack": 0.895617,
+                "scope": "overall"
+              },
+              {
+                "measure": "pixel_vs_original_p99",
+                "observed": 1,
+                "limit": 11,
+                "direction": "max",
+                "normalized_slack": 0.909091,
+                "scope": "overall"
+              },
+              {
+                "measure": "scene_vs_original_mae",
+                "observed": 0.27626211116777155,
+                "limit": 3.25,
+                "direction": "max",
+                "normalized_slack": 0.914996,
+                "scope": "static_texture"
+              }
+            ],
+            "round": 1,
+            "hypothesis": "On the same cache-free fine-scale schedule, replace each quadratic bilateral tap similarity with a continuous three-segment shift/add envelope and saturate at zero. It approximates the distinct 0..32, 32..64 and 64..90 contrast regimes while maintaining center weight 64, nonnegative taps, exact normalization, scene-cut and motion behavior, and the original scale reconstruction. Compare to the paired exact candidate t",
+            "graph_hash": "a7210bd08c04090e7abb9e6f900e9fec5112a8f23d44d5bb0851f0f894e89d43",
+            "graph_delta": {
+              "added": [],
+              "changed_nodes": {
+                "out": [
+                  "body",
+                  "inputs",
+                  "t"
+                ],
+                "spatial_motion_1": [
+                  "body"
+                ],
+                "spatial_motion_2": [
+                  "body"
+                ]
+              },
+              "output_changed": false,
+              "removed": [
+                "history_0",
+                "spatial_motion_0"
+              ]
+            }
+          },
+          {
+            "id": "c003",
+            "parent": "c001",
+            "category": "error",
+            "cost": null,
+            "error": {},
+            "resource_components": {},
+            "relative_to_parent": {},
+            "quality_failures": [],
+            "quality_failure_count": 0,
+            "tightest_gates": [],
+            "round": 2,
+            "hypothesis": "Distribute the global scene-cut condition to the last output selector. Under a cut, all original confidence fields are zero, making both the finest coarse injection and detail exactly zero regardless of provisional coarse values. Thus a single raster-ordered 20-bit frame stores the current spatial estimate and the provisional clamped output until the three original reductions finish; the selector reads this frame onc",
+            "reason": "ValueError: line cache c1 needs exactly one raster consumer",
+            "graph_hash": "f21d1f5d8a9bad7b678aa7dc1f1aae883ce7c45e54b8aa79ef911addee5ce3a5",
+            "graph_delta": {
+              "added": [
+                "pending_cut"
+              ],
+              "changed_nodes": {
+                "c1": [
+                  "storage"
+                ],
+                "c2": [
+                  "storage"
+                ],
+                "history_1": [
+                  "storage"
+                ],
+                "history_2": [
+                  "storage"
+                ],
+                "out": [
+                  "body",
+                  "inputs",
+                  "t"
+                ],
+                "r1": [
+                  "storage"
+                ],
+                "r2": [
+                  "storage"
+                ],
+                "spatial_motion_1": [
+                  "body",
+                  "inputs",
+                  "storage"
+                ],
+                "spatial_motion_2": [
+                  "body",
+                  "inputs",
+                  "storage"
+                ]
+              },
+              "output_changed": false,
+              "removed": []
+            }
+          },
+          {
+            "id": "c004",
+            "parent": "c001",
+            "category": "error",
+            "cost": null,
+            "error": {},
+            "resource_components": {},
+            "relative_to_parent": {},
+            "quality_failures": [],
+            "quality_failure_count": 0,
+            "tightest_gates": [],
+            "round": 2,
+            "hypothesis": "The prior piecewise approximation passed but added logic because multipliers, selectors and two variable denominators remained. Replace the entire normalized weight estimator by a center plus a fixed-precision spatial sum of odd redescending neighbor residuals. Residual magnitude rises to 45 then falls to zero at 90. The powers-of-two spatial tap total replaces both runtime divisions and tap-weight products; the only",
+            "reason": "ValueError: 资源代理中出现未支持的调用 call i32 @llvm.usub.sat.i32(i32 90, i32 %cond14.i)",
+            "graph_hash": "cb6ed99eee5b36a2139ed4dc409269033bc7568c82991127148af64d716b1d82",
+            "graph_delta": {
+              "added": [],
+              "changed_nodes": {
+                "out": [
+                  "body"
+                ],
+                "spatial_motion_1": [
+                  "body"
+                ],
+                "spatial_motion_2": [
+                  "body"
+                ]
+              },
+              "output_changed": false,
+              "removed": []
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "id": "c001",
+      "round": 1,
+      "slot": 1,
+      "parent": "original",
+      "category": "exact",
+      "status": "scored",
+      "hash": "a27fcf10b42754a1cf494b233f52bdc101d8dee5cc0d00b6800d26a3d92efb8a",
+      "hypothesis": "Fuse fine spatial filtering, motion, temporal reconstruction and output clamp at the same raster point. Both old consumers used only the same-coordinate 28-bit tuple and the reconstruction output had one same-coordinate consumer. Use unpacked cf, rf, confidence directly and remove both full-resolution frame intermediates with no producer duplication. All stencil ports, boundary rules, phases, divisors and rounding remain in place. cf/rf are in [0,1023], confidence in [0,128]; eliminating their pack/unpack is lossless. Integer accumulation remains within signed int range. Any output error or failure to remove substantial memory cost falsifies the hypothesis.",
+      "graph_delta": {
+        "added": [],
+        "changed_nodes": {
+          "out": [
+            "body",
+            "inputs",
+            "t"
+          ]
+        },
+        "output_changed": false,
+        "removed": [
+          "history_0",
+          "spatial_motion_0"
+        ]
+      },
+      "evaluation": {
+        "cost": 49615,
+        "error": {
+          "mae": 0.0,
+          "max": 0,
+          "p99": 0
+        },
+        "passes": true,
+        "exact": true
+      },
+      "diagnostics": {
+        "resource_components": {
+          "logic": 15514,
+          "memory": 33286,
+          "routing": 790,
+          "traffic": 25
+        },
+        "quality_failures": [],
+        "strongest_counterexamples": [
+          {
+            "candidate": 411,
+            "clean": 418,
+            "current": 403,
+            "error": 0,
+            "moving": false,
+            "original": 411,
+            "pair_index": 0,
+            "position_yx": [
+              0,
+              0
+            ],
+            "reference": 405,
+            "scene": "read_noise",
+            "sequence": 0
+          }
+        ],
+        "quality_margins": [
+          {
+            "limit": 1.65,
+            "margin": 1.65,
+            "measure": "all_vs_original_mae",
+            "observed": 0.0,
+            "scope": "overall"
+          },
+          {
+            "limit": 11,
+            "margin": 11,
+            "measure": "pixel_vs_original_p99",
+            "observed": 0,
+            "scope": "overall"
+          },
+          {
+            "limit": 36,
+            "margin": 36,
+            "measure": "pixel_vs_original_max",
+            "observed": 0,
+            "scope": "overall"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "border"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "border"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "border"
+          },
+          {
+            "limit": 0.55,
+            "margin": 0.22544203125228612,
+            "measure": "read_noise_rmse_vs_input_ratio",
+            "observed": 0.3245579687477139,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.5,
+            "margin": 2.5,
+            "measure": "static_reference_min_response",
+            "observed": 3.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 0.5,
+            "margin": 2.5,
+            "measure": "moving_patch_min_low_response",
+            "observed": 3.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "moving_patch_max_retention",
+            "observed": 0.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 2.0,
+            "margin": 2.0,
+            "measure": "flash_max_response",
+            "observed": 0.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 8,
+            "margin": 1007,
+            "measure": "coarse_intervention_min_changed_pixels",
+            "observed": 1015,
+            "scope": "probe"
+          }
+        ],
+        "fixed_probe_interventions": {
+          "coarse_intervention_min_changed_pixels": 1015,
+          "flash_max_response": 0.0,
+          "moving_patch_max_retention": 0.0,
+          "moving_patch_min_low_response": 3.0,
+          "static_reference_min_response": 3.0
+        }
+      }
+    },
+    {
+      "id": "c002",
+      "round": 1,
+      "slot": 2,
+      "parent": "original",
+      "category": "bounded",
+      "status": "scored",
+      "hash": "a7210bd08c04090e7abb9e6f900e9fec5112a8f23d44d5bb0851f0f894e89d43",
+      "hypothesis": "On the same cache-free fine-scale schedule, replace each quadratic bilateral tap similarity with a continuous three-segment shift/add envelope and saturate at zero. It approximates the distinct 0..32, 32..64 and 64..90 contrast regimes while maintaining center weight 64, nonnegative taps, exact normalization, scene-cut and motion behavior, and the original scale reconstruction. Compare to the paired exact candidate to isolate the removed squarers and added selectors. Texture near segment transitions and thin moving edges are likely to expose aggregate or tail errors. The hypothesis fails if those gates regress past their limits or shift/add plus selectors does not reduce logic cost.",
+      "graph_delta": {
+        "added": [],
+        "changed_nodes": {
+          "out": [
+            "body",
+            "inputs",
+            "t"
+          ],
+          "spatial_motion_1": [
+            "body"
+          ],
+          "spatial_motion_2": [
+            "body"
+          ]
+        },
+        "output_changed": false,
+        "removed": [
+          "history_0",
+          "spatial_motion_0"
+        ]
+      },
+      "evaluation": {
+        "cost": 50575,
+        "error": {
+          "mae": 0.17223120580868131,
+          "max": 3,
+          "p99": 1
+        },
+        "passes": true,
+        "exact": false
+      },
+      "diagnostics": {
+        "resource_components": {
+          "logic": 16474,
+          "memory": 33286,
+          "routing": 790,
+          "traffic": 25
+        },
+        "quality_failures": [],
+        "strongest_counterexamples": [
+          {
+            "candidate": 338,
+            "clean": 335,
+            "current": 341,
+            "error": 3,
+            "moving": false,
+            "original": 335,
+            "pair_index": 7,
+            "position_yx": [
+              6,
+              13
+            ],
+            "reference": 332,
+            "scene": "static_texture",
+            "sequence": 3
+          }
+        ],
+        "quality_margins": [
+          {
+            "limit": 1.65,
+            "margin": 1.4777687941913187,
+            "measure": "all_vs_original_mae",
+            "observed": 0.17223120580868131,
+            "scope": "overall"
+          },
+          {
+            "limit": 11,
+            "margin": 10,
+            "measure": "pixel_vs_original_p99",
+            "observed": 1,
+            "scope": "overall"
+          },
+          {
+            "limit": 36,
+            "margin": 33,
+            "measure": "pixel_vs_original_max",
+            "observed": 3,
+            "scope": "overall"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.1442712721145747,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.10572872788542544,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.7852569502948612,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.014743049705138844,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6352569502948612,
+            "measure": "static_region_mae_regression",
+            "observed": 0.014743049705138844,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 3.25,
+            "margin": 2.9737378888322286,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.27626211116777155,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8281744008159102,
+            "measure": "clean_scene_mae_regression",
+            "observed": -0.02817440081591016,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6781744008159102,
+            "measure": "static_region_mae_regression",
+            "observed": -0.02817440081591016,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.1319192651679963,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.11808073483200386,
+            "scope": "translation"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8003625815808564,
+            "measure": "clean_scene_mae_regression",
+            "observed": -0.00036258158085633596,
+            "scope": "translation"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.649699654602793,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0003003453972070247,
+            "scope": "translation"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.2530959752321982,
+            "measure": "motion_region_mae_regression",
+            "observed": -0.003095975232198178,
+            "scope": "translation"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.015479876160991,
+            "measure": "motion_ghost_regression",
+            "observed": -0.01547987616099089,
+            "scope": "translation"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.0662283515073767,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.18377164849262348,
+            "scope": "reveal"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.7967928159076332,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.003207184092366866,
+            "scope": "reveal"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6471685542971347,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0028314457028653095,
+            "scope": "reveal"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.237068965517242,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.012931034482758008,
+            "scope": "reveal"
+          },
+          {
+            "limit": 1.0,
+            "margin": 0.9698275862068966,
+            "measure": "motion_ghost_regression",
+            "observed": 0.030172413793103425,
+            "scope": "reveal"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.0532945736434107,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.19670542635658914,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.7927325581395348,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.00726744186046524,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6420797138477253,
+            "measure": "static_region_mae_regression",
+            "observed": 0.007920286152274691,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.2546728971962615,
+            "measure": "motion_region_mae_regression",
+            "observed": -0.004672897196261516,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 1.0,
+            "margin": 0.995327102803738,
+            "measure": "motion_ghost_regression",
+            "observed": 0.00467289719626196,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.190830828095108,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.05916917190489205,
+            "scope": "flash"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.7875649084449308,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.012435091555069278,
+            "scope": "flash"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.2375649084449307,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.012435091555069278,
+            "scope": "flash"
+          },
+          {
+            "limit": 1.0,
+            "margin": 0.9945340256900792,
+            "measure": "motion_ghost_regression",
+            "observed": 0.005465974309920796,
+            "scope": "flash"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.0738662391204765,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.1761337608795236,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8009161704076961,
+            "measure": "clean_scene_mae_regression",
+            "observed": -0.000916170407696093,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6571003206596427,
+            "measure": "static_region_mae_regression",
+            "observed": -0.007100320659642723,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.244732020155749,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.005267979844250981,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 1.0,
+            "margin": 0.9961062757672927,
+            "measure": "motion_ghost_regression",
+            "observed": 0.003893724232707285,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.0105421686746987,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.2394578313253012,
+            "scope": "border"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8055938037865749,
+            "measure": "clean_scene_mae_regression",
+            "observed": -0.005593803786574814,
+            "scope": "border"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6555938037865748,
+            "measure": "static_region_mae_regression",
+            "observed": -0.005593803786574814,
+            "scope": "border"
+          },
+          {
+            "limit": 0.55,
+            "margin": 0.22363740043268465,
+            "measure": "read_noise_rmse_vs_input_ratio",
+            "observed": 0.3263625995673154,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.5,
+            "margin": 2.5,
+            "measure": "static_reference_min_response",
+            "observed": 3.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 0.5,
+            "margin": 2.5,
+            "measure": "moving_patch_min_low_response",
+            "observed": 3.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "moving_patch_max_retention",
+            "observed": 0.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 2.0,
+            "margin": 2.0,
+            "measure": "flash_max_response",
+            "observed": 0.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 8,
+            "margin": 1007,
+            "measure": "coarse_intervention_min_changed_pixels",
+            "observed": 1015,
+            "scope": "probe"
+          }
+        ],
+        "fixed_probe_interventions": {
+          "coarse_intervention_min_changed_pixels": 1015,
+          "flash_max_response": 0.0,
+          "moving_patch_max_retention": 0.0,
+          "moving_patch_min_low_response": 3.0,
+          "static_reference_min_response": 3.0
+        }
+      }
+    },
+    {
+      "id": "c003",
+      "round": 2,
+      "slot": 1,
+      "parent": "c001",
+      "category": "error",
+      "status": "error",
+      "hash": "f21d1f5d8a9bad7b678aa7dc1f1aae883ce7c45e54b8aa79ef911addee5ce3a5",
+      "hypothesis": "Distribute the global scene-cut condition to the last output selector. Under a cut, all original confidence fields are zero, making both the finest coarse injection and detail exactly zero regardless of provisional coarse values. Thus a single raster-ordered 20-bit frame stores the current spatial estimate and the provisional clamped output until the three original reductions finish; the selector reads this frame once and retains the exact cut condition. All upstream consumers become finite raster windows and the graph declares their line storage explicitly. A physical pipeline must size branch-alignment FIFOs for fixed stencil latency across scales and account for the input raster delay; the supplied proxy does not expose whether it includes that sizing. The claimed saving is removal of multiple frame dependencies in exchange for one packed frame and fixed line state, with the same sample phases and rounding. Any nonzero output error or memory reduction insufficient to justify the packed frame and line alignment falsifies the hypothesis.",
+      "graph_delta": {
+        "added": [
+          "pending_cut"
+        ],
+        "changed_nodes": {
+          "c1": [
+            "storage"
+          ],
+          "c2": [
+            "storage"
+          ],
+          "history_1": [
+            "storage"
+          ],
+          "history_2": [
+            "storage"
+          ],
+          "out": [
+            "body",
+            "inputs",
+            "t"
+          ],
+          "r1": [
+            "storage"
+          ],
+          "r2": [
+            "storage"
+          ],
+          "spatial_motion_1": [
+            "body",
+            "inputs",
+            "storage"
+          ],
+          "spatial_motion_2": [
+            "body",
+            "inputs",
+            "storage"
+          ]
+        },
+        "output_changed": false,
+        "removed": []
+      },
+      "reason": "ValueError: line cache c1 needs exactly one raster consumer"
+    },
+    {
+      "id": "c004",
+      "round": 2,
+      "slot": 2,
+      "parent": "c001",
+      "category": "error",
+      "status": "error",
+      "hash": "cb6ed99eee5b36a2139ed4dc409269033bc7568c82991127148af64d716b1d82",
+      "hypothesis": "The prior piecewise approximation passed but added logic because multipliers, selectors and two variable denominators remained. Replace the entire normalized weight estimator by a center plus a fixed-precision spatial sum of odd redescending neighbor residuals. Residual magnitude rises to 45 then falls to zero at 90. The powers-of-two spatial tap total replaces both runtime divisions and tap-weight products; the only changed path is the same-frame spatial estimator. A tap correction never has opposite sign or larger magnitude than its original raw residual, preserving the local 10-bit convex range. Motion, scene cut and coarse intervention paths are intact. Mid-contrast textured boundaries with a skewed neighborhood can expose increased blur or displaced temporal correction; logic failing to fall or a failed gate refutes the hypothesis.",
+      "graph_delta": {
+        "added": [],
+        "changed_nodes": {
+          "out": [
+            "body"
+          ],
+          "spatial_motion_1": [
+            "body"
+          ],
+          "spatial_motion_2": [
+            "body"
+          ]
+        },
+        "output_changed": false,
+        "removed": []
+      },
+      "reason": "ValueError: 资源代理中出现未支持的调用 call i32 @llvm.usub.sat.i32(i32 90, i32 %cond14.i)"
+    },
+    {
+      "id": "c005",
+      "round": 3,
+      "slot": 1,
+      "parent": "c001",
+      "category": "exact",
+      "status": "scored",
+      "hash": "0fab98d6da9b1a86e43616c8c70716dc66db97214ed59d95cc405a144607bb29",
+      "hypothesis": "Keep frame storage for shared or cut-dependent producer forks that violate the learned one-consumer line rule. Stream each reconstruction history through a single finite-window line consumer, after the unchanged frame-cut reduction. The same phase-weighted taps on both channels also permit two exact unsigned bilinear lanes in one integer: each 12-bit lane sums at most 4092 and adds 2 before shifting, so there is no carry between lanes and the original separate rounded integers are recovered by slice. The largest packed sum stays below 2^25. Retain all signed history rounding and clipping unchanged. Nonzero output difference or spend on packing and alignment that exceeds the released frame memory refutes the hypothesis.",
+      "graph_delta": {
+        "added": [],
+        "changed_nodes": {
+          "history_1": [
+            "body",
+            "storage"
+          ],
+          "history_2": [
+            "storage"
+          ],
+          "out": [
+            "body"
+          ]
+        },
+        "output_changed": false,
+        "removed": []
+      },
+      "evaluation": {
+        "cost": 48983,
+        "error": {
+          "mae": 0.0,
+          "max": 0,
+          "p99": 0
+        },
+        "passes": true,
+        "exact": true
+      },
+      "diagnostics": {
+        "resource_components": {
+          "logic": 14882,
+          "memory": 33286,
+          "routing": 790,
+          "traffic": 25
+        },
+        "quality_failures": [],
+        "strongest_counterexamples": [
+          {
+            "candidate": 411,
+            "clean": 418,
+            "current": 403,
+            "error": 0,
+            "moving": false,
+            "original": 411,
+            "pair_index": 0,
+            "position_yx": [
+              0,
+              0
+            ],
+            "reference": 405,
+            "scene": "read_noise",
+            "sequence": 0
+          }
+        ],
+        "quality_margins": [
+          {
+            "limit": 1.65,
+            "margin": 1.65,
+            "measure": "all_vs_original_mae",
+            "observed": 0.0,
+            "scope": "overall"
+          },
+          {
+            "limit": 11,
+            "margin": 11,
+            "measure": "pixel_vs_original_p99",
+            "observed": 0,
+            "scope": "overall"
+          },
+          {
+            "limit": 36,
+            "margin": 36,
+            "measure": "pixel_vs_original_max",
+            "observed": 0,
+            "scope": "overall"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "border"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "border"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.65,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0,
+            "scope": "border"
+          },
+          {
+            "limit": 0.55,
+            "margin": 0.22544203125228612,
+            "measure": "read_noise_rmse_vs_input_ratio",
+            "observed": 0.3245579687477139,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.5,
+            "margin": 2.5,
+            "measure": "static_reference_min_response",
+            "observed": 3.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 0.5,
+            "margin": 2.5,
+            "measure": "moving_patch_min_low_response",
+            "observed": 3.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "moving_patch_max_retention",
+            "observed": 0.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 2.0,
+            "margin": 2.0,
+            "measure": "flash_max_response",
+            "observed": 0.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 8,
+            "margin": 1007,
+            "measure": "coarse_intervention_min_changed_pixels",
+            "observed": 1015,
+            "scope": "probe"
+          }
+        ],
+        "fixed_probe_interventions": {
+          "coarse_intervention_min_changed_pixels": 1015,
+          "flash_max_response": 0.0,
+          "moving_patch_max_retention": 0.0,
+          "moving_patch_min_low_response": 3.0,
+          "static_reference_min_response": 3.0
+        }
+      }
+    },
+    {
+      "id": "c006",
+      "round": 3,
+      "slot": 2,
+      "parent": "c001",
+      "category": "bounded",
+      "status": "scored",
+      "hash": "ffae2d13e64763564610b059fbb64a356cf99b27ffe19feeedc12b8b24518020",
+      "hypothesis": "Pivot away from changing the bilateral arithmetic. At both coarse levels store signed temporal difference with a 1023 bias and confidence in a 19-bit record in place of two 10-bit samples and confidence. Bilinear interpolation now follows one difference channel, so shared coarse frame widths and per-pixel interpolation operators shrink. Use single-consumer history line buffers as in the paired exact candidate and keep estimation, motion and the frame-cut path intact. For a weighted sum with coefficient total four, rounding one difference field differs from subtracting independently rounded channels by at most one count per interpolation, which the confidence attenuates. The worst regimes are half-step bilinear phases and coherent rounding bias in low-noise textures. A gate failure or no measured reduction in cache and logic versus the paired exact candidate refutes the hypothesis.",
+      "graph_delta": {
+        "added": [],
+        "changed_nodes": {
+          "history_1": [
+            "body",
+            "storage"
+          ],
+          "history_2": [
+            "body",
+            "storage"
+          ],
+          "out": [
+            "body"
+          ],
+          "spatial_motion_1": [
+            "bits",
+            "body"
+          ],
+          "spatial_motion_2": [
+            "bits",
+            "body"
+          ]
+        },
+        "output_changed": false,
+        "removed": []
+      },
+      "evaluation": {
+        "cost": 47734,
+        "error": {
+          "mae": 0.1415549002821903,
+          "max": 3,
+          "p99": 1
+        },
+        "passes": true,
+        "exact": false
+      },
+      "diagnostics": {
+        "resource_components": {
+          "logic": 14794,
+          "memory": 32147,
+          "routing": 770,
+          "traffic": 23
+        },
+        "quality_failures": [],
+        "strongest_counterexamples": [
+          {
+            "candidate": 427,
+            "clean": 426,
+            "current": 449,
+            "error": 3,
+            "moving": false,
+            "original": 430,
+            "pair_index": 3,
+            "position_yx": [
+              14,
+              23
+            ],
+            "reference": 428,
+            "scene": "read_noise",
+            "sequence": 1
+          }
+        ],
+        "quality_margins": [
+          {
+            "limit": 1.65,
+            "margin": 1.5084450997178096,
+            "measure": "all_vs_original_mae",
+            "observed": 0.1415549002821903,
+            "scope": "overall"
+          },
+          {
+            "limit": 11,
+            "margin": 10,
+            "measure": "pixel_vs_original_p99",
+            "observed": 1,
+            "scope": "overall"
+          },
+          {
+            "limit": 36,
+            "margin": 33,
+            "measure": "pixel_vs_original_max",
+            "observed": 3,
+            "scope": "overall"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.061008143779837,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.18899185622016287,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8064588598708229,
+            "measure": "clean_scene_mae_regression",
+            "observed": -0.006458859870822842,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6564588598708229,
+            "measure": "static_region_mae_regression",
+            "observed": -0.006458859870822842,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.0567312595614484,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.19326874043855177,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.7977052524222332,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0022947475777668203,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6477052524222332,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0022947475777668203,
+            "scope": "static_texture"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.1513778100072516,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.09862218999274837,
+            "scope": "translation"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.7842881314962533,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.01571186850374673,
+            "scope": "translation"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6304775491815585,
+            "measure": "static_region_mae_regression",
+            "observed": 0.019522450818441506,
+            "scope": "translation"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "translation"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.001857585139319,
+            "measure": "motion_ghost_regression",
+            "observed": -0.0018575851393189957,
+            "scope": "translation"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.0606157793457345,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.18938422065426555,
+            "scope": "reveal"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.7953495830660675,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.004650416933932533,
+            "scope": "reveal"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6451698867421719,
+            "measure": "static_region_mae_regression",
+            "observed": 0.004830113257828117,
+            "scope": "reveal"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "reveal"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.0846656976744184,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.16533430232558138,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.7955184108527134,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.004481589147286691,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6452733776188039,
+            "measure": "static_region_mae_regression",
+            "observed": 0.004726622381196144,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "local_motion"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.25,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "flash"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.1452130096197894,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.10478699038021072,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.7991983508932663,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.0008016491067337483,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6483967017865321,
+            "measure": "static_region_mae_regression",
+            "observed": 0.0016032982134679408,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 1.25,
+            "margin": 1.25,
+            "measure": "motion_region_mae_regression",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 1.0,
+            "margin": 1.0,
+            "measure": "motion_ghost_regression",
+            "observed": 0.0,
+            "scope": "scene_cut"
+          },
+          {
+            "limit": 3.25,
+            "margin": 3.0574440619621344,
+            "measure": "scene_vs_original_mae",
+            "observed": 0.19255593803786575,
+            "scope": "border"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.7954819277108436,
+            "measure": "clean_scene_mae_regression",
+            "observed": 0.004518072289156461,
+            "scope": "border"
+          },
+          {
+            "limit": 0.65,
+            "margin": 0.6454819277108436,
+            "measure": "static_region_mae_regression",
+            "observed": 0.004518072289156461,
+            "scope": "border"
+          },
+          {
+            "limit": 0.55,
+            "margin": 0.2262959066544617,
+            "measure": "read_noise_rmse_vs_input_ratio",
+            "observed": 0.32370409334553835,
+            "scope": "read_noise"
+          },
+          {
+            "limit": 0.5,
+            "margin": 2.5,
+            "measure": "static_reference_min_response",
+            "observed": 3.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 0.5,
+            "margin": 2.5,
+            "measure": "moving_patch_min_low_response",
+            "observed": 3.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 0.8,
+            "margin": 0.8,
+            "measure": "moving_patch_max_retention",
+            "observed": 0.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 2.0,
+            "margin": 2.0,
+            "measure": "flash_max_response",
+            "observed": 0.0,
+            "scope": "probe"
+          },
+          {
+            "limit": 8,
+            "margin": 1007,
+            "measure": "coarse_intervention_min_changed_pixels",
+            "observed": 1015,
+            "scope": "probe"
+          }
+        ],
+        "fixed_probe_interventions": {
+          "coarse_intervention_min_changed_pixels": 1015,
+          "flash_max_response": 0.0,
+          "moving_patch_max_retention": 0.0,
+          "moving_patch_min_low_response": 3.0,
+          "static_reference_min_response": 3.0
+        }
+      }
+    }
+  ],
+  "locked": {
+    "cost": 48983,
+    "early": false,
+    "hash": "0fab98d6da9b1a86e43616c8c70716dc66db97214ed59d95cc405a144607bb29",
+    "id": "c005",
+    "policy": "exact-preferred",
+    "require_exact": true
+  },
+  "audit": {
+    "status": "complete",
+    "locked": {
+      "cost": 48983,
+      "early": false,
+      "hash": "0fab98d6da9b1a86e43616c8c70716dc66db97214ed59d95cc405a144607bb29",
+      "id": "c005",
+      "policy": "exact-preferred",
+      "require_exact": true
+    },
+    "seed_commitment": "4b331843bae8ff26ce1499fb3c444bc3ae481bb19d5a9205eb1ddc4f2778fa91",
+    "evaluation": {
+      "passes": true,
+      "exact": true,
+      "cost": 48983,
+      "error": {
+        "mae": 0.0,
+        "p99": 0,
+        "max": 0
+      },
+      "quality_failures": [],
+      "resource_components": {
+        "logic": 14882,
+        "routing": 790,
+        "memory": 33286,
+        "traffic": 25
+      },
+      "fixed_probes": {
+        "static_reference_min_response": 3.0,
+        "moving_patch_min_low_response": 3.0,
+        "moving_patch_max_retention": 0.0,
+        "flash_max_response": 0.0,
+        "coarse_intervention_min_changed_pixels": 1015
+      }
+    },
+    "frame_pairs": 80,
+    "retained": "c005",
+    "retained_cost": 48983,
+    "fraction_savings": 0.23280655316616286
+  }
+}

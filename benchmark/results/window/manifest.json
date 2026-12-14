@@ -1,0 +1,200 @@
+{
+  "compiler": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+  "numpy": "2.4.2",
+  "python": "3.14.3 (main, Feb  3 2026, 15:32:20) [Clang 17.0.0 (clang-1700.6.3.2)]",
+  "methodology_sha256": {
+    "benchmark/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "benchmark/isp_trials.py": "6ccda46aee06f3e10ce5e88548849842950868ab204dea1706d32405f74dfce8",
+    "benchmark/resource.py": "85bae41f6dca2d6553cce35459f06083b53c8970ed5f2c01678573acbb3b456a",
+    "benchmark/suite.py": "1fdc089c6e7e7127f91bc308fbad0d020900c9e15d9fadf02121aa796e0bf021",
+    "benchmark/refs/bayer-green.h": "180b1f686df691fa8e6d2172a41171ea3b539dfafb7c5c6b1bcbc27b0aa59496",
+    "benchmark/refs/gauss5.h": "d468c7d108f529fa6b203541244bced87dde4e8a025dc7b865285343312f389c",
+    "benchmark/refs/median3.h": "3737eeaa2ec8ed6bd8057ee9401a100f9015c256141511a774787930b948824f",
+    "ispopt/__init__.py": "f586240f82c95028d32d90081bb8ed527833d0e8ddb04b117f1a15730e2aee00",
+    "ispopt/__main__.py": "2205157065d10c06172530996854badf96e52ff1c9f1f69678a8ccd1c3f6e769",
+    "ispopt/evaluation.py": "ea6204314e07e70c028a33569bcef34131a75d6d7fdeb24299f4481e5bb3a805",
+    "ispopt/innovation.py": "74f00a89dc8c2fd1f812c61c9ddea299353fd4f917f5bf4ed4b07b5fd875c8b7",
+    "ispopt/intcode.py": "5dd15e77e66387c2b6575c6c96ab65fc17f10a172fd7f42e0b417f1749776e8f",
+    "ispopt/kernel.py": "8cad3995709fe58a3709d76d05537b725319ea647b61b3a382af1608baf10ee6",
+    "ispopt/lab.py": "77c1d610aeec1ce6bec8bcbf847873a57856f152faeff02daefe0291dc957713",
+    "ispopt/ollama.py": "3ee9c8cb9c06c1a21f7fb0a13f816f0fe2d6e8c583cdd6f85af2321739bb98da",
+    "ispopt/planner.py": "6268e2b621251b305ace645d58340395e1c64b4fb63edb1c2268519a0b4e462b",
+    "ispopt/source_task.py": "40de312efad4f3a8e57b9502ddc5481d9ae39f5a05852148caff87cded930e8d"
+  },
+  "groups": [
+    "direct1",
+    "system1",
+    "direct2",
+    "system2"
+  ],
+  "rounds": 3,
+  "per_round": 2,
+  "counts_per_scene": {
+    "train": 768,
+    "dev": 512,
+    "holdout": 1536
+  },
+  "scenes": [
+    "flat_read_noise",
+    "smooth_ramp",
+    "vertical_edge",
+    "horizontal_edge",
+    "oblique_edge",
+    "periodic_texture",
+    "sparse_impulse",
+    "dense_impulse",
+    "high_contrast",
+    "clipped_gradient"
+  ],
+  "weights": {
+    "row_bits_per_column": 4,
+    "add_sub": 4,
+    "constant_mul": 8,
+    "variable_mul": 32,
+    "constant_div_rem": 12,
+    "variable_div_rem": 64,
+    "constant_shift": 0,
+    "variable_shift": 12,
+    "logic": 2,
+    "compare": 3,
+    "select": 3,
+    "control": 2,
+    "dynamic_pixel_read": 48
+  },
+  "row_weight_sensitivity": [
+    2,
+    4,
+    8
+  ],
+  "modules": {
+    "gauss5": {
+      "config": {
+        "size": 5,
+        "max_mae": 1.5,
+        "max_error": 10,
+        "description": "5×5 separable binomial low-pass, Q8 rounded once at the output."
+      },
+      "t": 0,
+      "bits": 10,
+      "search_seeds": {
+        "train": 2026121400,
+        "dev": 2026121401
+      },
+      "hashes": {
+        "reference.h": "d468c7d108f529fa6b203541244bced87dde4e8a025dc7b865285343312f389c",
+        "train.npz": "ca94ebe36a5fc1f5146634c7e134966b851ac30ed06a1a1c2b1e3863b8f4f35b",
+        "dev.npz": "7a79805addb7b7ca5771854ae388f4df810cfd899ad2373abda276d249a4173b",
+        "holdout.npz": "19b625badeabf4e16d70f68a48a7b1cc0bcd673ee855e275dde7e94954b74359"
+      },
+      "base_area": {
+        "total": 285,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 25,
+          "constant_mul": 3,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 4,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 25,
+          "unique_static_pixels": 25
+        }
+      },
+      "fixed_probes_sha256": "e4f0a8cff3dc11e4ea3905dcd947cd35433908237c2604d5837a01d9507a5dee"
+    },
+    "bayer-green": {
+      "config": {
+        "size": 5,
+        "max_mae": 0.75,
+        "max_error": 12,
+        "description": "Green interpolation at an R/B Bayer site, with directional gradients and color correction."
+      },
+      "t": 0,
+      "bits": 10,
+      "search_seeds": {
+        "train": 2026121402,
+        "dev": 2026121403
+      },
+      "hashes": {
+        "reference.h": "180b1f686df691fa8e6d2172a41171ea3b539dfafb7c5c6b1bcbc27b0aa59496",
+        "train.npz": "8538cd63a7e15d13c5c2178b30a6b3dae767e432d90c64afde5d413dba2d05ba",
+        "dev.npz": "ae773fd7463dec3b602d12a89d41f45fa6c121d194dde71e2bd0e2841933838c",
+        "holdout.npz": "b85ed5f1a657d995cb6f4e9326ad29b069f6b9abd38b5467d0bce1d7b344535b"
+      },
+      "base_area": {
+        "total": 293,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 20,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 6,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 8,
+          "select": 8,
+          "control": 2,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "fixed_probes_sha256": "b4c14d8843ce266996b657b6ce0cbf82dd4d429b090faecb41f2fcf0d4595036"
+    },
+    "median3": {
+      "config": {
+        "size": 3,
+        "max_mae": 0.4,
+        "max_error": 12,
+        "description": "Median of a 3×3 neighborhood, preserving the unsigned 10-bit sample range."
+      },
+      "t": 0,
+      "bits": 10,
+      "search_seeds": {
+        "train": 2026121404,
+        "dev": 2026121405
+      },
+      "hashes": {
+        "reference.h": "3737eeaa2ec8ed6bd8057ee9401a100f9015c256141511a774787930b948824f",
+        "train.npz": "ae0d06411f2891edcaba992aacd8bcd1832495124bc745abae98454690e520ae",
+        "dev.npz": "af8872f0571d3abea71b557612b23c4a2c7140b9ac8e0b91973eba648fa7b55c",
+        "holdout.npz": "241cbb2437b8bf9948998e6e4068514aa1ff21cb98607c67f0b36952f3e8cbd1"
+      },
+      "base_area": {
+        "total": 261,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 30,
+          "select": 30,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "fixed_probes_sha256": "2b84820392d88fdc39a3908093bac9a3082bcfd193e457cfb972758b72219a02"
+    }
+  }
+}

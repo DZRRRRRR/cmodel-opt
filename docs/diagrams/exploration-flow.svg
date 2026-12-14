@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1252" width="880" height="1252" role="img" aria-labelledby="title description">
+<title id="title">MATF 算法探索流程</title>
+<desc id="description">从开发基准和固定槽位开始，每批候选经历验图、去重和开发评测，证据回流规划。轮次结束后锁定唯一候选，单独留出验收并决定交付。</desc>
+<defs>
+<marker id="next" markerWidth="8" markerHeight="8" refX="7.2" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#526D8B" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="back" markerWidth="8" markerHeight="8" refX="7.2" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#387C70" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="exception" markerWidth="8" markerHeight="8" refX="7.2" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#A16A2E" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<g font-family="PingFang SC, Microsoft YaHei, Hiragino Sans GB, Noto Sans CJK SC, WenQuanYi Micro Hei, sans-serif">
+<rect x="0" y="0" width="880" height="1252" rx="10" fill="#FFFFFF" stroke="none"/>
+<rect x="25" y="28" width="4" height="52" rx="2" fill="#3779B6" stroke="none"/>
+<text x="42" y="52" fill="#122744" font-size="29" font-weight="700">MATF 算法探索流程</text>
+<text x="42" y="77" fill="#405571" font-size="16">按轮消耗候选槽位，开发证据指导下一轮。</text>
+<rect x="26" y="867" width="828" height="362" rx="10" fill="#F4FAF8" stroke="#CFE4DD"/>
+<text x="43" y="892" fill="#387C70" font-size="14" font-weight="700">锁定后才启用留出 · 验收结果进入报告</text>
+<path d="M440 170 V194" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M440 267 V291" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M440 363 V391" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M600 320 H672" fill="none" stroke="#A16A2E" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#exception)"/>
+<path d="M758 368 V380 H618 V350 H600" fill="none" stroke="#A16A2E" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#exception)"/>
+<path d="M440 477 V509" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M600 436 H758 V511" fill="none" stroke="#A16A2E" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#exception)"/>
+<path d="M758 585 V645 H605" fill="none" stroke="#A16A2E" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#exception)"/>
+<path d="M440 585 V613" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M280 535 H215" fill="none" stroke="#A16A2E" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#exception)" stroke-dasharray="5 4"/>
+<path d="M215 567 H280" fill="none" stroke="#A16A2E" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#exception)" stroke-dasharray="5 4"/>
+<path d="M440 690 V712" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M440 774 V797" fill="none" stroke="#526D8B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#next)"/>
+<path d="M315 826 H48 V232 H275" fill="none" stroke="#387C70" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#back)"/>
+<path d="M440 855 V907" fill="none" stroke="#387C70" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#back)"/>
+<path d="M440 978 V1000" fill="none" stroke="#387C70" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#back)"/>
+<path d="M310 1029 H243 V1073" fill="none" stroke="#387C70" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#back)"/>
+<path d="M570 1029 H639 V1073" fill="none" stroke="#A16A2E" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#exception)"/>
+<path d="M243 1134 V1160 H280" fill="none" stroke="#387C70" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#back)"/>
+<path d="M639 1134 V1160 H600" fill="none" stroke="#387C70" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#back)"/>
+<text x="636" y="307" fill="#A16A2E" font-size="14" font-weight="700" text-anchor="middle">自动失败</text>
+<text x="698" y="402" fill="#A16A2E" font-size="14" font-weight="700" text-anchor="middle">复用请求</text>
+<text x="636" y="426" fill="#A16A2E" font-size="14" font-weight="700">缺项／无效／重复</text>
+<text x="455" y="499" fill="#526D8B" font-size="14" font-weight="700">有效新图</text>
+<text x="247" y="525" fill="#A16A2E" font-size="14" font-weight="700" text-anchor="middle">中断</text>
+<text x="247" y="589" fill="#A16A2E" font-size="14" font-weight="700" text-anchor="middle">续评</text>
+<text x="107" y="813" fill="#387C70" font-size="14" font-weight="700">还有轮次，更新下一批计划</text>
+<text x="458" y="894" fill="#387C70" font-size="14" font-weight="700">耗尽或显式提前停止</text>
+<text x="265" y="1017" fill="#387C70" font-size="14" font-weight="700">通过</text>
+<text x="583" y="1017" fill="#A16A2E" font-size="14" font-weight="700">失败／中断</text>
+<rect x="275" y="102" width="330" height="68" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="285" y="116" width="3" height="40" rx="1.5" fill="#265785" stroke="none"/>
+<text x="297" y="132.5" fill="#122744" font-size="19" font-weight="700">init · 建立运行</text>
+<text x="297" y="154.5" fill="#405571" font-size="15">测原版，冻结开发契约，承诺留出种子</text>
+<rect x="275" y="194" width="330" height="73" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="285" y="208" width="3" height="45" rx="1.5" fill="#265785" stroke="none"/>
+<text x="297" y="227.0" fill="#122744" font-size="19" font-weight="700">ask / run · 固定本轮请求</text>
+<text x="297" y="249.0" fill="#405571" font-size="15">按原图、父图和开发证据安排槽位</text>
+<rect x="280" y="291" width="320" height="72" rx="10" fill="#F9F0FF" stroke="#C9A7DA"/>
+<rect x="290" y="305" width="3" height="44" rx="1.5" fill="#79428D" stroke="none"/>
+<text x="302" y="323.5" fill="#122744" font-size="19" font-weight="700">生成并提交提案</text>
+<text x="302" y="345.5" fill="#405571" font-size="15">自动 run 或手动 ask → tell</text>
+<rect x="672" y="296" width="170" height="72" rx="10" fill="#FFF4E6" stroke="#D9B581"/>
+<rect x="682" y="310" width="3" height="44" rx="1.5" fill="#8C591D" stroke="none"/>
+<text x="694" y="328.5" fill="#122744" font-size="19" font-weight="700">提供方失败</text>
+<text x="694" y="350.5" fill="#405571" font-size="15">有限次重试或手动</text>
+<rect x="280" y="391" width="320" height="86" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="290" y="405" width="3" height="58" rx="1.5" fill="#265785" stroke="none"/>
+<text x="302" y="420.5" fill="#122744" font-size="19" font-weight="700">接收批次并预留槽位</text>
+<text x="302" y="442.5" fill="#405571" font-size="15">完整图或相对父图编辑</text>
+<text x="302" y="462.5" fill="#405571" font-size="15">规范化、验图、去重</text>
+<rect x="280" y="509" width="320" height="76" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="290" y="523" width="3" height="48" rx="1.5" fill="#265785" stroke="none"/>
+<text x="302" y="543.5" fill="#122744" font-size="19" font-weight="700">MATF 开发评测</text>
+<text x="302" y="565.5" fill="#405571" font-size="15">编译与执行，测量资源、误差与探针</text>
+<rect x="65" y="511" width="150" height="74" rx="10" fill="#FFF4E6" stroke="#D9B581"/>
+<rect x="75" y="525" width="3" height="46" rx="1.5" fill="#8C591D" stroke="none"/>
+<text x="87" y="544.5" fill="#122744" font-size="19" font-weight="700">评测中断</text>
+<text x="87" y="566.5" fill="#405571" font-size="15">resume / run</text>
+<rect x="673" y="511" width="169" height="74" rx="10" fill="#FFF4E6" stroke="#D9B581"/>
+<rect x="683" y="525" width="3" height="46" rx="1.5" fill="#8C591D" stroke="none"/>
+<text x="695" y="544.5" fill="#122744" font-size="19" font-weight="700">记录失败槽位</text>
+<text x="695" y="566.5" fill="#405571" font-size="15">计入候选预算</text>
+<rect x="275" y="613" width="330" height="77" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="285" y="627" width="3" height="49" rx="1.5" fill="#265785" stroke="none"/>
+<text x="297" y="638.0" fill="#122744" font-size="19" font-weight="700">写入开发证据</text>
+<text x="297" y="660.0" fill="#405571" font-size="15">记谱系、门槛失败与反例</text>
+<text x="297" y="680.0" fill="#405571" font-size="15">评测异常也消耗槽位</text>
+<rect x="275" y="712" width="330" height="62" rx="10" fill="#EDF5FF" stroke="#A0BCE0"/>
+<rect x="285" y="726" width="3" height="34" rx="1.5" fill="#265785" stroke="none"/>
+<text x="297" y="739.5" fill="#122744" font-size="19" font-weight="700">准备下一轮策略</text>
+<text x="297" y="761.5" fill="#405571" font-size="15">双前沿、低成本候选修复、反复失败换路</text>
+<path d="M440 797 l125.0 29.0 l-125.0 29.0 l-125.0 -29.0 Z" stroke="#A0BCE0" fill="#EDF5FF" stroke-linejoin="round"/>
+<text x="440" y="832.0" fill="#122744" font-size="18" font-weight="700" text-anchor="middle">还有轮次？</text>
+<rect x="275" y="907" width="330" height="71" rx="10" fill="#E9F7F2" stroke="#8EBEAF"/>
+<rect x="285" y="921" width="3" height="43" rx="1.5" fill="#22675A" stroke="none"/>
+<text x="297" y="939.0" fill="#122744" font-size="19" font-weight="700">lock · 锁定唯一版本</text>
+<text x="297" y="961.0" fill="#405571" font-size="15">按规则取合格改进，若无则锁定原版</text>
+<path d="M440 1000 l130.0 29.0 l-130.0 29.0 l-130.0 -29.0 Z" stroke="#8EBEAF" fill="#E9F7F2" stroke-linejoin="round"/>
+<text x="440" y="1035.0" fill="#122744" font-size="18" font-weight="700" text-anchor="middle">audit · 独立留出通过？</text>
+<rect x="158" y="1073" width="170" height="61" rx="10" fill="#E9F7F2" stroke="#8EBEAF"/>
+<rect x="168" y="1087" width="3" height="33" rx="1.5" fill="#22675A" stroke="none"/>
+<text x="180" y="1110.0" fill="#122744" font-size="19" font-weight="700">保留锁定项</text>
+<rect x="554" y="1073" width="170" height="61" rx="10" fill="#FFF4E6" stroke="#D9B581"/>
+<rect x="564" y="1087" width="3" height="33" rx="1.5" fill="#8C591D" stroke="none"/>
+<text x="576" y="1110.0" fill="#122744" font-size="19" font-weight="700">回退原版</text>
+<rect x="280" y="1140" width="320" height="66" rx="10" fill="#E9F7F2" stroke="#8EBEAF"/>
+<rect x="290" y="1154" width="3" height="38" rx="1.5" fill="#22675A" stroke="none"/>
+<text x="302" y="1179.5" fill="#122744" font-size="19" font-weight="700">report · 汇总交付与验收记录</text>
+</g>
+</svg>

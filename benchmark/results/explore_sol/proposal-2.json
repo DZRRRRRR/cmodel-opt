@@ -1,0 +1,1719 @@
+{
+  "candidates": [
+    {
+      "parent": "c001",
+      "graph": {
+        "nodes": [
+          {
+            "bits": 14,
+            "body": "return 1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4];",
+            "id": "c1_horizontal",
+            "inputs": [
+              {
+                "dx": -2,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": 2,
+                "dy": 0,
+                "source": "current"
+              }
+            ],
+            "kind": "map",
+            "level": 0,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 10,
+            "body": "return (1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4]+128)/256;",
+            "id": "c1",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": -2,
+                "source": "c1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "c1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "c1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 2,
+                "source": "c1_horizontal"
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 14,
+            "body": "return 1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4];",
+            "id": "r1_horizontal",
+            "inputs": [
+              {
+                "dx": -2,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": 2,
+                "dy": 0,
+                "source": "reference"
+              }
+            ],
+            "kind": "map",
+            "level": 0,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 10,
+            "body": "return (1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4]+128)/256;",
+            "id": "r1",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": -2,
+                "source": "r1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "r1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "r1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 2,
+                "source": "r1_horizontal"
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 14,
+            "body": "return 1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4];",
+            "id": "c2_horizontal",
+            "inputs": [
+              {
+                "dx": -2,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": 2,
+                "dy": 0,
+                "source": "c1"
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 10,
+            "body": "return (1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4]+128)/256;",
+            "id": "c2",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": -2,
+                "source": "c2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "c2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "c2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 2,
+                "source": "c2_horizontal"
+              }
+            ],
+            "kind": "map",
+            "level": 2,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 14,
+            "body": "return 1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4];",
+            "id": "r2_horizontal",
+            "inputs": [
+              {
+                "dx": -2,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": 2,
+                "dy": 0,
+                "source": "r1"
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 10,
+            "body": "return (1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4]+128)/256;",
+            "id": "r2",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": -2,
+                "source": "r2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "r2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "r2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 2,
+                "source": "r2_horizontal"
+              }
+            ],
+            "kind": "map",
+            "level": 2,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 32,
+            "body": "int d=p[0]-p[1]; return d<0 ? -d : d;",
+            "id": "absolute",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r2"
+              }
+            ],
+            "kind": "sum",
+            "level": 2,
+            "signed": true,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 32,
+            "body": "return p[0]-p[1];",
+            "id": "net",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r2"
+              }
+            ],
+            "kind": "sum",
+            "level": 2,
+            "signed": true,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 32,
+            "body": "int d=p[0]-p[1]; return d>=64 || d<=-64;",
+            "id": "coverage",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r2"
+              }
+            ],
+            "kind": "sum",
+            "level": 2,
+            "signed": true,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 1,
+            "body": "int bias=p[1]<0 ? -p[1] : p[1];\nreturn p[0]>=80*p[3] && (20*p[2]>=13*p[3] || bias>=65*p[3]);",
+            "id": "cut",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "absolute"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "net"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "coverage"
+              },
+              {
+                "coord": "pixels",
+                "level": 2
+              }
+            ],
+            "kind": "scalar",
+            "level": 0,
+            "signed": false,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 28,
+            "body": "// Function body for int candidate(const int *p, int t).\n// p[0..8] current, p[9..17] reference, row-major 3x3; p[18] frame-cut flag.\n// t is the per-level noise scale. The output packs current, reference and weight.\nconst int c = p[4];\nconst int r = p[13];\nint cnum = 0;\nint rnum = 0;\nint cden = 0;\nint rden = 0;\nint local_sum = 0;\nint local_hits = 0;\nint signed_sum = 0;\nfor (int i=0; i<9; ++i) {\n    int a = p[i];\n    int b = p[9+i];\n    int spatial = i == 4 ? 4 : (i % 2 == 0 ? 1 : 2);\n    int dc = a-c;\n    if (dc < 0) dc = -dc;\n    int dr = b-r;\n    if (dr < 0) dr = -dr;\n    int cw = 64 - ((dc*dc + 64) >> 7);\n    int rw = 64 - ((dr*dr + 64) >> 7);\n    if (cw < 0) cw = 0;\n    if (rw < 0) rw = 0;\n    cw *= spatial;\n    rw *= spatial;\n    cnum += a*cw;\n    rnum += b*rw;\n    cden += cw;\n    rden += rw;\n    int diff = a-b;\n    signed_sum += diff;\n    if (diff < 0) diff = -diff;\n    local_sum += diff;\n    local_hits += diff > 3*t;\n}\nint cf = (cnum + cden/2) / cden;\nint rf = (rnum + rden/2) / rden;\nint center = c-r;\nif (center < 0) center = -center;\nif (signed_sum < 0) signed_sum = -signed_sum;\nint motion = (2*center + (local_sum+4)/9 + (signed_sum+4)/9 + 2*local_hits + 2) / 4;\nint low = t;\nint high = 3*t;\nint confidence = 0;\nif (motion < high) {\n    confidence = motion <= low ? 128 : ((high-motion)*128 + t)/(2*t);\n}\nreturn cf + (rf << 10) + (confidence << 20);",
+            "id": "spatial_motion_1",
+            "inputs": [
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "c1"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "c1"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "c1"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "c1"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "c1"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "c1"
+              },
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "r1"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "r1"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "r1"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "r1"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "r1"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "r1"
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": false,
+            "storage": "line",
+            "t": 8
+          },
+          {
+            "bits": 28,
+            "body": "// Function body for int candidate(const int *p, int t).\n// p[0..8] current, p[9..17] reference, row-major 3x3; p[18] frame-cut flag.\n// t is the per-level noise scale. The output packs current, reference and weight.\nconst int c = p[4];\nconst int r = p[13];\nint cnum = 0;\nint rnum = 0;\nint cden = 0;\nint rden = 0;\nint local_sum = 0;\nint local_hits = 0;\nint signed_sum = 0;\nfor (int i=0; i<9; ++i) {\n    int a = p[i];\n    int b = p[9+i];\n    int spatial = i == 4 ? 4 : (i % 2 == 0 ? 1 : 2);\n    int dc = a-c;\n    if (dc < 0) dc = -dc;\n    int dr = b-r;\n    if (dr < 0) dr = -dr;\n    int cw = 64 - ((dc*dc + 64) >> 7);\n    int rw = 64 - ((dr*dr + 64) >> 7);\n    if (cw < 0) cw = 0;\n    if (rw < 0) rw = 0;\n    cw *= spatial;\n    rw *= spatial;\n    cnum += a*cw;\n    rnum += b*rw;\n    cden += cw;\n    rden += rw;\n    int diff = a-b;\n    signed_sum += diff;\n    if (diff < 0) diff = -diff;\n    local_sum += diff;\n    local_hits += diff > 3*t;\n}\nint cf = (cnum + cden/2) / cden;\nint rf = (rnum + rden/2) / rden;\nint center = c-r;\nif (center < 0) center = -center;\nif (signed_sum < 0) signed_sum = -signed_sum;\nint motion = (2*center + (local_sum+4)/9 + (signed_sum+4)/9 + 2*local_hits + 2) / 4;\nint low = t;\nint high = 3*t;\nint confidence = 0;\nif (motion < high) {\n    confidence = motion <= low ? 128 : ((high-motion)*128 + t)/(2*t);\n}\nreturn cf + (rf << 10) + (confidence << 20);",
+            "id": "spatial_motion_2",
+            "inputs": [
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "c2"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "c2"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "c2"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "c2"
+              },
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "r2"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "r2"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "r2"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "r2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r2"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "r2"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "r2"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "r2"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "r2"
+              }
+            ],
+            "kind": "map",
+            "level": 2,
+            "signed": false,
+            "storage": "line",
+            "t": 5
+          },
+          {
+            "bits": 12,
+            "body": "int a=p[0]&1023;\nint b=(p[0]>>10)&1023;\nint w=p[0]>>20;\nint d=w*(b-a);\nreturn d<0 ? -((-d+128)/256) : (d+128)/256;",
+            "id": "history_2",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "spatial_motion_2"
+              }
+            ],
+            "kind": "map",
+            "level": 2,
+            "signed": true,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 12,
+            "body": "int w=p[0]>>20;\nint a=p[0]&1023;\nint b=(p[0]>>10)&1023;\nint py=p[9];\nint px=p[10];\nint k0=(2-py)*(2-px);\nint k1=py*(2-px);\nint k2=(2-py)*px;\nint k3=py*px;\nint pa=(k0*(p[1]&1023)+k1*(p[2]&1023)+k2*(p[3]&1023)+k3*(p[4]&1023)+2)/4;\nint pb=(k0*((p[1]>>10)&1023)+k1*((p[2]>>10)&1023)+k2*((p[3]>>10)&1023)+k3*((p[4]>>10)&1023)+2)/4;\nint ph=k0*p[5]+k1*p[6]+k2*p[7]+k3*p[8];\nph=ph<0 ? -((-ph+2)/4) : (ph+2)/4;\nint gate=4*w<256 ? 4*w : 256;\nint coarse=gate*ph;\nint detail=w*(b-a-(pb-pa));\ncoarse=coarse<0 ? -((-coarse+128)/256) : (coarse+128)/256;\ndetail=detail<0 ? -((-detail+128)/256) : (detail+128)/256;\nreturn coarse+detail;",
+            "id": "history_1",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "spatial_motion_1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "spatial_motion_2"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "spatial_motion_2"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "spatial_motion_2"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "spatial_motion_2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "history_2"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "history_2"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "history_2"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "history_2"
+              },
+              {
+                "coord": "phase_y",
+                "mod": 2
+              },
+              {
+                "coord": "phase_x",
+                "mod": 2
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": true,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 20,
+            "body": "// Function body for int candidate(const int *p, int t).\n// p[0..8] current, p[9..17] reference, row-major 3x3; p[18] frame-cut flag.\n// t is the per-level noise scale. The output packs current, reference and weight.\nconst int c = p[4];\nconst int r = p[13];\nint cnum = 0;\nint rnum = 0;\nint cden = 0;\nint rden = 0;\nint local_sum = 0;\nint local_hits = 0;\nint signed_sum = 0;\nfor (int i=0; i<9; ++i) {\n    int a = p[i];\n    int b = p[9+i];\n    int spatial = i == 4 ? 4 : (i % 2 == 0 ? 1 : 2);\n    int dc = a-c;\n    if (dc < 0) dc = -dc;\n    int dr = b-r;\n    if (dr < 0) dr = -dr;\n    int cw = 64 - ((dc*dc + 64) >> 7);\n    int rw = 64 - ((dr*dr + 64) >> 7);\n    if (cw < 0) cw = 0;\n    if (rw < 0) rw = 0;\n    cw *= spatial;\n    rw *= spatial;\n    cnum += a*cw;\n    rnum += b*rw;\n    cden += cw;\n    rden += rw;\n    int diff = a-b;\n    signed_sum += diff;\n    if (diff < 0) diff = -diff;\n    local_sum += diff;\n    local_hits += diff > 3*t;\n}\nint cf = (cnum + cden/2) / cden;\nint rf = (rnum + rden/2) / rden;\nint center = c-r;\nif (center < 0) center = -center;\nif (signed_sum < 0) signed_sum = -signed_sum;\nint motion = (2*center + (local_sum+4)/9 + (signed_sum+4)/9 + 2*local_hits + 2) / 4;\nint low = t;\nint high = 3*t;\nint confidence = 0;\nif (motion < high) {\n    confidence = motion <= low ? 128 : ((high-motion)*128 + t)/(2*t);\n}\nint py=p[26];\nint px=p[27];\nint k0=(2-py)*(2-px);\nint k1=py*(2-px);\nint k2=(2-py)*px;\nint k3=py*px;\nint pa=(k0*(p[18]&1023)+k1*(p[19]&1023)+k2*(p[20]&1023)+k3*(p[21]&1023)+2)/4;\nint pb=(k0*((p[18]>>10)&1023)+k1*((p[19]>>10)&1023)+k2*((p[20]>>10)&1023)+k3*((p[21]>>10)&1023)+2)/4;\nint ph=k0*p[22]+k1*p[23]+k2*p[24]+k3*p[25];\nph=ph<0 ? -((-ph+2)/4) : (ph+2)/4;\nint gate=4*confidence<256 ? 4*confidence : 256;\nint coarse=gate*ph;\nint detail=confidence*(rf-cf-(pb-pa));\ncoarse=coarse<0 ? -((-coarse+128)/256) : (coarse+128)/256;\ndetail=detail<0 ? -((-detail+128)/256) : (detail+128)/256;\nint sample=cf+coarse+detail;\nint filtered=sample<0 ? 0 : (sample>1023 ? 1023 : sample);\nreturn cf+(filtered<<10);",
+            "id": "pending_cut",
+            "inputs": [
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "current"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "current"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "current"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "current"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "current"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "current"
+              },
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "reference"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "reference"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "reference"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "reference"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "reference"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "reference"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "spatial_motion_1"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "spatial_motion_1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "spatial_motion_1"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "spatial_motion_1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "history_1"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "history_1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "history_1"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "history_1"
+              },
+              {
+                "coord": "phase_y",
+                "mod": 2
+              },
+              {
+                "coord": "phase_x",
+                "mod": 2
+              }
+            ],
+            "kind": "map",
+            "level": 0,
+            "signed": false,
+            "storage": "frame",
+            "t": 14
+          },
+          {
+            "id": "out",
+            "kind": "map",
+            "level": 0,
+            "storage": "frame",
+            "bits": 10,
+            "signed": false,
+            "t": 0,
+            "inputs": [
+              {
+                "source": "pending_cut",
+                "dx": 0,
+                "dy": 0
+              },
+              {
+                "source": "cut",
+                "dx": 0,
+                "dy": 0
+              }
+            ],
+            "body": "return p[1] ? p[0]&1023 : p[0]>>10;"
+          }
+        ],
+        "output": "out",
+        "version": 1
+      },
+      "hypothesis": "Distribute the global scene-cut condition to the last output selector. Under a cut, all original confidence fields are zero, making both the finest coarse injection and detail exactly zero regardless of provisional coarse values. Thus a single raster-ordered 20-bit frame stores the current spatial estimate and the provisional clamped output until the three original reductions finish; the selector reads this frame once and retains the exact cut condition. All upstream consumers become finite raster windows and the graph declares their line storage explicitly. A physical pipeline must size branch-alignment FIFOs for fixed stencil latency across scales and account for the input raster delay; the supplied proxy does not expose whether it includes that sizing. The claimed saving is removal of multiple frame dependencies in exchange for one packed frame and fixed line state, with the same sample phases and rounding. Any nonzero output error or memory reduction insufficient to justify the packed frame and line alignment falsifies the hypothesis."
+    },
+    {
+      "parent": "c001",
+      "graph": {
+        "nodes": [
+          {
+            "bits": 14,
+            "body": "return 1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4];",
+            "id": "c1_horizontal",
+            "inputs": [
+              {
+                "dx": -2,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": 2,
+                "dy": 0,
+                "source": "current"
+              }
+            ],
+            "kind": "map",
+            "level": 0,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 10,
+            "body": "return (1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4]+128)/256;",
+            "id": "c1",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": -2,
+                "source": "c1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "c1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "c1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 2,
+                "source": "c1_horizontal"
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": false,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 14,
+            "body": "return 1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4];",
+            "id": "r1_horizontal",
+            "inputs": [
+              {
+                "dx": -2,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": 2,
+                "dy": 0,
+                "source": "reference"
+              }
+            ],
+            "kind": "map",
+            "level": 0,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 10,
+            "body": "return (1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4]+128)/256;",
+            "id": "r1",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": -2,
+                "source": "r1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "r1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "r1_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 2,
+                "source": "r1_horizontal"
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": false,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 14,
+            "body": "return 1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4];",
+            "id": "c2_horizontal",
+            "inputs": [
+              {
+                "dx": -2,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": 2,
+                "dy": 0,
+                "source": "c1"
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 10,
+            "body": "return (1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4]+128)/256;",
+            "id": "c2",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": -2,
+                "source": "c2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "c2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "c2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 2,
+                "source": "c2_horizontal"
+              }
+            ],
+            "kind": "map",
+            "level": 2,
+            "signed": false,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 14,
+            "body": "return 1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4];",
+            "id": "r2_horizontal",
+            "inputs": [
+              {
+                "dx": -2,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": 2,
+                "dy": 0,
+                "source": "r1"
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": false,
+            "storage": "line",
+            "t": 0
+          },
+          {
+            "bits": 10,
+            "body": "return (1*p[0] + 4*p[1] + 6*p[2] + 4*p[3] + 1*p[4]+128)/256;",
+            "id": "r2",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": -2,
+                "source": "r2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "r2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "r2_horizontal"
+              },
+              {
+                "dx": 0,
+                "dy": 2,
+                "source": "r2_horizontal"
+              }
+            ],
+            "kind": "map",
+            "level": 2,
+            "signed": false,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 32,
+            "body": "int d=p[0]-p[1]; return d<0 ? -d : d;",
+            "id": "absolute",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r2"
+              }
+            ],
+            "kind": "sum",
+            "level": 2,
+            "signed": true,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 32,
+            "body": "return p[0]-p[1];",
+            "id": "net",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r2"
+              }
+            ],
+            "kind": "sum",
+            "level": 2,
+            "signed": true,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 32,
+            "body": "int d=p[0]-p[1]; return d>=64 || d<=-64;",
+            "id": "coverage",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r2"
+              }
+            ],
+            "kind": "sum",
+            "level": 2,
+            "signed": true,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 1,
+            "body": "int bias=p[1]<0 ? -p[1] : p[1];\nreturn p[0]>=80*p[3] && (20*p[2]>=13*p[3] || bias>=65*p[3]);",
+            "id": "cut",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "absolute"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "net"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "coverage"
+              },
+              {
+                "coord": "pixels",
+                "level": 2
+              }
+            ],
+            "kind": "scalar",
+            "level": 0,
+            "signed": false,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 28,
+            "body": "// Function body for int candidate(const int *p, int t).\n// p[0..8] current, p[9..17] reference, row-major 3x3; p[18] frame-cut flag.\n// t is the per-level noise scale. The output packs current, reference and weight.\nconst int c = p[4];\nconst int r = p[13];\nint cnum = 0;\nint rnum = 0;\nint local_sum = 0;\nint local_hits = 0;\nint signed_sum = 0;\nfor (int i=0; i<9; ++i) {\n    int a = p[i];\n    int b = p[9+i];\n    int spatial = i == 4 ? 4 : (i % 2 == 0 ? 1 : 2);\n    int dc = a-c;\n    int dr = b-r;\n    int ac = dc<0 ? -dc : dc;\n    int ar = dr<0 ? -dr : dr;\n    int cc = ac<=45 ? ac : (ac<90 ? 90-ac : 0);\n    int rr = ar<=45 ? ar : (ar<90 ? 90-ar : 0);\n    cnum += (dc<0 ? -cc : cc)*spatial;\n    rnum += (dr<0 ? -rr : rr)*spatial;\n    int diff = a-b;\n    signed_sum += diff;\n    if (diff < 0) diff = -diff;\n    local_sum += diff;\n    local_hits += diff > 3*t;\n}\nint cf = (16*c+cnum+8)>>4;\nint rf = (16*r+rnum+8)>>4;\nint center = c-r;\nif (center < 0) center = -center;\nif (signed_sum < 0) signed_sum = -signed_sum;\nint motion = (2*center + (local_sum+4)/9 + (signed_sum+4)/9 + 2*local_hits + 2) / 4;\nint low = t;\nint high = 3*t;\nint confidence = 0;\nif (p[18] == 0 && motion < high) {\n    confidence = motion <= low ? 128 : ((high-motion)*128 + t)/(2*t);\n}\nreturn cf + (rf << 10) + (confidence << 20);",
+            "id": "spatial_motion_1",
+            "inputs": [
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "c1"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "c1"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "c1"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "c1"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "c1"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "c1"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "c1"
+              },
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "r1"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "r1"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "r1"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "r1"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "r1"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "r1"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "r1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "cut"
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": false,
+            "storage": "frame",
+            "t": 8
+          },
+          {
+            "bits": 28,
+            "body": "// Function body for int candidate(const int *p, int t).\n// p[0..8] current, p[9..17] reference, row-major 3x3; p[18] frame-cut flag.\n// t is the per-level noise scale. The output packs current, reference and weight.\nconst int c = p[4];\nconst int r = p[13];\nint cnum = 0;\nint rnum = 0;\nint local_sum = 0;\nint local_hits = 0;\nint signed_sum = 0;\nfor (int i=0; i<9; ++i) {\n    int a = p[i];\n    int b = p[9+i];\n    int spatial = i == 4 ? 4 : (i % 2 == 0 ? 1 : 2);\n    int dc = a-c;\n    int dr = b-r;\n    int ac = dc<0 ? -dc : dc;\n    int ar = dr<0 ? -dr : dr;\n    int cc = ac<=45 ? ac : (ac<90 ? 90-ac : 0);\n    int rr = ar<=45 ? ar : (ar<90 ? 90-ar : 0);\n    cnum += (dc<0 ? -cc : cc)*spatial;\n    rnum += (dr<0 ? -rr : rr)*spatial;\n    int diff = a-b;\n    signed_sum += diff;\n    if (diff < 0) diff = -diff;\n    local_sum += diff;\n    local_hits += diff > 3*t;\n}\nint cf = (16*c+cnum+8)>>4;\nint rf = (16*r+rnum+8)>>4;\nint center = c-r;\nif (center < 0) center = -center;\nif (signed_sum < 0) signed_sum = -signed_sum;\nint motion = (2*center + (local_sum+4)/9 + (signed_sum+4)/9 + 2*local_hits + 2) / 4;\nint low = t;\nint high = 3*t;\nint confidence = 0;\nif (p[18] == 0 && motion < high) {\n    confidence = motion <= low ? 128 : ((high-motion)*128 + t)/(2*t);\n}\nreturn cf + (rf << 10) + (confidence << 20);",
+            "id": "spatial_motion_2",
+            "inputs": [
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "c2"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "c2"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "c2"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "c2"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "c2"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "c2"
+              },
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "r2"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "r2"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "r2"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "r2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "r2"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "r2"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "r2"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "r2"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "r2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "cut"
+              }
+            ],
+            "kind": "map",
+            "level": 2,
+            "signed": false,
+            "storage": "frame",
+            "t": 5
+          },
+          {
+            "bits": 12,
+            "body": "int a=p[0]&1023;\nint b=(p[0]>>10)&1023;\nint w=p[0]>>20;\nint d=w*(b-a);\nreturn d<0 ? -((-d+128)/256) : (d+128)/256;",
+            "id": "history_2",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "spatial_motion_2"
+              }
+            ],
+            "kind": "map",
+            "level": 2,
+            "signed": true,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 12,
+            "body": "int w=p[0]>>20;\nint a=p[0]&1023;\nint b=(p[0]>>10)&1023;\nint py=p[9];\nint px=p[10];\nint k0=(2-py)*(2-px);\nint k1=py*(2-px);\nint k2=(2-py)*px;\nint k3=py*px;\nint pa=(k0*(p[1]&1023)+k1*(p[2]&1023)+k2*(p[3]&1023)+k3*(p[4]&1023)+2)/4;\nint pb=(k0*((p[1]>>10)&1023)+k1*((p[2]>>10)&1023)+k2*((p[3]>>10)&1023)+k3*((p[4]>>10)&1023)+2)/4;\nint ph=k0*p[5]+k1*p[6]+k2*p[7]+k3*p[8];\nph=ph<0 ? -((-ph+2)/4) : (ph+2)/4;\nint gate=4*w<256 ? 4*w : 256;\nint coarse=gate*ph;\nint detail=w*(b-a-(pb-pa));\ncoarse=coarse<0 ? -((-coarse+128)/256) : (coarse+128)/256;\ndetail=detail<0 ? -((-detail+128)/256) : (detail+128)/256;\nreturn coarse+detail;",
+            "id": "history_1",
+            "inputs": [
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "spatial_motion_1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "spatial_motion_2"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "spatial_motion_2"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "spatial_motion_2"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "spatial_motion_2"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "history_2"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "history_2"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "history_2"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "history_2"
+              },
+              {
+                "coord": "phase_y",
+                "mod": 2
+              },
+              {
+                "coord": "phase_x",
+                "mod": 2
+              }
+            ],
+            "kind": "map",
+            "level": 1,
+            "signed": true,
+            "storage": "frame",
+            "t": 0
+          },
+          {
+            "bits": 10,
+            "body": "// Function body for int candidate(const int *p, int t).\n// p[0..8] current, p[9..17] reference, row-major 3x3; p[18] frame-cut flag.\n// t is the per-level noise scale. The output packs current, reference and weight.\nconst int c = p[4];\nconst int r = p[13];\nint cnum = 0;\nint rnum = 0;\nint local_sum = 0;\nint local_hits = 0;\nint signed_sum = 0;\nfor (int i=0; i<9; ++i) {\n    int a = p[i];\n    int b = p[9+i];\n    int spatial = i == 4 ? 4 : (i % 2 == 0 ? 1 : 2);\n    int dc = a-c;\n    int dr = b-r;\n    int ac = dc<0 ? -dc : dc;\n    int ar = dr<0 ? -dr : dr;\n    int cc = ac<=45 ? ac : (ac<90 ? 90-ac : 0);\n    int rr = ar<=45 ? ar : (ar<90 ? 90-ar : 0);\n    cnum += (dc<0 ? -cc : cc)*spatial;\n    rnum += (dr<0 ? -rr : rr)*spatial;\n    int diff = a-b;\n    signed_sum += diff;\n    if (diff < 0) diff = -diff;\n    local_sum += diff;\n    local_hits += diff > 3*t;\n}\nint cf = (16*c+cnum+8)>>4;\nint rf = (16*r+rnum+8)>>4;\nint center = c-r;\nif (center < 0) center = -center;\nif (signed_sum < 0) signed_sum = -signed_sum;\nint motion = (2*center + (local_sum+4)/9 + (signed_sum+4)/9 + 2*local_hits + 2) / 4;\nint low = t;\nint high = 3*t;\nint confidence = 0;\nif (p[18] == 0 && motion < high) {\n    confidence = motion <= low ? 128 : ((high-motion)*128 + t)/(2*t);\n}\nint py=p[27];\nint px=p[28];\nint k0=(2-py)*(2-px);\nint k1=py*(2-px);\nint k2=(2-py)*px;\nint k3=py*px;\nint pa=(k0*(p[19]&1023)+k1*(p[20]&1023)+k2*(p[21]&1023)+k3*(p[22]&1023)+2)/4;\nint pb=(k0*((p[19]>>10)&1023)+k1*((p[20]>>10)&1023)+k2*((p[21]>>10)&1023)+k3*((p[22]>>10)&1023)+2)/4;\nint ph=k0*p[23]+k1*p[24]+k2*p[25]+k3*p[26];\nph=ph<0 ? -((-ph+2)/4) : (ph+2)/4;\nint gate=4*confidence<256 ? 4*confidence : 256;\nint coarse=gate*ph;\nint detail=confidence*(rf-cf-(pb-pa));\ncoarse=coarse<0 ? -((-coarse+128)/256) : (coarse+128)/256;\ndetail=detail<0 ? -((-detail+128)/256) : (detail+128)/256;\nint sample=cf+coarse+detail;\nreturn sample<0 ? 0 : (sample>1023 ? 1023 : sample);",
+            "id": "out",
+            "inputs": [
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "current"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "current"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "current"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "current"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "current"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "current"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "current"
+              },
+              {
+                "dx": -1,
+                "dy": -1,
+                "source": "reference"
+              },
+              {
+                "dx": 0,
+                "dy": -1,
+                "source": "reference"
+              },
+              {
+                "dx": 1,
+                "dy": -1,
+                "source": "reference"
+              },
+              {
+                "dx": -1,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "reference"
+              },
+              {
+                "dx": -1,
+                "dy": 1,
+                "source": "reference"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "reference"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "reference"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "cut"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "spatial_motion_1"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "spatial_motion_1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "spatial_motion_1"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "spatial_motion_1"
+              },
+              {
+                "dx": 0,
+                "dy": 0,
+                "source": "history_1"
+              },
+              {
+                "dx": 0,
+                "dy": 1,
+                "source": "history_1"
+              },
+              {
+                "dx": 1,
+                "dy": 0,
+                "source": "history_1"
+              },
+              {
+                "dx": 1,
+                "dy": 1,
+                "source": "history_1"
+              },
+              {
+                "coord": "phase_y",
+                "mod": 2
+              },
+              {
+                "coord": "phase_x",
+                "mod": 2
+              }
+            ],
+            "kind": "map",
+            "level": 0,
+            "signed": false,
+            "storage": "frame",
+            "t": 14
+          }
+        ],
+        "output": "out",
+        "version": 1
+      },
+      "hypothesis": "The prior piecewise approximation passed but added logic because multipliers, selectors and two variable denominators remained. Replace the entire normalized weight estimator by a center plus a fixed-precision spatial sum of odd redescending neighbor residuals. Residual magnitude rises to 45 then falls to zero at 90. The powers-of-two spatial tap total replaces both runtime divisions and tap-weight products; the only changed path is the same-frame spatial estimator. A tap correction never has opposite sign or larger magnitude than its original raw residual, preserving the local 10-bit convex range. Motion, scene cut and coarse intervention paths are intact. Mid-contrast textured boundaries with a skewed neighborhood can expose increased blur or displaced temporal correction; logic failing to fall or a failed gate refutes the hypothesis."
+    }
+  ]
+}

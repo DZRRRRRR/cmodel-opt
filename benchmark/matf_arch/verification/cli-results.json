@@ -1,0 +1,7 @@
+{
+  "common_assessment_matches": true,
+  "diagnostic_failure_is_non_blocking": true,
+  "train_export_sha256": "ab4d0f4000ffe367b13bf5e5809f70c606f858995d6e17d6b64258b194597deb",
+  "dev_export_sha256": "07dafe33ef43a9c82744bfc79d4ce55dab405c9c8e2f31282d35168254f4d2bd",
+  "invalid_and_duplicate_inputs_consume_budget": true
+}

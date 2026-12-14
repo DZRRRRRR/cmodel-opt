@@ -1,0 +1,12 @@
+{
+  "tests": [
+    {"hypothesis":"只保留一个亮脉冲，移除角点，观测同一个中心是否恢复平滑。",
+     "patch":[[512,512,512,512,512],[512,512,512,512,512],[512,512,560,512,512],[512,512,512,512,512],[512,512,512,512,512]],
+     "predicted":517}
+  ],
+  "proposals": [
+    {"id":"edge_vote","parent":"wide_sad","hypothesis":"上下外缘误差高达 2.881，新增延迟的外行多数标记，压低外行损失。","structure":{"window":"3x5","metric":"sad","edge":"vote"}},
+    {"id":"protected","parent":"wide_sad","hypothesis":"在行标记之外限制中心与均值的动作差，修复大脉冲被错误平滑。","structure":{"window":"3x5","metric":"sad","edge":"vote","guard":true}},
+    {"id":"tail_guard","parent":"tail","hypothesis":"将超阈偏差统计压缩到三行，以外缘投票与动作差保护补偿损失。","structure":{"window":"3x5","metric":"excess","edge":"vote","guard":true}}
+  ]
+}

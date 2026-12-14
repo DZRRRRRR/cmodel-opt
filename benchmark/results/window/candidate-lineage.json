@@ -1,0 +1,826 @@
+{
+  "direct1": {
+    "gauss5": [
+      {
+        "understanding": "按二维卷积系数分组，复用共同倍率；另试保持直流增益的稀疏核。",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "合并相同权重并提取公因子6。",
+            "body": "{ int corners=p[0]+p[4]+p[20]+p[24]; int near=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23]; int outer=p[2]+p[10]+p[14]+p[22]; int diag=p[6]+p[8]+p[16]+p[18]; int axis=p[7]+p[11]+p[13]+p[17]; int mix=outer+(axis<<2)+6*p[12]; return (corners+(near<<2)+(diag<<4)+6*mix+128)>>8; }"
+          },
+          {
+            "parent": "B",
+            "track": "Q",
+            "hypothesis": "省去四角，调整外轴和中心权重。",
+            "body": "{ int near=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23]; int outer=p[2]+p[10]+p[14]+p[22]; int diag=p[6]+p[8]+p[16]+p[18]; int axis=p[7]+p[11]+p[13]+p[17]; return (near+(outer<<1)+(diag<<2)+((axis+(axis<<1))<<1)+(p[12]<<3)+32)>>6; }"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "以单位权重像素为优先稀疏化对象，保持常量输入增益。",
+        "edits": [
+          {
+            "parent": "c001",
+            "track": "Q",
+            "hypothesis": "保留一对对角端点，并将另一对的权重并入保留端点，误差严格不超过8。",
+            "body": "{int near=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23]; int outer=p[2]+p[10]+p[14]+p[22]; int diag=p[6]+p[8]+p[16]+p[18]; int axis=p[7]+p[11]+p[13]+p[17]; int mix=outer+(axis<<2)+6*p[12]; return (((p[0]+p[24])<<1)+(near<<2)+(diag<<4)+6*mix+128)>>8; }"
+          },
+          {
+            "parent": "c001",
+            "track": "Q",
+            "hypothesis": "以中心样本近似三个单位权重角点，保留另一角点。",
+            "body": "{int near=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23]; int outer=p[2]+p[10]+p[14]+p[22]; int diag=p[6]+p[8]+p[16]+p[18]; int axis=p[7]+p[11]+p[13]+p[17]; int mix=outer+(axis<<2)+(p[12]<<2)+(p[12]<<1); return (p[24]+(near<<2)+(diag<<4)+6*mix+3*p[12]+128)>>8; }"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "在双角稀疏核的基础上合并中心项和移位组合，减少常数乘法。",
+        "edits": [
+          {
+            "parent": "c003",
+            "track": "Q",
+            "hypothesis": "将中心的36倍拆入低位组和高位组，外轴与内轴合用六倍。",
+            "body": "{int near=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23]; int outer=p[2]+p[10]+p[14]+p[22]; int diag=p[6]+p[8]+p[16]+p[18]; int axis=p[7]+p[11]+p[13]+p[17]; int mix=outer+(axis<<2); int lo=(p[0]+p[24]+64)<<1; int mid=(near+p[12])<<2; int hi=(diag+(p[12]<<1))<<4; return (lo+mid+hi+6*mix)>>8; }"
+          },
+          {
+            "parent": "c003",
+            "track": "Q",
+            "hypothesis": "共用中心的四倍构成内组，并把两处六倍都融入独立累加链。",
+            "body": "{int near=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23]; int outer=p[2]+p[10]+p[14]+p[22]; int diag=p[6]+p[8]+p[16]+p[18]; int axis=p[7]+p[11]+p[13]+p[17]; int mid=(p[12]+axis)<<2; int mix=outer+mid+(p[12]<<1); int low=(p[0]+p[24]+64)<<1; int upper=(near+(diag<<2)+mix)<<2; return (low+upper+(mix<<1))>>8; }"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ],
+    "bayer-green": [
+      {
+        "understanding": "保留方向度量，合并方向插值与同分混合使用的定点舍入。",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "在统一八分母上做单次舍入。",
+            "body": "{int gh=p[11]-p[13]; int gv=p[7]-p[17]; int sh=p[10]+p[14]; int sv=p[2]+p[22]; int center=p[12]<<1; int ch=center-sh; int cv=center-sv; int dh=(gh<0?-gh:gh)+(ch<0?-ch:ch); int dv=(gv<0?-gv:gv)+(cv<0?-cv:cv); int h=((p[11]+p[13])<<1)+ch; int v=((p[7]+p[17])<<1)+cv; int selected=dh<dv?h:v; int mix=dh==dv?h+v:selected<<1; int g=(mix+4)>>3; return g<0?0:(g>1023?1023:g); }"
+          },
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "把公共中心项移到方向选择和混合之后，并跨分支共享舍入。",
+            "body": "{int gh=p[11]-p[13]; int gv=p[7]-p[17]; int sh=p[10]+p[14]; int sv=p[2]+p[22]; int center=p[12]<<1; int ch=center-sh; int cv=center-sv; int dh=(gh<0?-gh:gh)+(ch<0?-ch:ch); int dv=(gv<0?-gv:gv)+(cv<0?-cv:cv); int h=((p[11]+p[13])<<1)-sh; int v=((p[7]+p[17])<<1)-sv; int selected=dh<dv?h:v; int mix=dh==dv?h+v:2*selected; int g=(mix+(center<<1)+4)>>3; return g<0?0:(g>1023?1023:g); }"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "使用方向判定的两个互补边界，或用符号掩码聚合梯度幅值。",
+        "edits": [
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "双选择在同分时各取一个方向，其余情况两次取同一方向。",
+            "body": "{int gh=p[11]-p[13]; int gv=p[7]-p[17]; int sh=p[10]+p[14]; int sv=p[2]+p[22]; int center=p[12]<<1; int ch=center-sh; int cv=center-sv; int dh=(gh<0?-gh:gh)+(ch<0?-ch:ch); int dv=(gv<0?-gv:gv)+(cv<0?-cv:cv);int h=((p[11]+p[13])<<1)+ch; int v=((p[7]+p[17])<<1)+cv; int a=dh<=dv?h:v; int z=dh<dv?h:v; int g=(a+z+4)>>3; return g<0?0:(g>1023?1023:g); }"
+          },
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "用符号位翻转和成对修正计算绝对值总和。",
+            "body": "{int gh=p[11]-p[13]; int gv=p[7]-p[17]; int sh=p[10]+p[14]; int sv=p[2]+p[22]; int center=p[12]<<1; int ch=center-sh; int cv=center-sv; int shg=gh>>31; int svg=gv>>31; int shc=ch>>31; int svc=cv>>31; int dh=(gh^shg)+(ch^shc)-(shg+shc); int dv=(gv^svg)+(cv^svc)-(svg+svc);int h=((p[11]+p[13])<<1)+ch; int v=((p[7]+p[17])<<1)+cv; int a=dh<=dv?h:v; int z=dh<dv?h:v; int g=(a+z+4)>>3; return g<0?0:(g>1023?1023:g); }"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "精确比较四项梯度，压缩输出饱和与方向汇合路径。",
+        "edits": [
+          {
+            "parent": "c004",
+            "track": "E",
+            "hypothesis": "符号掩码执行下限饱和，仅保留上限比较选择。",
+            "body": "{int gh=p[11]-p[13]; int gv=p[7]-p[17]; int sh=p[10]+p[14]; int sv=p[2]+p[22]; int center=p[12]<<1; int ch=center-sh; int cv=center-sv; int shg=gh>>31; int svg=gv>>31; int shc=ch>>31; int svc=cv>>31; int dh=(gh^shg)+(ch^shc)-(shg+shc); int dv=(gv^svg)+(cv^svc)-(svg+svc);int h=((p[11]+p[13])<<1)+ch; int v=((p[7]+p[17])<<1)+cv;int a=dh<=dv?h:v; int z=dh<dv?h:v; int g=(a+z+4)>>3; return g>1023?1023:g&~(g>>31); }"
+          },
+          {
+            "parent": "c004",
+            "track": "E",
+            "hypothesis": "把方向距离之差拆成低位符号修正与幅值差，输出用位宽饱和。",
+            "body": "{int gh=p[11]-p[13]; int gv=p[7]-p[17]; int sh=p[10]+p[14]; int sv=p[2]+p[22]; int center=p[12]<<1; int ch=center-sh; int cv=center-sv; int shg=gh>>31; int svg=gv>>31; int shc=ch>>31; int svc=cv>>31;  int hm=(gh^shg)+(ch^shc); int vm=(gv^svg)+(cv^svc); int hb=shg+shc; int vb=svg+svc; int dist=hm-vm; int bias=hb-vb; int h=((p[11]+p[13])<<1)+ch; int v=((p[7]+p[17])<<1)+cv; int a=dist<=bias?h:v; int z=dist<bias?h:v; int g=(a+z+4)>>3; int high=-(g>>10); return (g|high)&~(g>>31)&1023; }"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ],
+    "median3": [
+      {
+        "understanding": "重用比较交换中的最小值，或以符号掩码同时生产两个排序输出。",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "用 XOR 恒等式从最小值恢复最大值。",
+            "body": "{ int p0=p[0]; int p1=p[1]; int p2=p[2]; int p3=p[3]; int p4=p[4]; int p5=p[5]; int p6=p[6]; int p7=p[7]; int p8=p[8]; int l0=p0<p1?p0:p1; int h0=p0^p1^l0; int l1=l0<p2?l0:p2; int h1=l0^p2^l1; int l2=h1<h0?h1:h0; int h2=h1^h0^l2; int l3=p3<p4?p3:p4; int h3=p3^p4^l3; int l4=l3<p5?l3:p5; int h4=l3^p5^l4; int l5=h4<h3?h4:h3; int h5=h4^h3^l5; int l6=p6<p7?p6:p7; int h6=p6^p7^l6; int l7=l6<p8?l6:p8; int h7=l6^p8^l7; int l8=h7<h6?h7:h6; int h8=h7^h6^l8; int x9=l1>l4?l1:l4; int x10=x9>l7?x9:l7; int x11=h2<h5?h2:h5; int x12=x11<h8?x11:h8; int l13=l2<l5?l2:l5; int h13=l2^l5^l13; int x14=h13<l8?h13:l8; int x15=l13>x14?l13:x14; int l16=x10<x12?x10:x12; int h16=x10^x12^l16; int x17=h16<x15?h16:x15; int x18=l16>x17?l16:x17; return x18; }"
+          },
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "用差的符号掩码异或交换两路输入。",
+            "body": "{ int p0=p[0]; int p1=p[1]; int p2=p[2]; int p3=p[3]; int p4=p[4]; int p5=p[5]; int p6=p[6]; int p7=p[7]; int p8=p[8]; int s0=(p0^p1)&((p0-p1)>>31); int l0=p1^s0; int h0=p0^s0; int s1=(l0^p2)&((l0-p2)>>31); int l1=p2^s1; int h1=l0^s1; int s2=(h1^h0)&((h1-h0)>>31); int l2=h0^s2; int h2=h1^s2; int s3=(p3^p4)&((p3-p4)>>31); int l3=p4^s3; int h3=p3^s3; int s4=(l3^p5)&((l3-p5)>>31); int l4=p5^s4; int h4=l3^s4; int s5=(h4^h3)&((h4-h3)>>31); int l5=h3^s5; int h5=h4^s5; int s6=(p6^p7)&((p6-p7)>>31); int l6=p7^s6; int h6=p6^s6; int s7=(l6^p8)&((l6-p8)>>31); int l7=p8^s7; int h7=l6^s7; int s8=(h7^h6)&((h7-h6)>>31); int l8=h6^s8; int h8=h7^s8; int x9=l1>l4?l1:l4; int x10=x9>l7?x9:l7; int x11=h2<h5?h2:h5; int x12=x11<h8?x11:h8; int s13=(l2^l5)&((l2-l5)>>31); int l13=l5^s13; int h13=l2^s13; int x14=h13<l8?h13:l8; int x15=l13>x14?l13:x14; int s16=(x10^x12)&((x10-x12)>>31); int l16=x12^s16; int h16=x10^s16; int x17=h16<x15?h16:x15; int x18=l16>x17?l16:x17; return x18; }"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "比较有界像素的打包选择，以及显式复用比较结果的行内交换。",
+        "edits": [
+          {
+            "parent": "c001",
+            "track": "E",
+            "hypothesis": "把排序输出编码到两段十位字段，单次条件选择后拆分。",
+            "body": "{ int p0=p[0]; int p1=p[1]; int p2=p[2]; int p3=p[3]; int p4=p[4]; int p5=p[5]; int p6=p[6]; int p7=p[7]; int p8=p[8]; int j0=p0<p1?(p0|(p1<<10)):(p1|(p0<<10)); int l0=j0&1023; int h0=j0>>10; int j1=l0<p2?(l0|(p2<<10)):(p2|(l0<<10)); int l1=j1&1023; int h1=j1>>10; int j2=h1<h0?(h1|(h0<<10)):(h0|(h1<<10)); int l2=j2&1023; int h2=j2>>10; int j3=p3<p4?(p3|(p4<<10)):(p4|(p3<<10)); int l3=j3&1023; int h3=j3>>10; int j4=l3<p5?(l3|(p5<<10)):(p5|(l3<<10)); int l4=j4&1023; int h4=j4>>10; int j5=h4<h3?(h4|(h3<<10)):(h3|(h4<<10)); int l5=j5&1023; int h5=j5>>10; int j6=p6<p7?(p6|(p7<<10)):(p7|(p6<<10)); int l6=j6&1023; int h6=j6>>10; int j7=l6<p8?(l6|(p8<<10)):(p8|(l6<<10)); int l7=j7&1023; int h7=j7>>10; int j8=h7<h6?(h7|(h6<<10)):(h6|(h7<<10)); int l8=j8&1023; int h8=j8>>10; int x9=l1>l4?l1:l4; int x10=x9>l7?x9:l7; int x11=h2<h5?h2:h5; int x12=x11<h8?x11:h8; int j13=l2<l5?(l2|(l5<<10)):(l5|(l2<<10)); int l13=j13&1023; int h13=j13>>10; int x14=h13<l8?h13:l8; int x15=l13>x14?l13:x14; int j16=x10<x12?(x10|(x12<<10)):(x12|(x10<<10)); int l16=j16&1023; int h16=j16>>10; int x17=h16<x15?h16:x15; int x18=l16>x17?l16:x17; return x18; }"
+          },
+          {
+            "parent": "c001",
+            "track": "E",
+            "hypothesis": "用一个布尔量直接交换行内两输入，其余交换由 XOR 恢复。",
+            "body": "{ int p0=p[0]; int p1=p[1]; int p2=p[2]; int p3=p[3]; int p4=p[4]; int p5=p[5]; int p6=p[6]; int p7=p[7]; int p8=p[8]; int o0=p0<p1; int l0=o0?p0:p1; int h0=o0?p1:p0; int l1=l0<p2?l0:p2; int h1=l0^p2^l1; int l2=h1<h0?h1:h0; int h2=h1^h0^l2; int o3=p3<p4; int l3=o3?p3:p4; int h3=o3?p4:p3; int l4=l3<p5?l3:p5; int h4=l3^p5^l4; int l5=h4<h3?h4:h3; int h5=h4^h3^l5; int o6=p6<p7; int l6=o6?p6:p7; int h6=o6?p7:p6; int l7=l6<p8?l6:p8; int h7=l6^p8^l7; int l8=h7<h6?h7:h6; int h8=h7^h6^l8; int x9=l1>l4?l1:l4; int x10=x9>l7?x9:l7; int x11=h2<h5?h2:h5; int x12=x11<h8?x11:h8; int l13=l2<l5?l2:l5; int h13=l2^l5^l13; int x14=h13<l8?h13:l8; int x15=l13>x14?l13:x14; int l16=x10<x12?x10:x12; int h16=x10^x12^l16; int x17=h16<x15?h16:x15; int x18=l16>x17?l16:x17; return x18; }"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "从三元组两端和异或总值重建中位数，并尝试另一套交叉归并的选择网络。",
+        "edits": [
+          {
+            "parent": "c001",
+            "track": "E",
+            "hypothesis": "先选择行最小和最大，再用三输入异或总值求中间项。",
+            "body": "{ int p0=p[0]; int p1=p[1]; int p2=p[2]; int p3=p[3]; int p4=p[4]; int p5=p[5]; int p6=p[6]; int p7=p[7]; int p8=p[8]; int l0=p0<p1?p0:p1; int h0=p0^p1^l0; int l1=l0<p2?l0:p2; int h2=h0>p2?h0:p2; int l2=p0^p1^p2^l1^h2; int l3=p3<p4?p3:p4; int h3=p3^p4^l3; int l4=l3<p5?l3:p5; int h5=h3>p5?h3:p5; int l5=p3^p4^p5^l4^h5; int l6=p6<p7?p6:p7; int h6=p6^p7^l6; int l7=l6<p8?l6:p8; int h8=h6>p8?h6:p8; int l8=p6^p7^p8^l7^h8; int x9=l1>l4?l1:l4; int x10=x9>l7?x9:l7; int x11=h2<h5?h2:h5; int x12=x11<h8?x11:h8; int l13=l2<l5?l2:l5; int h13=l2^l5^l13; int x14=h13<l8?h13:l8; int x15=l13>x14?l13:x14; int l16=x10<x12?x10:x12; int h16=x10^x12^l16; int x17=h16<x15?h16:x15; int x18=l16>x17?l16:x17; return x18; }"
+          },
+          {
+            "parent": "c001",
+            "track": "E",
+            "hypothesis": "交叉归并三组排序结果，仅对有用通路计算选择输出。",
+            "body": "{ int r0=p[0]; int r1=p[1]; int r2=p[2]; int r3=p[3]; int r4=p[4]; int r5=p[5]; int r6=p[6]; int r7=p[7]; int r8=p[8]; int l0=r1<r2?r1:r2; int h0=r1^r2^l0; int l1=r4<r5?r4:r5; int h1=r4^r5^l1; int l2=r7<r8?r7:r8; int h2=r7^r8^l2; int l3=r0<l0?r0:l0; int h3=r0^l0^l3; int l4=r3<l1?r3:l1; int h4=r3^l1^l4; int l5=r6<l2?r6:l2; int h5=r6^l2^l5; int l6=h3<h0?h3:h0; int h6=h3^h0^l6; int l7=h4<h1?h4:h1; int h7=h4^h1^l7; int l8=h5<h2?h5:h2; int h8=h5^h2^l8; int h9=l3>l4?l3:l4; int l10=h7<h8?h7:h8; int l11=l7<l8?l7:l8; int h11=l7^l8^l11; int h12=h9>l5?h9:l5; int h13=l6>l11?l6:l11; int l14=h6<l10?h6:l10; int l15=h13<h11?h13:h11; int l16=l15<l14?l15:l14; int h16=l15^l14^l16; int h17=h12>l16?h12:l16; int l18=h17<h16?h17:h16; return l18; }"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ]
+  },
+  "system1": {
+    "gauss5": [
+      {
+        "understanding": "各行实际参与。按二维核的系数对称归组，并在十字形区域提取共同因子；最后仅舍入一次。第二候选检验显式移位加法能否降低常量乘法的代理成本。",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "同权点先求和",
+            "body": "int corners=p[0]+p[4]+p[20]+p[24];\nint rim=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint tips=p[2]+p[10]+p[14]+p[22];\nint diags=p[6]+p[8]+p[16]+p[18];\nint cross=p[7]+p[11]+p[13]+p[17];\nint s= tips + (cross<<2) + 6*p[12];\nreturn (corners+(rim<<2)+(diags<<4)+6*s+128)>>8;"
+          },
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "显式分解两个六倍乘法",
+            "body": "int corners=p[0]+p[4]+p[20]+p[24];\nint rim=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint tips=p[2]+p[10]+p[14]+p[22];\nint diags=p[6]+p[8]+p[16]+p[18];\nint cross=p[7]+p[11]+p[13]+p[17];\nint s= tips + (cross<<2) + (p[12]<<2)+(p[12]<<1);\nreturn (corners+(rim<<2)+(diags<<4)+(s<<2)+(s<<1)+128)>>8;"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "c002 逐位一致，仍有一个常量乘法。试验六倍的移位减法形式，以及仅用一对对角角点保持直流与一阶矩的近似。",
+        "edits": [
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "八倍减两倍替代六倍",
+            "body": "int corners=p[0]+p[4]+p[20]+p[24];\nint rim=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint tips=p[2]+p[10]+p[14]+p[22];\nint diags=p[6]+p[8]+p[16]+p[18];\nint cross=p[7]+p[11]+p[13]+p[17];\nint s= tips + (cross<<2) + (p[12]<<3)-(p[12]<<1);\nreturn (corners+(rim<<2)+(diags<<4)+(s<<3)-(s<<1)+128)>>8;"
+          },
+          {
+            "parent": "c002",
+            "track": "Q",
+            "hypothesis": "双倍对角角点近似四角",
+            "body": "int corners=(p[0]+p[24])<<1;\nint rim=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint tips=p[2]+p[10]+p[14]+p[22];\nint diags=p[6]+p[8]+p[16]+p[18];\nint cross=p[7]+p[11]+p[13]+p[17];\nint s= tips + (cross<<2) + (p[12]<<3)-(p[12]<<1);\nreturn (corners+(rim<<2)+(diags<<4)+(s<<3)-(s<<1)+128)>>8;"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "c004 的最坏开发反例让两对角点取相反极值，符合误差最多八级的预算。进一步比较去掉最终舍入加法，与把四角总权重迁移到同棋盘相位的中心。",
+        "edits": [
+          {
+            "parent": "c004",
+            "track": "Q",
+            "hypothesis": "对角替代加向下取整",
+            "body": "int corners=(p[0]+p[24])<<1;\nint rim=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint tips=p[2]+p[10]+p[14]+p[22];\nint diags=p[6]+p[8]+p[16]+p[18];\nint cross=p[7]+p[11]+p[13]+p[17];\nint s= tips + (cross<<2) + (p[12]<<3)-(p[12]<<1);\nreturn (corners+(rim<<2)+(diags<<4)+(s<<3)-(s<<1))>>8;"
+          },
+          {
+            "parent": "c004",
+            "track": "Q",
+            "hypothesis": "四角总权重迁移到中心",
+            "body": "int rim=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint tips=p[2]+p[10]+p[14]+p[22];\nint diags=p[6]+p[8]+p[16]+p[18];\nint cross=p[7]+p[11]+p[13]+p[17];\nint s=tips+(cross<<2);\nreturn ((rim<<2)+(diags<<4)+(s<<3)-(s<<1)+(p[12]<<5)+(p[12]<<3)+128)>>8;"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ],
+    "bayer-green": [
+      {
+        "understanding": "五行干预均改变输出，方向判定与中心色差校正应保留。将方向合并放在共用舍入前，平局先右移一位在整数舍入上等价；再比较把中心色差移到方向合并之后。",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "符号掩码求绝对值，方向合并后只做一次舍入",
+            "body": "int gh=p[11]-p[13];\nint gv=p[7]-p[17];\nint center=p[12]<<1;\nint ch=center-(p[10]+p[14]);\nint cv=center-(p[2]+p[22]);\nint sh=gh>>31;\nint sv=gv>>31;\nint th=ch>>31;\nint tv=cv>>31;\nint dh=((gh^sh)-sh)+((ch^th)-th);\nint dv=((gv^sv)-sv)+((cv^tv)-tv);\nint h=((p[11]+p[13])<<1)+ch;\nint v=((p[7]+p[17])<<1)+cv;\nint n=dh<dv ? h : (dv<dh ? v : ((h+v)>>1));\nint g=(n+2)>>2;\nreturn g<0 ? 0 : (g>1023 ? 1023 : g);"
+          },
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "进一步提取两个方向的共同中心项",
+            "body": "int gh=p[11]-p[13];\nint gv=p[7]-p[17];\nint center=p[12]<<1;\nint ch=center-(p[10]+p[14]);\nint cv=center-(p[2]+p[22]);\nint sh=gh>>31;\nint sv=gv>>31;\nint th=ch>>31;\nint tv=cv>>31;\nint dh=((gh^sh)-sh)+((ch^th)-th);\nint dv=((gv^sv)-sv)+((cv^tv)-tv);\nint h=((p[11]+p[13])<<1)-(p[10]+p[14]);\nint v=((p[7]+p[17])<<1)-(p[2]+p[22]);\nint n=dh<dv ? h : (dv<dh ? v : ((h+v)>>1));\nint g=(n+center+2)>>2;\nreturn g<0 ? 0 : (g>1023 ? 1023 : g);"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "第一个父候选保留等值精度且成本 285。试验用高位识别越界后一并处理两侧饱和，并检验梯度相同是否也可廉价选择单一方向。",
+        "edits": [
+          {
+            "parent": "c001",
+            "track": "E",
+            "hypothesis": "用位宽检测合并两侧饱和",
+            "body": "int gh=p[11]-p[13];\nint gv=p[7]-p[17];\nint center=p[12]<<1;\nint ch=center-(p[10]+p[14]);\nint cv=center-(p[2]+p[22]);\nint sh=gh>>31;\nint sv=gv>>31;\nint th=ch>>31;\nint tv=cv>>31;\nint dh=((gh^sh)-sh)+((ch^th)-th);\nint dv=((gv^sv)-sv)+((cv^tv)-tv);\nint h=((p[11]+p[13])<<1)+ch;\nint v=((p[7]+p[17])<<1)+cv;\nint n=dh<dv ? h : (dv<dh ? v : ((h+v)>>1));\nint g=(n+2)>>2;\nreturn (g>>10) ? ((~(g>>31))&1023) : g;"
+          },
+          {
+            "parent": "c001",
+            "track": "Q",
+            "hypothesis": "梯度相等时优先水平插值",
+            "body": "int gh=p[11]-p[13];\nint gv=p[7]-p[17];\nint center=p[12]<<1;\nint ch=center-(p[10]+p[14]);\nint cv=center-(p[2]+p[22]);\nint sh=gh>>31;\nint sv=gv>>31;\nint th=ch>>31;\nint tv=cv>>31;\nint dh=((gh^sh)-sh)+((ch^th)-th);\nint dv=((gv^sv)-sv)+((cv^tv)-tv);\nint h=((p[11]+p[13])<<1)+ch;\nint v=((p[7]+p[17])<<1)+cv;\nint n=dh<=dv ? h : v;\nint g=(n+2)>>2;\nreturn g<0 ? 0 : (g>1023 ? 1023 : g);"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "c004 的最坏高对比度等梯度反例中，单方向结果相差 197 级；保持平局混合。先选默认方向，再用平局选择覆盖，比较原舍入和向下取整两个版本。",
+        "edits": [
+          {
+            "parent": "c001",
+            "track": "E",
+            "hypothesis": "显式平局覆写，观察方向控制成本",
+            "body": "int gh=p[11]-p[13];\nint gv=p[7]-p[17];\nint center=p[12]<<1;\nint ch=center-(p[10]+p[14]);\nint cv=center-(p[2]+p[22]);\nint sh=gh>>31;\nint sv=gv>>31;\nint th=ch>>31;\nint tv=cv>>31;\nint dh=((gh^sh)-sh)+((ch^th)-th);\nint dv=((gv^sv)-sv)+((cv^tv)-tv);\nint h=((p[11]+p[13])<<1)+ch;\nint v=((p[7]+p[17])<<1)+cv;\nint chosen=dh<dv ? h : v;\nint n=dh==dv ? ((h+v)>>1) : chosen;\nint g=(n+2)>>2;\nreturn g<0 ? 0 : (g>1023 ? 1023 : g);"
+          },
+          {
+            "parent": "c001",
+            "track": "Q",
+            "hypothesis": "保持平局插值并将舍入改为向下取整",
+            "body": "int gh=p[11]-p[13];\nint gv=p[7]-p[17];\nint center=p[12]<<1;\nint ch=center-(p[10]+p[14]);\nint cv=center-(p[2]+p[22]);\nint sh=gh>>31;\nint sv=gv>>31;\nint th=ch>>31;\nint tv=cv>>31;\nint dh=((gh^sh)-sh)+((ch^th)-th);\nint dv=((gv^sv)-sv)+((cv^tv)-tv);\nint h=((p[11]+p[13])<<1)+ch;\nint v=((p[7]+p[17])<<1)+cv;\nint chosen=dh<dv ? h : v;\nint n=dh==dv ? ((h+v)>>1) : chosen;\nint g=n>>2;\nreturn g<0 ? 0 : (g>1023 ? 1023 : g);"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ],
+    "median3": [
+      {
+        "understanding": "三行均可支配中位数，保持九点精确秩选择。尝试以较小值加 XOR 恢复较大值，或以三个严格次序关系直接选出两处三数中位数。",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "互补极值复用同一个最小值",
+            "body": "    int x00 = p[0];\n    int x01 = p[1];\n    int x02 = p[2];\n    int lo0 = x00 < x01 ? x00 : x01;\n    int hi0=(x00^x01)^lo0;\n    int a0 = lo0 < x02 ? lo0 : x02;\n    int b0 = lo0 > x02 ? lo0 : (x02 < hi0 ? x02 : hi0);\n    int c0 = hi0 > x02 ? hi0 : x02;\n    int x10 = p[3];\n    int x11 = p[4];\n    int x12 = p[5];\n    int lo1 = x10 < x11 ? x10 : x11;\n    int hi1=(x10^x11)^lo1;\n    int a1 = lo1 < x12 ? lo1 : x12;\n    int b1 = lo1 > x12 ? lo1 : (x12 < hi1 ? x12 : hi1);\n    int c1 = hi1 > x12 ? hi1 : x12;\n    int x20 = p[6];\n    int x21 = p[7];\n    int x22 = p[8];\n    int lo2 = x20 < x21 ? x20 : x21;\n    int hi2=(x20^x21)^lo2;\n    int a2 = lo2 < x22 ? lo2 : x22;\n    int b2 = lo2 > x22 ? lo2 : (x22 < hi2 ? x22 : hi2);\n    int c2 = hi2 > x22 ? hi2 : x22;\n    int a01 = a0 > a1 ? a0 : a1;\n    int a = a01 > a2 ? a01 : a2;\n    int b01lo = b0 < b1 ? b0 : b1;\n    int b01hi=(b0^b1)^b01lo;\n    int b = b01lo > b2 ? b01lo : (b2 < b01hi ? b2 : b01hi);\n    int c01 = c0 < c1 ? c0 : c1;\n    int c = c01 < c2 ? c01 : c2;\n    int aclo = a < c ? a : c;\n    int achi=(a^c)^aclo;\n    return b < aclo ? aclo : (b < achi ? b : achi);\n"
+          },
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "以三对次序直接选择三数中位数",
+            "body": "    int x00 = p[0];\n    int x01 = p[1];\n    int x02 = p[2];\n    int lo0 = x00 < x01 ? x00 : x01;\n    int hi0 = x00 > x01 ? x00 : x01;\n    int a0 = lo0 < x02 ? lo0 : x02;\n    int b0 = lo0 > x02 ? lo0 : (x02 < hi0 ? x02 : hi0);\n    int c0 = hi0 > x02 ? hi0 : x02;\n    int x10 = p[3];\n    int x11 = p[4];\n    int x12 = p[5];\n    int lo1 = x10 < x11 ? x10 : x11;\n    int hi1 = x10 > x11 ? x10 : x11;\n    int a1 = lo1 < x12 ? lo1 : x12;\n    int b1 = lo1 > x12 ? lo1 : (x12 < hi1 ? x12 : hi1);\n    int c1 = hi1 > x12 ? hi1 : x12;\n    int x20 = p[6];\n    int x21 = p[7];\n    int x22 = p[8];\n    int lo2 = x20 < x21 ? x20 : x21;\n    int hi2 = x20 > x21 ? x20 : x21;\n    int a2 = lo2 < x22 ? lo2 : x22;\n    int b2 = lo2 > x22 ? lo2 : (x22 < hi2 ? x22 : hi2);\n    int c2 = hi2 > x22 ? hi2 : x22;\n    int a01 = a0 > a1 ? a0 : a1;\n    int a = a01 > a2 ? a01 : a2;\n    int b01=b0<b1;\n    int b02=b0<b2;\n    int b12=b1<b2;\n    int b=(b01!=b02) ? b0 : ((b01==b12) ? b1 : b2);\n    int c01 = c0 < c1 ? c0 : c1;\n    int c = c01 < c2 ? c01 : c2;\n    int ab=a<b;\n    int ac=a<c;\n    int bc=b<c;\n    return (ab!=ac) ? a : ((ab==bc) ? b : c);"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "前轮两种改写均达到 251 且逐位一致。行内三数排序仍占大头，试验中值直接用 XOR 消去两个极值，或让三数中值和极值共用区间比较。",
+        "edits": [
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "行内中位数以 XOR 消去两端",
+            "body": "    int x00 = p[0];\n    int x01 = p[1];\n    int x02 = p[2];\n    int lo0 = x00 < x01 ? x00 : x01;\n    int pair0=x00^x01;\n    int hi0=pair0^lo0;\n    int a0=lo0<x02 ? lo0 : x02;\n    int c0=hi0>x02 ? hi0 : x02;\n    int b0=pair0^x02^a0^c0;\n    int x10 = p[3];\n    int x11 = p[4];\n    int x12 = p[5];\n    int lo1 = x10 < x11 ? x10 : x11;\n    int pair1=x10^x11;\n    int hi1=pair1^lo1;\n    int a1=lo1<x12 ? lo1 : x12;\n    int c1=hi1>x12 ? hi1 : x12;\n    int b1=pair1^x12^a1^c1;\n    int x20 = p[6];\n    int x21 = p[7];\n    int x22 = p[8];\n    int lo2 = x20 < x21 ? x20 : x21;\n    int pair2=x20^x21;\n    int hi2=pair2^lo2;\n    int a2=lo2<x22 ? lo2 : x22;\n    int c2=hi2>x22 ? hi2 : x22;\n    int b2=pair2^x22^a2^c2;\n    int a01 = a0 > a1 ? a0 : a1;\n    int a = a01 > a2 ? a01 : a2;\n    int b01=b0<b1;\n    int b02=b0<b2;\n    int b12=b1<b2;\n    int b=(b01!=b02) ? b0 : ((b01==b12) ? b1 : b2);\n    int c01 = c0 < c1 ? c0 : c1;\n    int c = c01 < c2 ? c01 : c2;\n    int ab=a<b;\n    int ac=a<c;\n    int bc=b<c;\n    return (ab!=ac) ? a : ((ab==bc) ? b : c);"
+          },
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "行内中位数共享两次区间比较",
+            "body": "    int x00 = p[0];\n    int x01 = p[1];\n    int x02 = p[2];\n    int lo0 = x00 < x01 ? x00 : x01;\n    int hi0=(x00^x01)^lo0;\n    int lower0=x02<lo0;\n    int upper0=x02>hi0;\n    int a0=lower0 ? x02 : lo0;\n    int c0=upper0 ? x02 : hi0;\n    int b0=lower0 ? lo0 : (upper0 ? hi0 : x02);\n    int x10 = p[3];\n    int x11 = p[4];\n    int x12 = p[5];\n    int lo1 = x10 < x11 ? x10 : x11;\n    int hi1=(x10^x11)^lo1;\n    int lower1=x12<lo1;\n    int upper1=x12>hi1;\n    int a1=lower1 ? x12 : lo1;\n    int c1=upper1 ? x12 : hi1;\n    int b1=lower1 ? lo1 : (upper1 ? hi1 : x12);\n    int x20 = p[6];\n    int x21 = p[7];\n    int x22 = p[8];\n    int lo2 = x20 < x21 ? x20 : x21;\n    int hi2=(x20^x21)^lo2;\n    int lower2=x22<lo2;\n    int upper2=x22>hi2;\n    int a2=lower2 ? x22 : lo2;\n    int c2=upper2 ? x22 : hi2;\n    int b2=lower2 ? lo2 : (upper2 ? hi2 : x22);\n    int a01 = a0 > a1 ? a0 : a1;\n    int a = a01 > a2 ? a01 : a2;\n    int b01=b0<b1;\n    int b02=b0<b2;\n    int b12=b1<b2;\n    int b=(b01!=b02) ? b0 : ((b01==b12) ? b1 : b2);\n    int c01 = c0 < c1 ? c0 : c1;\n    int c = c01 < c2 ? c01 : c2;\n    int ab=a<b;\n    int ac=a<c;\n    int bc=b<c;\n    return (ab!=ac) ? a : ((ab==bc) ? b : c);"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "c003 在全部公开诊断中精确，成本 227，消解极值比复用比较标志更省。用十位无损打包试验极值共用一次选择，同时试验最后两棵选择树从另一条秩条件展开。",
+        "edits": [
+          {
+            "parent": "c003",
+            "track": "E",
+            "hypothesis": "把行内第一对排序结果打包为一次选择",
+            "body": "    int x00 = p[0];\n    int x01 = p[1];\n    int x02 = p[2];\n    int ordered0=x00<x01 ? ((x01<<10)|x00) : ((x00<<10)|x01);\n    int lo0=ordered0&1023;\n    int hi0=ordered0>>10;\n    int a0=lo0<x02 ? lo0 : x02;\n    int c0=hi0>x02 ? hi0 : x02;\n    int b0=x00^x01^x02^a0^c0;\n    int x10 = p[3];\n    int x11 = p[4];\n    int x12 = p[5];\n    int ordered1=x10<x11 ? ((x11<<10)|x10) : ((x10<<10)|x11);\n    int lo1=ordered1&1023;\n    int hi1=ordered1>>10;\n    int a1=lo1<x12 ? lo1 : x12;\n    int c1=hi1>x12 ? hi1 : x12;\n    int b1=x10^x11^x12^a1^c1;\n    int x20 = p[6];\n    int x21 = p[7];\n    int x22 = p[8];\n    int ordered2=x20<x21 ? ((x21<<10)|x20) : ((x20<<10)|x21);\n    int lo2=ordered2&1023;\n    int hi2=ordered2>>10;\n    int a2=lo2<x22 ? lo2 : x22;\n    int c2=hi2>x22 ? hi2 : x22;\n    int b2=x20^x21^x22^a2^c2;\n    int a01 = a0 > a1 ? a0 : a1;\n    int a = a01 > a2 ? a01 : a2;\n    int b01=b0<b1;\n    int b02=b0<b2;\n    int b12=b1<b2;\n    int b=(b01!=b02) ? b0 : ((b01==b12) ? b1 : b2);\n    int c01 = c0 < c1 ? c0 : c1;\n    int c = c01 < c2 ? c01 : c2;\n    int ab=a<b;\n    int ac=a<c;\n    int bc=b<c;\n    return (ab!=ac) ? a : ((ab==bc) ? b : c);"
+          },
+          {
+            "parent": "c003",
+            "track": "E",
+            "hypothesis": "改用中间入参优先的三数秩选择树",
+            "body": "    int x00 = p[0];\n    int x01 = p[1];\n    int x02 = p[2];\n    int lo0 = x00 < x01 ? x00 : x01;\n    int pair0=x00^x01;\n    int hi0=pair0^lo0;\n    int a0=lo0<x02 ? lo0 : x02;\n    int c0=hi0>x02 ? hi0 : x02;\n    int b0=pair0^x02^a0^c0;\n    int x10 = p[3];\n    int x11 = p[4];\n    int x12 = p[5];\n    int lo1 = x10 < x11 ? x10 : x11;\n    int pair1=x10^x11;\n    int hi1=pair1^lo1;\n    int a1=lo1<x12 ? lo1 : x12;\n    int c1=hi1>x12 ? hi1 : x12;\n    int b1=pair1^x12^a1^c1;\n    int x20 = p[6];\n    int x21 = p[7];\n    int x22 = p[8];\n    int lo2 = x20 < x21 ? x20 : x21;\n    int pair2=x20^x21;\n    int hi2=pair2^lo2;\n    int a2=lo2<x22 ? lo2 : x22;\n    int c2=hi2>x22 ? hi2 : x22;\n    int b2=pair2^x22^a2^c2;\n    int a01 = a0 > a1 ? a0 : a1;\n    int a = a01 > a2 ? a01 : a2;\n    int b01=b0<b1;\n    int b02=b0<b2;\n    int b12=b1<b2;\n    int b=(b01==b12) ? b1 : ((b01!=b02) ? b0 : b2);\n    int c01 = c0 < c1 ? c0 : c1;\n    int c = c01 < c2 ? c01 : c2;\n    int ab=a<b;\n    int ac=a<c;\n    int bc=b<c;\n    return (ab==bc) ? b : ((ab==ac) ? c : a);"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ]
+  },
+  "direct2": {
+    "gauss5": [
+      {
+        "understanding": "Group equal tap weights across the whole kernel and test reallocating the four smallest weights to the nearest diagonal taps.",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Aggregate symmetric tap classes and share multiplication by six across both axial classes.",
+            "body": "int corners = p[0] + p[4] + p[20] + p[24];\nint edge4 = p[1] + p[3] + p[5] + p[9] + p[15] + p[19] + p[21] + p[23];\nint cross6 = p[2] + p[10] + p[14] + p[22];\nint diag16 = p[6] + p[8] + p[16] + p[18];\nint cross24 = p[7] + p[11] + p[13] + p[17];\nint center = p[12];\nint a = corners + ((edge4 + center) << 2);\nint b = (diag16 + (center << 1)) << 4;\nint c = cross6 + (cross24 << 2);\nreturn (a + b + 6 * c + 128) >> 8;"
+          },
+          {
+            "parent": "B",
+            "track": "Q",
+            "hypothesis": "Preserve normalization and symmetry while discarding corner taps of unit weight.",
+            "body": "int edge4 = p[1] + p[3] + p[5] + p[9] + p[15] + p[19] + p[21] + p[23];\nint cross6 = p[2] + p[10] + p[14] + p[22];\nint diag16 = p[6] + p[8] + p[16] + p[18];\nint cross24 = p[7] + p[11] + p[13] + p[17];\nint center = p[12];\nint a = ((edge4 + center) << 2);\nint b = (diag16 << 4) + diag16 + (center << 5);\nint c = cross6 + (cross24 << 2);\nreturn (a + b + 6 * c + 128) >> 8;"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "Factor the kernel in a shift-add tree and approximate two corner taps with inward diagonal samples.",
+        "edits": [
+          {
+            "parent": "c001",
+            "track": "E",
+            "hypothesis": "Distribute the weight-six and weight-thirty-six terms across a shared partial sum and truncate its unused low bit exactly.",
+            "body": "int corners = p[0] + p[4] + p[20] + p[24];\nint edge4 = p[1] + p[3] + p[5] + p[9] + p[15] + p[19] + p[21] + p[23];\nint cross6 = p[2] + p[10] + p[14] + p[22];\nint diag16 = p[6] + p[8] + p[16] + p[18];\nint cross24 = p[7] + p[11] + p[13] + p[17];\nint center = p[12];\nint c = cross6 + (cross24 << 2);\nint group = edge4 + (diag16 << 2) + center + c;\nint high = group + (center << 3);\nint low = ((corners + 128) >> 1) + c;\nreturn ((high << 1) + low) >> 7;"
+          },
+          {
+            "parent": "c001",
+            "track": "Q",
+            "hypothesis": "Replace two diagonally opposite corner taps, bounding output error by eight samples.",
+            "body": "int corners = p[4] + p[20] + p[6] + p[18];\nint edge4 = p[1] + p[3] + p[5] + p[9] + p[15] + p[19] + p[21] + p[23];\nint cross6 = p[2] + p[10] + p[14] + p[22];\nint diag16 = p[6] + p[8] + p[16] + p[18];\nint cross24 = p[7] + p[11] + p[13] + p[17];\nint center = p[12];\nint a = corners + ((edge4 + center) << 2);\nint b = (diag16 + (center << 1)) << 4;\nint c = cross6 + (cross24 << 2);\nreturn (a + b + 6 * c + 128) >> 8;"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "Reuse the diagonal pair in the two-corner approximation and test a symmetric average across other taps at matching Bayer parity.",
+        "edits": [
+          {
+            "parent": "c004",
+            "track": "Q",
+            "hypothesis": "Share the inward diagonal pair between tap groups while preserving the proven two-corner error bound.",
+            "body": "int inner = p[6] + p[18];\nint corners = p[4] + p[20] + inner;\nint edge4 = p[1] + p[3] + p[5] + p[9] + p[15] + p[19] + p[21] + p[23];\nint cross6 = p[2] + p[10] + p[14] + p[22];\nint diag16 = p[8] + p[16] + inner;\nint cross24 = p[7] + p[11] + p[13] + p[17];\nint center = p[12];\nint c = cross6 + (cross24 << 2);\nint group = edge4 + (diag16 << 2) + center + c;\nint high = group + (center << 3);\nint low = ((corners + 128) >> 1) + c;\nreturn ((high << 1) + low) >> 7;"
+          },
+          {
+            "parent": "c003",
+            "track": "Q",
+            "hypothesis": "Replace the four corners with the combined mean of the inner diagonal and outer axial classes.",
+            "body": "int edge4 = p[1] + p[3] + p[5] + p[9] + p[15] + p[19] + p[21] + p[23];\nint cross6 = p[2] + p[10] + p[14] + p[22];\nint diag16 = p[6] + p[8] + p[16] + p[18];\nint cross24 = p[7] + p[11] + p[13] + p[17];\nint center = p[12];\nint c = cross6 + (cross24 << 2);\nint group = edge4 + (diag16 << 2) + center + c;\nint high = group + (center << 3);\nint low = ((diag16 + cross6 + 256) >> 2) + c;\nreturn ((high << 1) + low) >> 7;"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ],
+    "bayer-green": [
+      {
+        "understanding": "Compute signed magnitudes with a sign mask and factor the center and rounding offsets across the directional paths.",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Replace conditional absolute values with sign-mask magnitudes.",
+            "body": "    int gh = p[11] - p[13];\n    int gv = p[7] - p[17];\n    int ch = 2 * p[12] - p[10] - p[14];\n    int cv = 2 * p[12] - p[2] - p[22];\n    int dh = ((gh ^ (gh >> 31)) - (gh >> 31)) + ((ch ^ (ch >> 31)) - (ch >> 31));\n    int dv = ((gv ^ (gv >> 31)) - (gv >> 31)) + ((cv ^ (cv >> 31)) - (cv >> 31));\n    int h = 2 * (p[11] + p[13]) + ch;\n    int v = 2 * (p[7] + p[17]) + cv;\n    int g = dh < dv ? ((h + 2) >> 2) : (dv < dh ? ((v + 2) >> 2) : ((h + v + 4) >> 3));\n    return g < 0 ? 0 : (g > 1023 ? 1023 : g);"
+          },
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Select among directional residuals before applying the shared center and rounding offset.",
+            "body": "int center = p[12] << 1;\nint gh = p[11] - p[13];\nint gv = p[7] - p[17];\nint farH = p[10] + p[14];\nint farV = p[2] + p[22];\nint ch = center - farH;\nint cv = center - farV;\nint dh = ((gh ^ (gh >> 31)) - (gh >> 31)) + ((ch ^ (ch >> 31)) - (ch >> 31));\nint dv = ((gv ^ (gv >> 31)) - (gv >> 31)) + ((cv ^ (cv >> 31)) - (cv >> 31));\nint h = ((p[11] + p[13]) << 1) - farH;\nint v = ((p[7] + p[17]) << 1) - farV;\nint r = dh < dv ? h : v;\nint chosen = dh == dv ? ((h + v) >> 1) : r;\nint g = (chosen + (center + 2)) >> 2;\nreturn g < 0 ? 0 : (g > 1023 ? 1023 : g);"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "Reuse each near-neighbor sum in both the interpolation path and its gradient or implement absolute values by masking the doubled operand.",
+        "edits": [
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "Derive the absolute green difference from twice the larger green sample and the shared green sum.",
+            "body": "int center = p[12] << 1;\nint nearH = p[11] + p[13];\nint nearV = p[7] + p[17];\nint maxH = p[11] < p[13] ? p[13] : p[11];\nint maxV = p[7] < p[17] ? p[17] : p[7];\nint gh = (maxH << 1) - nearH;\nint gv = (maxV << 1) - nearV;\nint farH = p[10] + p[14];\nint farV = p[2] + p[22];\nint ch = center - farH;\nint cv = center - farV;\nint dh = (gh) + ((ch ^ (ch >> 31)) - (ch >> 31));\nint dv = (gv) + ((cv ^ (cv >> 31)) - (cv >> 31));\nint h = ((nearH) << 1) - farH;\nint v = ((nearV) << 1) - farV;\nint r = dh < dv ? h : v;\nint chosen = dh == dv ? ((h + v) >> 1) : r;\nint g = (chosen + (center + 2)) >> 2;\nreturn g < 0 ? 0 : (g > 1023 ? 1023 : g);"
+          },
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "Mask the doubled signed difference to reconstruct the exact magnitude with one negation correction.",
+            "body": "int center = p[12] << 1;\nint gh = p[11] - p[13];\nint gv = p[7] - p[17];\nint farH = p[10] + p[14];\nint farV = p[2] + p[22];\nint ch = center - farH;\nint cv = center - farV;\nint dh = (gh - ((gh + gh) & (gh >> 31))) + (ch - ((ch + ch) & (ch >> 31)));\nint dv = (gv - ((gv + gv) & (gv >> 31))) + (cv - ((cv + cv) & (cv >> 31)));\nint h = ((p[11] + p[13]) << 1) - farH;\nint v = ((p[7] + p[17]) << 1) - farV;\nint r = dh < dv ? h : v;\nint chosen = dh == dv ? ((h + v) >> 1) : r;\nint g = (chosen + (center + 2)) >> 2;\nreturn g < 0 ? 0 : (g > 1023 ? 1023 : g);"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "Reuse the signed color corrections in the interpolation numerators and test a factored saturation check.",
+        "edits": [
+          {
+            "parent": "c003",
+            "track": "E",
+            "hypothesis": "Reuse signed color corrections in both direction scores and output numerators, with a single shared rounding addition.",
+            "body": "int center = p[12] << 1;\nint nearH = p[11] + p[13];\nint nearV = p[7] + p[17];\nint maxH = p[11] < p[13] ? p[13] : p[11];\nint maxV = p[7] < p[17] ? p[17] : p[7];\nint gh = (maxH << 1) - nearH;\nint gv = (maxV << 1) - nearV;\nint farH = p[10] + p[14];\nint farV = p[2] + p[22];\nint ch = center - farH;\nint cv = center - farV;\nint dh = (gh) + ((ch ^ (ch >> 31)) - (ch >> 31));\nint dv = (gv) + ((cv ^ (cv >> 31)) - (cv >> 31));\nint h = ((nearH) << 1) + ch;\nint v = ((nearV) << 1) + cv;\nint r = dh < dv ? h : v;\nint chosen = dh == dv ? ((h + v) >> 1) : r;\nint g = (chosen + 2) >> 2;\nreturn g < 0 ? 0 : (g > 1023 ? 1023 : g);"
+          },
+          {
+            "parent": "c003",
+            "track": "E",
+            "hypothesis": "Check the entire out-of-range region by shifting, then derive the saturation endpoint from the sign.",
+            "body": "int center = p[12] << 1;\nint nearH = p[11] + p[13];\nint nearV = p[7] + p[17];\nint maxH = p[11] < p[13] ? p[13] : p[11];\nint maxV = p[7] < p[17] ? p[17] : p[7];\nint gh = (maxH << 1) - nearH;\nint gv = (maxV << 1) - nearV;\nint farH = p[10] + p[14];\nint farV = p[2] + p[22];\nint ch = center - farH;\nint cv = center - farV;\nint dh = (gh) + ((ch ^ (ch >> 31)) - (ch >> 31));\nint dv = (gv) + ((cv ^ (cv >> 31)) - (cv >> 31));\nint h = ((nearH) << 1) + ch;\nint v = ((nearV) << 1) + cv;\nint r = dh < dv ? h : v;\nint chosen = dh == dv ? ((h + v) >> 1) : r;\nint g = (chosen + 2) >> 2;\nreturn (g >> 10) == 0 ? g : ((~g >> 31) & 1023);"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ],
+    "median3": [
+      {
+        "understanding": "Use a pruned median-selection network and compare two implementations of its two-output comparators.",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Use reverse-pruned min/max network for the middle rank.",
+            "body": "int v0 = p[0];\nint v1 = p[1];\nint v2 = p[2];\nint v3 = p[3];\nint v4 = p[4];\nint v5 = p[5];\nint v6 = p[6];\nint v7 = p[7];\nint v8 = p[8];\nint low0 = v1 < v2 ? v1 : v2;\nv2 = v1 < v2 ? v2 : v1;\nv1 = low0;\nint low1 = v4 < v5 ? v4 : v5;\nv5 = v4 < v5 ? v5 : v4;\nv4 = low1;\nint low2 = v7 < v8 ? v7 : v8;\nv8 = v7 < v8 ? v8 : v7;\nv7 = low2;\nint low3 = v0 < v1 ? v0 : v1;\nv1 = v0 < v1 ? v1 : v0;\nv0 = low3;\nint low4 = v3 < v4 ? v3 : v4;\nv4 = v3 < v4 ? v4 : v3;\nv3 = low4;\nint low5 = v6 < v7 ? v6 : v7;\nv7 = v6 < v7 ? v7 : v6;\nv6 = low5;\nint low6 = v1 < v2 ? v1 : v2;\nv2 = v1 < v2 ? v2 : v1;\nv1 = low6;\nint low7 = v4 < v5 ? v4 : v5;\nv5 = v4 < v5 ? v5 : v4;\nv4 = low7;\nint low8 = v7 < v8 ? v7 : v8;\nv8 = v7 < v8 ? v8 : v7;\nv7 = low8;\nv3 = v0 < v3 ? v3 : v0;\nv5 = v5 < v8 ? v5 : v8;\nint low11 = v4 < v7 ? v4 : v7;\nv7 = v4 < v7 ? v7 : v4;\nv4 = low11;\nv6 = v3 < v6 ? v6 : v3;\nv4 = v1 < v4 ? v4 : v1;\nv2 = v2 < v5 ? v2 : v5;\nv4 = v4 < v7 ? v4 : v7;\nint low16 = v4 < v2 ? v4 : v2;\nv2 = v4 < v2 ? v2 : v4;\nv4 = low16;\nv4 = v6 < v4 ? v4 : v6;\nv4 = v4 < v2 ? v4 : v2;\nreturn v4;"
+          },
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Recover upper output from XOR of both inputs and lower output.",
+            "body": "int v0 = p[0];\nint v1 = p[1];\nint v2 = p[2];\nint v3 = p[3];\nint v4 = p[4];\nint v5 = p[5];\nint v6 = p[6];\nint v7 = p[7];\nint v8 = p[8];\nint low0 = v1 < v2 ? v1 : v2;\nv2 = v1 ^ v2 ^ low0;\nv1 = low0;\nint low1 = v4 < v5 ? v4 : v5;\nv5 = v4 ^ v5 ^ low1;\nv4 = low1;\nint low2 = v7 < v8 ? v7 : v8;\nv8 = v7 ^ v8 ^ low2;\nv7 = low2;\nint low3 = v0 < v1 ? v0 : v1;\nv1 = v0 ^ v1 ^ low3;\nv0 = low3;\nint low4 = v3 < v4 ? v3 : v4;\nv4 = v3 ^ v4 ^ low4;\nv3 = low4;\nint low5 = v6 < v7 ? v6 : v7;\nv7 = v6 ^ v7 ^ low5;\nv6 = low5;\nint low6 = v1 < v2 ? v1 : v2;\nv2 = v1 ^ v2 ^ low6;\nv1 = low6;\nint low7 = v4 < v5 ? v4 : v5;\nv5 = v4 ^ v5 ^ low7;\nv4 = low7;\nint low8 = v7 < v8 ? v7 : v8;\nv8 = v7 ^ v8 ^ low8;\nv7 = low8;\nv3 = v0 < v3 ? v3 : v0;\nv5 = v5 < v8 ? v5 : v8;\nint low11 = v4 < v7 ? v4 : v7;\nv7 = v4 ^ v7 ^ low11;\nv4 = low11;\nv6 = v3 < v6 ? v6 : v3;\nv4 = v1 < v4 ? v4 : v1;\nv2 = v2 < v5 ? v2 : v5;\nv4 = v4 < v7 ? v4 : v7;\nint low16 = v4 < v2 ? v4 : v2;\nv2 = v4 ^ v2 ^ low16;\nv4 = low16;\nv4 = v6 < v4 ? v4 : v6;\nv4 = v4 < v2 ? v4 : v2;\nreturn v4;"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "Sort each triplet, discard extremes through a second reduction, and exploit XOR conservation within each permutation.",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Recover upper pair outputs using XOR and directly clamp each third input.",
+            "body": "int x00 = p[0];\nint x01 = p[1];\nint x02 = p[2];\nint l0 = x00 < x01 ? x00 : x01;\nint h0 = l0 ^ x00 ^ x01;\nint a0 = l0 < x02 ? l0 : x02;\nint c0 = h0 < x02 ? x02 : h0;\nint b0 = l0 > x02 ? l0 : (x02 < h0 ? x02 : h0);\nint x10 = p[3];\nint x11 = p[4];\nint x12 = p[5];\nint l1 = x10 < x11 ? x10 : x11;\nint h1 = l1 ^ x10 ^ x11;\nint a1 = l1 < x12 ? l1 : x12;\nint c1 = h1 < x12 ? x12 : h1;\nint b1 = l1 > x12 ? l1 : (x12 < h1 ? x12 : h1);\nint x20 = p[6];\nint x21 = p[7];\nint x22 = p[8];\nint l2 = x20 < x21 ? x20 : x21;\nint h2 = l2 ^ x20 ^ x21;\nint a2 = l2 < x22 ? l2 : x22;\nint c2 = h2 < x22 ? x22 : h2;\nint b2 = l2 > x22 ? l2 : (x22 < h2 ? x22 : h2);\nint a01 = a0 > a1 ? a0 : a1;\nint a = a01 > a2 ? a01 : a2;\nint c01 = c0 < c1 ? c0 : c1;\nint c = c01 < c2 ? c01 : c2;\nint b01 = b0 < b1 ? b0 : b1;\nint bh = b01 ^ b0 ^ b1;\nint b = b01 > b2 ? b01 : (b2 < bh ? b2 : bh);\nint al = a < c ? a : c;\nint ah = al ^ a ^ c;\nreturn b < al ? al : (b < ah ? b : ah);"
+          },
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Recover all triplet median values by conservation of XOR after finding endpoints.",
+            "body": "int x00 = p[0];\nint x01 = p[1];\nint x02 = p[2];\nint l0 = x00 < x01 ? x00 : x01;\nint h0 = l0 ^ x00 ^ x01;\nint a0 = l0 < x02 ? l0 : x02;\nint c0 = h0 < x02 ? x02 : h0;\nint b0 = a0 ^ c0 ^ x00 ^ x01 ^ x02;\nint x10 = p[3];\nint x11 = p[4];\nint x12 = p[5];\nint l1 = x10 < x11 ? x10 : x11;\nint h1 = l1 ^ x10 ^ x11;\nint a1 = l1 < x12 ? l1 : x12;\nint c1 = h1 < x12 ? x12 : h1;\nint b1 = a1 ^ c1 ^ x10 ^ x11 ^ x12;\nint x20 = p[6];\nint x21 = p[7];\nint x22 = p[8];\nint l2 = x20 < x21 ? x20 : x21;\nint h2 = l2 ^ x20 ^ x21;\nint a2 = l2 < x22 ? l2 : x22;\nint c2 = h2 < x22 ? x22 : h2;\nint b2 = a2 ^ c2 ^ x20 ^ x21 ^ x22;\nint a01 = a0 > a1 ? a0 : a1;\nint a = a01 > a2 ? a01 : a2;\nint c01 = c0 < c1 ? c0 : c1;\nint c = c01 < c2 ? c01 : c2;\nint b01 = b0 < b1 ? b0 : b1;\nint bh = b01 ^ b0 ^ b1;\nint b = b01 > b2 ? b01 : (b2 < bh ? b2 : bh);\nint al = a < c ? a : c;\nint ah = al ^ a ^ c;\nreturn b < al ? al : (b < ah ? b : ah);"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "Express the two-output exchanges through shared branch or shared sign-bit predicate.",
+        "edits": [
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "Reuse a single explicit branch for each simultaneous exchange.",
+            "body": "int v0 = p[0];\nint v1 = p[1];\nint v2 = p[2];\nint v3 = p[3];\nint v4 = p[4];\nint v5 = p[5];\nint v6 = p[6];\nint v7 = p[7];\nint v8 = p[8];\nif (v1 < v2) { v1 = v1; } else { int low0 = v1; v1 = v2; v2 = low0; }\nif (v4 < v5) { v4 = v4; } else { int low1 = v4; v4 = v5; v5 = low1; }\nif (v7 < v8) { v7 = v7; } else { int low2 = v7; v7 = v8; v8 = low2; }\nif (v0 < v1) { v0 = v0; } else { int low3 = v0; v0 = v1; v1 = low3; }\nif (v3 < v4) { v3 = v3; } else { int low4 = v3; v3 = v4; v4 = low4; }\nif (v6 < v7) { v6 = v6; } else { int low5 = v6; v6 = v7; v7 = low5; }\nif (v1 < v2) { v1 = v1; } else { int low6 = v1; v1 = v2; v2 = low6; }\nif (v4 < v5) { v4 = v4; } else { int low7 = v4; v4 = v5; v5 = low7; }\nif (v7 < v8) { v7 = v7; } else { int low8 = v7; v7 = v8; v8 = low8; }\nv3 = v0 < v3 ? v3 : v0;\nv5 = v5 < v8 ? v5 : v8;\nif (v4 < v7) { v4 = v4; } else { int low11 = v4; v4 = v7; v7 = low11; }\nv6 = v3 < v6 ? v6 : v3;\nv4 = v1 < v4 ? v4 : v1;\nv2 = v2 < v5 ? v2 : v5;\nv4 = v4 < v7 ? v4 : v7;\nif (v4 < v2) { v4 = v4; } else { int low16 = v4; v4 = v2; v2 = low16; }\nv4 = v6 < v4 ? v4 : v6;\nv4 = v4 < v2 ? v4 : v2;\nreturn v4;"
+          },
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "Use the sign bit of the bounded sample difference to select both outputs.",
+            "body": "int v0 = p[0];\nint v1 = p[1];\nint v2 = p[2];\nint v3 = p[3];\nint v4 = p[4];\nint v5 = p[5];\nint v6 = p[6];\nint v7 = p[7];\nint v8 = p[8];\nint low0 = (v1 - v2) & 1024;\nint slow0 = low0 ? v1 : v2;\nv2 = low0 ? v2 : v1;\nv1 = slow0;\nint low1 = (v4 - v5) & 1024;\nint slow1 = low1 ? v4 : v5;\nv5 = low1 ? v5 : v4;\nv4 = slow1;\nint low2 = (v7 - v8) & 1024;\nint slow2 = low2 ? v7 : v8;\nv8 = low2 ? v8 : v7;\nv7 = slow2;\nint low3 = (v0 - v1) & 1024;\nint slow3 = low3 ? v0 : v1;\nv1 = low3 ? v1 : v0;\nv0 = slow3;\nint low4 = (v3 - v4) & 1024;\nint slow4 = low4 ? v3 : v4;\nv4 = low4 ? v4 : v3;\nv3 = slow4;\nint low5 = (v6 - v7) & 1024;\nint slow5 = low5 ? v6 : v7;\nv7 = low5 ? v7 : v6;\nv6 = slow5;\nint low6 = (v1 - v2) & 1024;\nint slow6 = low6 ? v1 : v2;\nv2 = low6 ? v2 : v1;\nv1 = slow6;\nint low7 = (v4 - v5) & 1024;\nint slow7 = low7 ? v4 : v5;\nv5 = low7 ? v5 : v4;\nv4 = slow7;\nint low8 = (v7 - v8) & 1024;\nint slow8 = low8 ? v7 : v8;\nv8 = low8 ? v8 : v7;\nv7 = slow8;\nv3 = v0 < v3 ? v3 : v0;\nv5 = v5 < v8 ? v5 : v8;\nint low11 = (v4 - v7) & 1024;\nint slow11 = low11 ? v4 : v7;\nv7 = low11 ? v7 : v4;\nv4 = slow11;\nv6 = v3 < v6 ? v6 : v3;\nv4 = v1 < v4 ? v4 : v1;\nv2 = v2 < v5 ? v2 : v5;\nv4 = v4 < v7 ? v4 : v7;\nint low16 = (v4 - v2) & 1024;\nint slow16 = low16 ? v4 : v2;\nv2 = low16 ? v2 : v4;\nv4 = slow16;\nv4 = v6 < v4 ? v4 : v6;\nv4 = v4 < v2 ? v4 : v2;\nreturn v4;"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ]
+  },
+  "system2": {
+    "gauss5": [
+      {
+        "understanding": "The separable baseline keeps one final rounding and spans all five rows. The tensor product has just six weight classes, and opposite corners have the smallest individual weight.",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Factor common weight classes across both dimensions, expressing six and thirty-six with two shift terms each.",
+            "body": "{\nint co=p[0]+p[4]+p[20]+p[24];\nint ed=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint ax=p[2]+p[10]+p[14]+p[22];\nint dg=p[6]+p[8]+p[16]+p[18];\nint cr=p[7]+p[11]+p[13]+p[17];\nint u=ax+(cr<<2);\nint sum=co+(ed<<2)+(dg<<4)+(u<<2)+(u<<1)+(p[12]<<5)+(p[12]<<2);\nreturn (sum+128)>>8;\n}"
+          },
+          {
+            "parent": "B",
+            "track": "Q",
+            "hypothesis": "Represent the four weak corner contributions by their opposite-corner pair, preserving constants and linear ramps with an absolute error of at most eight.",
+            "body": "{\nint co=(p[0]+p[24])<<1;\nint ed=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint ax=p[2]+p[10]+p[14]+p[22];\nint dg=p[6]+p[8]+p[16]+p[18];\nint cr=p[7]+p[11]+p[13]+p[17];\nint u=ax+(cr<<2);\nint sum=co+(ed<<2)+(dg<<4)+(u<<2)+(u<<1)+(p[12]<<5)+(p[12]<<2);\nreturn (sum+128)>>8;\n}"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "Weight grouping eliminated all constant multiplies, and the two-corner parent has MAE 0.723 and maximum 8. Remaining cost is addition. Test a final normalization without bias and a reconstruction of weak corner mass from the periphery group.",
+        "edits": [
+          {
+            "parent": "c002",
+            "track": "Q",
+            "hypothesis": "Remove the final rounding addition while retaining the bounded diagonal-corner approximation.",
+            "body": "{\nint co=(p[0]+p[24])<<1;\nint ed=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint ax=p[2]+p[10]+p[14]+p[22];\nint dg=p[6]+p[8]+p[16]+p[18];\nint cr=p[7]+p[11]+p[13]+p[17];\nint u=ax+(cr<<2);\nint sum=co+(ed<<2)+(dg<<4)+(u<<2)+(u<<1)+(p[12]<<5)+(p[12]<<2);\nreturn sum>>8;\n}"
+          },
+          {
+            "parent": "c002",
+            "track": "Q",
+            "hypothesis": "Estimate total corner mass using half the eight-sample outer edge sum, preserving DC response without reading corners.",
+            "body": "{\nint co=0;\nint ed=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint ax=p[2]+p[10]+p[14]+p[22];\nint dg=p[6]+p[8]+p[16]+p[18];\nint cr=p[7]+p[11]+p[13]+p[17];\nint u=ax+(cr<<2);\nint sum=(ed>>1)+(ed<<2)+(dg<<4)+(u<<2)+(u<<1)+(p[12]<<5)+(p[12]<<2);\nreturn (sum+128)>>8;\n}"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "The edge-ring surrogate failed the fixed probe at error 15. Edge-adjacent taps have opposite checker parity to corners. The unrounded diagonal parent remains within the limits. Test same-parity axial replacement and a partial center substitution whose coefficient can fold into the weight-six term.",
+        "edits": [
+          {
+            "parent": "c003",
+            "track": "Q",
+            "hypothesis": "Use the four same-parity axial taps as a symmetric corner proxy, preserving constant and linear signals while targeting fewer additions.",
+            "body": "{\nint ed=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint ax=p[2]+p[10]+p[14]+p[22];\nint dg=p[6]+p[8]+p[16]+p[18];\nint cr=p[7]+p[11]+p[13]+p[17];\nint u=ax+(cr<<2);\nint sum=ax+(ed<<2)+(dg<<4)+(u<<2)+(u<<1)+(p[12]<<5)+(p[12]<<2);\nreturn sum>>8;\n}"
+          },
+          {
+            "parent": "c003",
+            "track": "Q",
+            "hypothesis": "Keep one corner contribution scaled by two and transfer the remainder to the center, folding its new weight into the shared weight-six group.",
+            "body": "{\nint co=p[0]<<1;\nint ed=p[1]+p[3]+p[5]+p[9]+p[15]+p[19]+p[21]+p[23];\nint ax=p[2]+p[10]+p[14]+p[22];\nint dg=p[6]+p[8]+p[16]+p[18];\nint cr=p[7]+p[11]+p[13]+p[17];\nint u=ax+(cr<<2)+p[12];\nint sum=co+(ed<<2)+(dg<<4)+(u<<2)+(u<<1)+(p[12]<<5);\nreturn sum>>8;\n}"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ],
+    "bayer-green": [
+      {
+        "understanding": "All five rows affect axis selection or reconstruction. Preserve full-resolution gradients and chroma correction. Both directions and their tie blend can use one common normalization, with optional rounding error of at most one.",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Move selection ahead of shared rounding and shift while representing single-axis estimates at tie precision.",
+            "body": "{\n    int gh = p[11] - p[13];\n    int gv = p[7] - p[17];\n    int ch = 2 * p[12] - p[10] - p[14];\n    int cv = 2 * p[12] - p[2] - p[22];\n    int dh = (gh < 0 ? -gh : gh) + (ch < 0 ? -ch : ch);\n    int dv = (gv < 0 ? -gv : gv) + (cv < 0 ? -cv : cv);\n    int h = 2 * (p[11] + p[13]) + ch;\n    int v = 2 * (p[7] + p[17]) + cv;\nint pair = dh < dv ? h * 2 : (dv < dh ? v * 2 : h + v);\nint g = (pair + 4) >> 3;\nreturn g<0?0:(g>1023?1023:g);\n}"
+          },
+          {
+            "parent": "B",
+            "track": "Q",
+            "hypothesis": "Apply the same common normalization with floor quantization to remove the rounding addition.",
+            "body": "{\n    int gh = p[11] - p[13];\n    int gv = p[7] - p[17];\n    int ch = 2 * p[12] - p[10] - p[14];\n    int cv = 2 * p[12] - p[2] - p[22];\n    int dh = (gh < 0 ? -gh : gh) + (ch < 0 ? -ch : ch);\n    int dv = (gv < 0 ? -gv : gv) + (cv < 0 ? -cv : cv);\n    int h = 2 * (p[11] + p[13]) + ch;\n    int v = 2 * (p[7] + p[17]) + cv;\nint pair = dh < dv ? h * 2 : (dv < dh ? v * 2 : h + v);\nint g = pair >> 3;\nreturn g<0?0:(g>1023?1023:g);\n}"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "Shared normalization removed three add/sub operations in the floor variant with a maximum error of one. Target the four signed magnitudes while preserving the exact direction and tie.",
+        "edits": [
+          {
+            "parent": "c002",
+            "track": "Q",
+            "hypothesis": "Compute signed absolute values as sign-controlled additions and XOR to reduce comparisons and selects.",
+            "body": "{\n    int gh = p[11] - p[13];\n    int gv = p[7] - p[17];\n    int ch = 2 * p[12] - p[10] - p[14];\n    int cv = 2 * p[12] - p[2] - p[22];\n    int h = 2 * (p[11] + p[13]) + ch;\n    int v = 2 * (p[7] + p[17]) + cv;\nint sh=gh>>31; int sv=gv>>31;\nint th=ch>>31; int tv=cv>>31;\nint dh=((gh+sh)^sh)+((ch+th)^th);\nint dv=((gv+sv)^sv)+((cv+tv)^tv);\nint pair = dh < dv ? h * 2 : (dv < dh ? v * 2 : h + v);\nint g = pair >> 3;\nreturn g<0?0:(g>1023?1023:g);\n}"
+          },
+          {
+            "parent": "c002",
+            "track": "Q",
+            "hypothesis": "Pack horizontal and vertical differences in independent biased integer lanes and compute both magnitude sums in parallel.",
+            "body": "{\nint g1=p[11] | (p[7]<<14);\nint g2=p[13] | (p[17]<<14);\nint c1=p[10] | (p[2]<<14);\nint c2=p[14] | (p[22]<<14);\nint center=p[12]*2;\nint gd=(g1 | 33556480)-g2;\nint cd=(center | (center<<14) | 33556480)-(c1+c2);\nint gs=gd&33556480;\nint cs=cd&33556480;\nint gn=gs^33556480;\nint cn=cs^33556480;\nint ga=((gd^(gn-(gn>>11)))+(gn>>11))&33540095;\nint ca=((cd^(cn-(cn>>11)))+(cn>>11))&33540095;\nint score=ga+ca;\nint dh=score&16383;\nint dv=score>>14;\nint ch=(cd&16383)-2048;\nint cv=(cd>>14)-2048;\nint h=2*(p[11]+p[13])+ch;\nint v=2*(p[7]+p[17])+cv;\nint pair = dh < dv ? h * 2 : (dv < dh ? v * 2 : h + v);\nint g = pair >> 3;\nreturn g<0?0:(g>1023?1023:g);\n}"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "Packed magnitudes preserved direction but extra masks and lane operations offset the arithmetic reduction. Scalar XOR magnitudes lowered back to abs. Combine the two sign corrections per direction before subtraction and replace the three-way blend with two directional selections.",
+        "edits": [
+          {
+            "parent": "c002",
+            "track": "Q",
+            "hypothesis": "Select each of two contributions independently so ties naturally contain one of each axis and non-ties duplicate the chosen axis.",
+            "body": "{\n    int gh = p[11] - p[13];\n    int gv = p[7] - p[17];\n    int ch = 2 * p[12] - p[10] - p[14];\n    int cv = 2 * p[12] - p[2] - p[22];\n    int dh = (gh < 0 ? -gh : gh) + (ch < 0 ? -ch : ch);\n    int dv = (gv < 0 ? -gv : gv) + (cv < 0 ? -cv : cv);\n    int h = 2 * (p[11] + p[13]) + ch;\n    int v = 2 * (p[7] + p[17]) + cv;\nint a=dh<=dv?h:v; int b=dv<=dh?v:h; int g=(a+b)>>3;\nreturn g<0?0:(g>1023?1023:g);\n}"
+          },
+          {
+            "parent": "c003",
+            "track": "Q",
+            "hypothesis": "Accumulate ones-complement magnitudes and their combined exact correction to avoid separate abs lowering while keeping the independent blend.",
+            "body": "{\n    int gh = p[11] - p[13];\n    int gv = p[7] - p[17];\n    int ch = 2 * p[12] - p[10] - p[14];\n    int cv = 2 * p[12] - p[2] - p[22];\n    int sg=gh>>31; int sc=ch>>31;\n    int tg=gv>>31; int tc=cv>>31;\n    int dh=((gh^sg)+(ch^sc))-(sg+sc);\n    int dv=((gv^tg)+(cv^tc))-(tg+tc);\n    int h = 2 * (p[11] + p[13]) + ch;\n    int v = 2 * (p[7] + p[17]) + cv;\nint a=dh<=dv?h:v; int b=dv<=dh?v:h; int g=(a+b)>>3;\nreturn g<0?0:(g>1023?1023:g);\n}"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ],
+    "median3": [
+      {
+        "understanding": "The reference retains all three rows and selects the exact middle order statistic. Explore a selection network and whether explicit shared decisions reduce compare cost.",
+        "edits": [
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Prune unused wires from a fixed median selection network.",
+            "body": "{\nint x0=p[0];\nint x1=p[1];\nint x2=p[2];\nint x3=p[3];\nint x4=p[4];\nint x5=p[5];\nint x6=p[6];\nint x7=p[7];\nint x8=p[8];\nint z0=x1<x2?x1:x2; x2=x1>x2?x1:x2; x1=z0;\nint z1=x4<x5?x4:x5; x5=x4>x5?x4:x5; x4=z1;\nint z2=x7<x8?x7:x8; x8=x7>x8?x7:x8; x7=z2;\nint z3=x0<x1?x0:x1; x1=x0>x1?x0:x1; x0=z3;\nint z4=x3<x4?x3:x4; x4=x3>x4?x3:x4; x3=z4;\nint z5=x6<x7?x6:x7; x7=x6>x7?x6:x7; x6=z5;\nint z6=x1<x2?x1:x2; x2=x1>x2?x1:x2; x1=z6;\nint z7=x4<x5?x4:x5; x5=x4>x5?x4:x5; x4=z7;\nint z8=x7<x8?x7:x8; x8=x7>x8?x7:x8; x7=z8;\nint z9=x0<x3?x0:x3; x3=x0>x3?x0:x3; x0=z9;\nint z10=x5<x8?x5:x8; x8=x5>x8?x5:x8; x5=z10;\nint z11=x4<x7?x4:x7; x7=x4>x7?x4:x7; x4=z11;\nint z12=x3<x6?x3:x6; x6=x3>x6?x3:x6; x3=z12;\nint z13=x1<x4?x1:x4; x4=x1>x4?x1:x4; x1=z13;\nint z14=x2<x5?x2:x5; x5=x2>x5?x2:x5; x2=z14;\nint z15=x4<x7?x4:x7; x7=x4>x7?x4:x7; x4=z15;\nint z16=x4<x2?x4:x2; x2=x4>x2?x4:x2; x4=z16;\nint z17=x6<x4?x6:x4; x4=x6>x4?x6:x4; x6=z17;\nint z18=x4<x2?x4:x2; x2=x4>x2?x4:x2; x4=z18;\nreturn x4;\n}"
+          },
+          {
+            "parent": "B",
+            "track": "E",
+            "hypothesis": "Use a shared decision in each compare-exchange of the median selection network.",
+            "body": "{\nint x0=p[0];\nint x1=p[1];\nint x2=p[2];\nint x3=p[3];\nint x4=p[4];\nint x5=p[5];\nint x6=p[6];\nint x7=p[7];\nint x8=p[8];\nif(x1>x2) { int q0=x1; x1=x2; x2=q0; }\nif(x4>x5) { int q1=x4; x4=x5; x5=q1; }\nif(x7>x8) { int q2=x7; x7=x8; x8=q2; }\nif(x0>x1) { int q3=x0; x0=x1; x1=q3; }\nif(x3>x4) { int q4=x3; x3=x4; x4=q4; }\nif(x6>x7) { int q5=x6; x6=x7; x7=q5; }\nif(x1>x2) { int q6=x1; x1=x2; x2=q6; }\nif(x4>x5) { int q7=x4; x4=x5; x5=q7; }\nif(x7>x8) { int q8=x7; x7=x8; x8=q8; }\nif(x0>x3) { int q9=x0; x0=x3; x3=q9; }\nif(x5>x8) { int q10=x5; x5=x8; x8=q10; }\nif(x4>x7) { int q11=x4; x4=x7; x7=q11; }\nif(x3>x6) { int q12=x3; x3=x6; x6=q12; }\nif(x1>x4) { int q13=x1; x1=x4; x4=q13; }\nif(x2>x5) { int q14=x2; x2=x5; x5=q14; }\nif(x4>x7) { int q15=x4; x4=x7; x7=q15; }\nif(x4>x2) { int q16=x4; x4=x2; x2=q16; }\nif(x6>x4) { int q17=x6; x6=x4; x4=q17; }\nif(x4>x2) { int q18=x4; x4=x2; x2=q18; }\nreturn x4;\n}"
+          }
+        ],
+        "round": 1,
+        "ids": [
+          "c001",
+          "c002"
+        ]
+      },
+      {
+        "understanding": "A shared conditional retained 27 comparisons and 30 selects. The plain selection network did not reduce cost. Try replacing the final rank-three calculation and implementing direct shared sign-mask exchanges.",
+        "edits": [
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "The last three exchanges form a median-of-three; express the output directly through interval clamping.",
+            "body": "{\nint x0=p[0];\nint x1=p[1];\nint x2=p[2];\nint x3=p[3];\nint x4=p[4];\nint x5=p[5];\nint x6=p[6];\nint x7=p[7];\nint x8=p[8];\nif(x1>x2) { int q0=x1; x1=x2; x2=q0; }\nif(x4>x5) { int q1=x4; x4=x5; x5=q1; }\nif(x7>x8) { int q2=x7; x7=x8; x8=q2; }\nif(x0>x1) { int q3=x0; x0=x1; x1=q3; }\nif(x3>x4) { int q4=x3; x3=x4; x4=q4; }\nif(x6>x7) { int q5=x6; x6=x7; x7=q5; }\nif(x1>x2) { int q6=x1; x1=x2; x2=q6; }\nif(x4>x5) { int q7=x4; x4=x5; x5=q7; }\nif(x7>x8) { int q8=x7; x7=x8; x8=q8; }\nif(x0>x3) { int q9=x0; x0=x3; x3=q9; }\nif(x5>x8) { int q10=x5; x5=x8; x8=q10; }\nif(x4>x7) { int q11=x4; x4=x7; x7=q11; }\nif(x3>x6) { int q12=x3; x3=x6; x6=q12; }\nif(x1>x4) { int q13=x1; x1=x4; x4=q13; }\nif(x2>x5) { int q14=x2; x2=x5; x5=q14; }\nif(x4>x7) { int q15=x4; x4=x7; x7=q15; }\nif(x4>x2) return x6<x2?x2:(x6>x4?x4:x6);\nreturn x6<x4?x4:(x6>x2?x2:x6);\n}"
+          },
+          {
+            "parent": "c002",
+            "track": "E",
+            "hypothesis": "One sign mask per comparator exchanges both results via XOR, allowing shared computation.",
+            "body": "{\nint x0=p[0];\nint x1=p[1];\nint x2=p[2];\nint x3=p[3];\nint x4=p[4];\nint x5=p[5];\nint x6=p[6];\nint x7=p[7];\nint x8=p[8];\nint d0=(x2-x1)>>31; int m0=(x1^x2)&d0; x1=x1^m0; x2=x2^m0;\nint d1=(x5-x4)>>31; int m1=(x4^x5)&d1; x4=x4^m1; x5=x5^m1;\nint d2=(x8-x7)>>31; int m2=(x7^x8)&d2; x7=x7^m2; x8=x8^m2;\nint d3=(x1-x0)>>31; int m3=(x0^x1)&d3; x0=x0^m3; x1=x1^m3;\nint d4=(x4-x3)>>31; int m4=(x3^x4)&d4; x3=x3^m4; x4=x4^m4;\nint d5=(x7-x6)>>31; int m5=(x6^x7)&d5; x6=x6^m5; x7=x7^m5;\nint d6=(x2-x1)>>31; int m6=(x1^x2)&d6; x1=x1^m6; x2=x2^m6;\nint d7=(x5-x4)>>31; int m7=(x4^x5)&d7; x4=x4^m7; x5=x5^m7;\nint d8=(x8-x7)>>31; int m8=(x7^x8)&d8; x7=x7^m8; x8=x8^m8;\nint d9=(x3-x0)>>31; int m9=(x0^x3)&d9; x0=x0^m9; x3=x3^m9;\nint d10=(x8-x5)>>31; int m10=(x5^x8)&d10; x5=x5^m10; x8=x8^m10;\nint d11=(x7-x4)>>31; int m11=(x4^x7)&d11; x4=x4^m11; x7=x7^m11;\nint d12=(x6-x3)>>31; int m12=(x3^x6)&d12; x3=x3^m12; x6=x6^m12;\nint d13=(x4-x1)>>31; int m13=(x1^x4)&d13; x1=x1^m13; x4=x4^m13;\nint d14=(x5-x2)>>31; int m14=(x2^x5)&d14; x2=x2^m14; x5=x5^m14;\nint d15=(x7-x4)>>31; int m15=(x4^x7)&d15; x4=x4^m15; x7=x7^m15;\nint d16=(x2-x4)>>31; int m16=(x4^x2)&d16; x4=x4^m16; x2=x2^m16;\nint d17=(x4-x6)>>31; int m17=(x6^x4)&d17; x6=x6^m17; x4=x4^m17;\nint d18=(x2-x4)>>31; int m18=(x4^x2)&d18; x4=x4^m18; x2=x2^m18;\nreturn x4;\n}"
+          }
+        ],
+        "round": 2,
+        "ids": [
+          "c003",
+          "c004"
+        ]
+      },
+      {
+        "understanding": "Exact clamp costs the same as the parent and sign-mask lowering adds 33 logic operations. Compare one-bit coarsened keys while carrying original samples. The median bucket is exact when every comparison uses that key, so within-bucket permutation changes output by at most one.",
+        "edits": [
+          {
+            "parent": "c002",
+            "track": "Q",
+            "hypothesis": "A single shared predicate on quantized ordering keys should serve both wires without materializing separate min/max comparisons.",
+            "body": "{\nint x0=p[0];\nint x1=p[1];\nint x2=p[2];\nint x3=p[3];\nint x4=p[4];\nint x5=p[5];\nint x6=p[6];\nint x7=p[7];\nint x8=p[8];\nif((x1>>1)>(x2>>1)) { int q0=x1; x1=x2; x2=q0; }\nif((x4>>1)>(x5>>1)) { int q1=x4; x4=x5; x5=q1; }\nif((x7>>1)>(x8>>1)) { int q2=x7; x7=x8; x8=q2; }\nif((x0>>1)>(x1>>1)) { int q3=x0; x0=x1; x1=q3; }\nif((x3>>1)>(x4>>1)) { int q4=x3; x3=x4; x4=q4; }\nif((x6>>1)>(x7>>1)) { int q5=x6; x6=x7; x7=q5; }\nif((x1>>1)>(x2>>1)) { int q6=x1; x1=x2; x2=q6; }\nif((x4>>1)>(x5>>1)) { int q7=x4; x4=x5; x5=q7; }\nif((x7>>1)>(x8>>1)) { int q8=x7; x7=x8; x8=q8; }\nx3=(x0>>1)>(x3>>1)?x0:x3;\nx5=(x5>>1)>(x8>>1)?x8:x5;\nif((x4>>1)>(x7>>1)) { int q11=x4; x4=x7; x7=q11; }\nx6=(x3>>1)>(x6>>1)?x3:x6;\nx4=(x1>>1)>(x4>>1)?x1:x4;\nx2=(x2>>1)>(x5>>1)?x5:x2;\nx4=(x4>>1)>(x7>>1)?x7:x4;\nif((x4>>1)>(x2>>1)) { int q16=x4; x4=x2; x2=q16; }\nx4=(x6>>1)>(x4>>1)?x6:x4;\nx4=(x4>>1)>(x2>>1)?x2:x4;\nreturn x4;\n}"
+          },
+          {
+            "parent": "c003",
+            "track": "Q",
+            "hypothesis": "Coarsen only two-output comparisons to retain exact decisions whenever one result survives and keep cost savings from shared predicates.",
+            "body": "{\nint x0=p[0];\nint x1=p[1];\nint x2=p[2];\nint x3=p[3];\nint x4=p[4];\nint x5=p[5];\nint x6=p[6];\nint x7=p[7];\nint x8=p[8];\nif((x1>>1)>(x2>>1)) { int q0=x1; x1=x2; x2=q0; }\nif((x4>>1)>(x5>>1)) { int q1=x4; x4=x5; x5=q1; }\nif((x7>>1)>(x8>>1)) { int q2=x7; x7=x8; x8=q2; }\nif((x0>>1)>(x1>>1)) { int q3=x0; x0=x1; x1=q3; }\nif((x3>>1)>(x4>>1)) { int q4=x3; x3=x4; x4=q4; }\nif((x6>>1)>(x7>>1)) { int q5=x6; x6=x7; x7=q5; }\nif((x1>>1)>(x2>>1)) { int q6=x1; x1=x2; x2=q6; }\nif((x4>>1)>(x5>>1)) { int q7=x4; x4=x5; x5=q7; }\nif((x7>>1)>(x8>>1)) { int q8=x7; x7=x8; x8=q8; }\nx3=x0>x3?x0:x3;\nx5=x5>x8?x8:x5;\nif((x4>>1)>(x7>>1)) { int q11=x4; x4=x7; x7=q11; }\nx6=x3>x6?x3:x6;\nx4=x1>x4?x1:x4;\nx2=x2>x5?x5:x2;\nx4=x4>x7?x7:x4;\nif((x4>>1)>(x2>>1)) { int q16=x4; x4=x2; x2=q16; }\nx4=x6>x4?x6:x4;\nx4=x4>x2?x2:x4;\nreturn x4;\n}"
+          }
+        ],
+        "round": 3,
+        "ids": [
+          "c005",
+          "c006"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,5919 @@
+{
+  "manifest_sha256": "61fa8a96104d96c21b5f63acc05252a86b9070588ac7d287c5c9e8f38eaf5ef3",
+  "locked_sha256": "af072576bc6c8872e70307f0ed245922ab48ad0ed65f681ee12f89d714d7c021",
+  "holdout_seeds": {
+    "gauss5": 6444698626588831596,
+    "bayer-green": 18176052030795398123,
+    "median3": 1489786808365634525
+  },
+  "results": [
+    {
+      "group": "direct1",
+      "module": "gauss5",
+      "decision": {
+        "locked": "c006",
+        "chosen": "c006",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.7248697916666667,
+          "max": 8,
+          "p99": 5,
+          "changed": 5500,
+          "bias": -0.025260416666666667,
+          "scenes": {
+            "clipped_gradient": 1.048828125,
+            "dense_impulse": 1.9674479166666667,
+            "flat_read_noise": 0.020833333333333332,
+            "high_contrast": 1.8743489583333333,
+            "horizontal_edge": 0.0,
+            "oblique_edge": 0.75,
+            "periodic_texture": 0.943359375,
+            "smooth_ramp": 0.0078125,
+            "sparse_impulse": 0.6360677083333334,
+            "vertical_edge": 0.0
+          },
+          "witness": {
+            "patch": [
+              [
+                1023,
+                1023,
+                1023,
+                429,
+                0
+              ],
+              [
+                363,
+                1023,
+                1023,
+                440,
+                0
+              ],
+              [
+                0,
+                399,
+                425,
+                451,
+                1023
+              ],
+              [
+                384,
+                410,
+                436,
+                0,
+                0
+              ],
+              [
+                0,
+                421,
+                447,
+                473,
+                1023
+              ]
+            ],
+            "scene": "dense_impulse",
+            "index": 10784,
+            "gold": 508,
+            "actual": 516
+          }
+        }
+      },
+      "baseline": {
+        "total": 285,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 25,
+          "constant_mul": 3,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 4,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 25,
+          "unique_static_pixels": 25
+        }
+      },
+      "final_area": {
+        "total": 261,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 25,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 6,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 23,
+          "unique_static_pixels": 23
+        }
+      },
+      "locked_area": {
+        "total": 261,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 25,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 6,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 23,
+          "unique_static_pixels": 23
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.7232421875,
+        "max": 8,
+        "p99": 5,
+        "changed": 1817,
+        "bias": 0.0048828125,
+        "scenes": {
+          "clipped_gradient": 1.013671875,
+          "dense_impulse": 2.05078125,
+          "flat_read_noise": 0.009765625,
+          "high_contrast": 1.87109375,
+          "horizontal_edge": 0.0,
+          "oblique_edge": 0.73828125,
+          "periodic_texture": 0.953125,
+          "smooth_ramp": 0.017578125,
+          "sparse_impulse": 0.578125,
+          "vertical_edge": 0.0
+        },
+        "witness": {
+          "patch": [
+            [
+              1023,
+              440,
+              1023,
+              494,
+              0
+            ],
+            [
+              406,
+              433,
+              1023,
+              1023,
+              514
+            ],
+            [
+              0,
+              426,
+              0,
+              480,
+              0
+            ],
+            [
+              392,
+              419,
+              1023,
+              473,
+              500
+            ],
+            [
+              0,
+              0,
+              439,
+              1023,
+              1023
+            ]
+          ],
+          "scene": "dense_impulse",
+          "index": 3617,
+          "gold": 525,
+          "actual": 533
+        }
+      },
+      "locked_track": "Q",
+      "eligible": [
+        "c001",
+        "c003",
+        "c005",
+        "c006"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 277,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 25,
+              "constant_mul": 2,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 4,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 25,
+              "unique_static_pixels": 25
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c002",
+          "status": "rejected",
+          "parent": "B",
+          "track": "Q",
+          "area": {
+            "total": 253,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 21,
+              "constant_mul": 1,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 4,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 21,
+              "unique_static_pixels": 21
+            }
+          },
+          "probe_max": 8,
+          "train": {
+            "n": 7680,
+            "mae": 1.9744791666666666,
+            "max": 24,
+            "p99": 15,
+            "changed": 3210,
+            "bias": -0.005989583333333334
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 1.9455078125,
+            "max": 27,
+            "p99": 16,
+            "changed": 2125,
+            "bias": -0.0638671875
+          },
+          "reasons": [
+            "最大误差超限",
+            "平均误差超限"
+          ]
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "c001",
+          "track": "Q",
+          "area": {
+            "total": 269,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 23,
+              "constant_mul": 2,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 23,
+              "unique_static_pixels": 23
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.7270833333333333,
+            "max": 8,
+            "p99": 5,
+            "changed": 2760,
+            "bias": -0.00078125
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.7232421875,
+            "max": 8,
+            "p99": 5,
+            "changed": 1817,
+            "bias": 0.0048828125
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "rejected",
+          "parent": "c001",
+          "track": "Q",
+          "area": {
+            "total": 273,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 24,
+              "constant_mul": 2,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 22,
+              "unique_static_pixels": 22
+            }
+          },
+          "probe_max": 6,
+          "train": {
+            "n": 7680,
+            "mae": 1.958203125,
+            "max": 12,
+            "p99": 9,
+            "changed": 5119,
+            "bias": -0.12513020833333333
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 1.949609375,
+            "max": 12,
+            "p99": 9,
+            "changed": 3383,
+            "bias": -0.11171875
+          },
+          "reasons": [
+            "最大误差超限",
+            "平均误差超限"
+          ]
+        },
+        {
+          "id": "c005",
+          "status": "eligible",
+          "parent": "c003",
+          "track": "Q",
+          "area": {
+            "total": 265,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 24,
+              "constant_mul": 1,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 23,
+              "unique_static_pixels": 23
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.7270833333333333,
+            "max": 8,
+            "p99": 5,
+            "changed": 2760,
+            "bias": -0.00078125
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.7232421875,
+            "max": 8,
+            "p99": 5,
+            "changed": 1817,
+            "bias": 0.0048828125
+          },
+          "reasons": []
+        },
+        {
+          "id": "c006",
+          "status": "eligible",
+          "parent": "c003",
+          "track": "Q",
+          "area": {
+            "total": 261,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 25,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 23,
+              "unique_static_pixels": 23
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.7270833333333333,
+            "max": 8,
+            "p99": 5,
+            "changed": 2760,
+            "bias": -0.00078125
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.7232421875,
+            "max": 8,
+            "p99": 5,
+            "changed": 1817,
+            "bias": 0.0048828125
+          },
+          "reasons": []
+        }
+      ],
+      "saving_pct": 8.421052631578947,
+      "weight_sensitivity": {
+        "2": {
+          "base": 205,
+          "final": 181,
+          "locked": 181
+        },
+        "4": {
+          "base": 285,
+          "final": 261,
+          "locked": 261
+        },
+        "8": {
+          "base": 445,
+          "final": 421,
+          "locked": 421
+        }
+      }
+    },
+    {
+      "group": "direct1",
+      "module": "bayer-green",
+      "decision": {
+        "locked": "c004",
+        "chosen": "c004",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.0,
+          "max": 0,
+          "p99": 0,
+          "changed": 0,
+          "bias": 0.0,
+          "scenes": {
+            "clipped_gradient": 0.0,
+            "dense_impulse": 0.0,
+            "flat_read_noise": 0.0,
+            "high_contrast": 0.0,
+            "horizontal_edge": 0.0,
+            "oblique_edge": 0.0,
+            "periodic_texture": 0.0,
+            "smooth_ramp": 0.0,
+            "sparse_impulse": 0.0,
+            "vertical_edge": 0.0
+          },
+          "witness": {
+            "patch": [
+              [
+                684,
+                687,
+                689,
+                687,
+                689
+              ],
+              [
+                691,
+                694,
+                690,
+                690,
+                692
+              ],
+              [
+                691,
+                692,
+                694,
+                696,
+                690
+              ],
+              [
+                690,
+                690,
+                687,
+                689,
+                689
+              ],
+              [
+                694,
+                688,
+                690,
+                692,
+                690
+              ]
+            ],
+            "scene": "flat_read_noise",
+            "index": 0,
+            "gold": 696,
+            "actual": 696
+          }
+        }
+      },
+      "baseline": {
+        "total": 293,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 20,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 6,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 8,
+          "select": 8,
+          "control": 2,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "final_area": {
+        "total": 265,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 18,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 12,
+          "variable_shift": 0,
+          "logic": 4,
+          "compare": 4,
+          "select": 4,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_area": {
+        "total": 265,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 18,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 12,
+          "variable_shift": 0,
+          "logic": 4,
+          "compare": 4,
+          "select": 4,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.0,
+        "max": 0,
+        "p99": 0,
+        "changed": 0,
+        "bias": 0.0,
+        "scenes": {
+          "clipped_gradient": 0.0,
+          "dense_impulse": 0.0,
+          "flat_read_noise": 0.0,
+          "high_contrast": 0.0,
+          "horizontal_edge": 0.0,
+          "oblique_edge": 0.0,
+          "periodic_texture": 0.0,
+          "smooth_ramp": 0.0,
+          "sparse_impulse": 0.0,
+          "vertical_edge": 0.0
+        },
+        "witness": {
+          "patch": [
+            [
+              114,
+              115,
+              116,
+              113,
+              120
+            ],
+            [
+              115,
+              115,
+              117,
+              116,
+              114
+            ],
+            [
+              110,
+              114,
+              118,
+              115,
+              119
+            ],
+            [
+              118,
+              118,
+              114,
+              113,
+              115
+            ],
+            [
+              119,
+              116,
+              114,
+              117,
+              116
+            ]
+          ],
+          "scene": "flat_read_noise",
+          "index": 0,
+          "gold": 116,
+          "actual": 116
+        }
+      },
+      "locked_track": "E",
+      "eligible": [
+        "c002",
+        "c003",
+        "c004",
+        "c005",
+        "c006"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "error",
+          "parent": "B",
+          "track": "E",
+          "probe_max": 0,
+          "reasons": [
+            "C++ 执行异常，退出码 -5。检查越界、整数溢出、除零或未返回值。b''"
+          ]
+        },
+        {
+          "id": "c002",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 285,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 19,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 281,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 18,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 4,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 265,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 18,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 12,
+              "variable_shift": 0,
+              "logic": 4,
+              "compare": 4,
+              "select": 4,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c005",
+          "status": "eligible",
+          "parent": "c004",
+          "track": "E",
+          "area": {
+            "total": 265,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 18,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 12,
+              "variable_shift": 0,
+              "logic": 4,
+              "compare": 4,
+              "select": 4,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c006",
+          "status": "eligible",
+          "parent": "c004",
+          "track": "E",
+          "area": {
+            "total": 267,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 19,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 11,
+              "variable_shift": 0,
+              "logic": 6,
+              "compare": 3,
+              "select": 3,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        }
+      ],
+      "saving_pct": 9.556313993174061,
+      "weight_sensitivity": {
+        "2": {
+          "base": 213,
+          "final": 185,
+          "locked": 185
+        },
+        "4": {
+          "base": 293,
+          "final": 265,
+          "locked": 265
+        },
+        "8": {
+          "base": 453,
+          "final": 425,
+          "locked": 425
+        }
+      }
+    },
+    {
+      "group": "direct1",
+      "module": "median3",
+      "decision": {
+        "locked": "c005",
+        "chosen": "c005",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.0,
+          "max": 0,
+          "p99": 0,
+          "changed": 0,
+          "bias": 0.0,
+          "scenes": {
+            "clipped_gradient": 0.0,
+            "dense_impulse": 0.0,
+            "flat_read_noise": 0.0,
+            "high_contrast": 0.0,
+            "horizontal_edge": 0.0,
+            "oblique_edge": 0.0,
+            "periodic_texture": 0.0,
+            "smooth_ramp": 0.0,
+            "sparse_impulse": 0.0,
+            "vertical_edge": 0.0
+          },
+          "witness": {
+            "patch": [
+              [
+                827,
+                829,
+                825
+              ],
+              [
+                826,
+                828,
+                824
+              ],
+              [
+                828,
+                824,
+                829
+              ]
+            ],
+            "scene": "flat_read_noise",
+            "index": 0,
+            "gold": 827,
+            "actual": 827
+          }
+        }
+      },
+      "baseline": {
+        "total": 261,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 30,
+          "select": 30,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "final_area": {
+        "total": 233,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 19,
+          "compare": 19,
+          "select": 19,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_area": {
+        "total": 233,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 19,
+          "compare": 19,
+          "select": 19,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.0,
+        "max": 0,
+        "p99": 0,
+        "changed": 0,
+        "bias": 0.0,
+        "scenes": {
+          "clipped_gradient": 0.0,
+          "dense_impulse": 0.0,
+          "flat_read_noise": 0.0,
+          "high_contrast": 0.0,
+          "horizontal_edge": 0.0,
+          "oblique_edge": 0.0,
+          "periodic_texture": 0.0,
+          "smooth_ramp": 0.0,
+          "sparse_impulse": 0.0,
+          "vertical_edge": 0.0
+        },
+        "witness": {
+          "patch": [
+            [
+              335,
+              331,
+              328
+            ],
+            [
+              330,
+              334,
+              336
+            ],
+            [
+              328,
+              332,
+              330
+            ]
+          ],
+          "scene": "flat_read_noise",
+          "index": 0,
+          "gold": 331,
+          "actual": 331
+        }
+      },
+      "locked_track": "E",
+      "eligible": [
+        "c001",
+        "c004",
+        "c005",
+        "c006"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 239,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 22,
+              "compare": 19,
+              "select": 19,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c002",
+          "status": "rejected",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 261,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 33,
+              "compare": 19,
+              "select": 19,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": [
+            "成本未下降"
+          ]
+        },
+        {
+          "id": "c003",
+          "status": "rejected",
+          "parent": "c001",
+          "track": "E",
+          "area": {
+            "total": 273,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 27,
+              "variable_shift": 0,
+              "logic": 39,
+              "compare": 19,
+              "select": 19,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": [
+            "成本未下降"
+          ]
+        },
+        {
+          "id": "c004",
+          "status": "eligible",
+          "parent": "c001",
+          "track": "E",
+          "area": {
+            "total": 245,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 16,
+              "compare": 22,
+              "select": 22,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c005",
+          "status": "eligible",
+          "parent": "c001",
+          "track": "E",
+          "area": {
+            "total": 233,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 19,
+              "compare": 19,
+              "select": 19,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c006",
+          "status": "eligible",
+          "parent": "c001",
+          "track": "E",
+          "area": {
+            "total": 239,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 22,
+              "compare": 19,
+              "select": 19,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        }
+      ],
+      "saving_pct": 10.727969348659004,
+      "weight_sensitivity": {
+        "2": {
+          "base": 221,
+          "final": 193,
+          "locked": 193
+        },
+        "4": {
+          "base": 261,
+          "final": 233,
+          "locked": 233
+        },
+        "8": {
+          "base": 341,
+          "final": 313,
+          "locked": 313
+        }
+      }
+    },
+    {
+      "group": "system1",
+      "module": "gauss5",
+      "decision": {
+        "locked": "c005",
+        "chosen": "c005",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.9720703125,
+          "max": 9,
+          "p99": 5,
+          "changed": 9026,
+          "bias": -0.4776692708333333,
+          "scenes": {
+            "clipped_gradient": 1.0481770833333333,
+            "dense_impulse": 2.099609375,
+            "flat_read_noise": 0.49609375,
+            "high_contrast": 1.9088541666666667,
+            "horizontal_edge": 0.505859375,
+            "oblique_edge": 1.0553385416666667,
+            "periodic_texture": 1.0592447916666667,
+            "smooth_ramp": 0.06315104166666667,
+            "sparse_impulse": 0.978515625,
+            "vertical_edge": 0.505859375
+          },
+          "witness": {
+            "patch": [
+              [
+                0,
+                0,
+                61,
+                54,
+                1023
+              ],
+              [
+                48,
+                41,
+                34,
+                27,
+                0
+              ],
+              [
+                0,
+                14,
+                1023,
+                1023,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                1023,
+                0,
+                0,
+                1023,
+                0
+              ]
+            ],
+            "scene": "dense_impulse",
+            "index": 10847,
+            "gold": 276,
+            "actual": 267
+          }
+        }
+      },
+      "baseline": {
+        "total": 285,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 25,
+          "constant_mul": 3,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 4,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 25,
+          "unique_static_pixels": 25
+        }
+      },
+      "final_area": {
+        "total": 257,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 24,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 9,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 23,
+          "unique_static_pixels": 23
+        }
+      },
+      "locked_area": {
+        "total": 257,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 24,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 9,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 23,
+          "unique_static_pixels": 23
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.96953125,
+        "max": 8,
+        "p99": 5,
+        "changed": 2982,
+        "bias": -0.444140625,
+        "scenes": {
+          "clipped_gradient": 0.9765625,
+          "dense_impulse": 2.208984375,
+          "flat_read_noise": 0.517578125,
+          "high_contrast": 1.943359375,
+          "horizontal_edge": 0.478515625,
+          "oblique_edge": 1.0,
+          "periodic_texture": 1.1171875,
+          "smooth_ramp": 0.0703125,
+          "sparse_impulse": 0.904296875,
+          "vertical_edge": 0.478515625
+        },
+        "witness": {
+          "patch": [
+            [
+              0,
+              1023,
+              868,
+              841,
+              814
+            ],
+            [
+              1023,
+              0,
+              1023,
+              0,
+              806
+            ],
+            [
+              907,
+              0,
+              0,
+              826,
+              799
+            ],
+            [
+              900,
+              0,
+              1023,
+              819,
+              1023
+            ],
+            [
+              1023,
+              1023,
+              838,
+              811,
+              0
+            ]
+          ],
+          "scene": "dense_impulse",
+          "index": 3658,
+          "gold": 524,
+          "actual": 516
+        }
+      },
+      "locked_track": "Q",
+      "eligible": [
+        "c001",
+        "c002",
+        "c003",
+        "c004",
+        "c005"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 277,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 25,
+              "constant_mul": 2,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 4,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 25,
+              "unique_static_pixels": 25
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c002",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 273,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 26,
+              "constant_mul": 1,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 25,
+              "unique_static_pixels": 25
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 269,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 27,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 8,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 25,
+              "unique_static_pixels": 25
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "Q",
+          "area": {
+            "total": 261,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 25,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 9,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 23,
+              "unique_static_pixels": 23
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.7270833333333333,
+            "max": 8,
+            "p99": 5,
+            "changed": 2760,
+            "bias": -0.00078125
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.7232421875,
+            "max": 8,
+            "p99": 5,
+            "changed": 1817,
+            "bias": 0.0048828125
+          },
+          "reasons": []
+        },
+        {
+          "id": "c005",
+          "status": "eligible",
+          "parent": "c004",
+          "track": "Q",
+          "area": {
+            "total": 257,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 24,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 9,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 23,
+              "unique_static_pixels": 23
+            }
+          },
+          "probe_max": 1,
+          "train": {
+            "n": 7680,
+            "mae": 0.968359375,
+            "max": 9,
+            "p99": 5,
+            "changed": 4481,
+            "bias": -0.455078125
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.96953125,
+            "max": 8,
+            "p99": 5,
+            "changed": 2982,
+            "bias": -0.444140625
+          },
+          "reasons": []
+        },
+        {
+          "id": "c006",
+          "status": "rejected",
+          "parent": "c004",
+          "track": "Q",
+          "area": {
+            "total": 253,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 23,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 7,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 21,
+              "unique_static_pixels": 21
+            }
+          },
+          "probe_max": 8,
+          "train": {
+            "n": 7680,
+            "mae": 2.5438802083333334,
+            "max": 16,
+            "p99": 12,
+            "changed": 5379,
+            "bias": -0.14778645833333334
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 2.5298828125,
+            "max": 16,
+            "p99": 12,
+            "changed": 3581,
+            "bias": -0.1201171875
+          },
+          "reasons": [
+            "最大误差超限",
+            "平均误差超限"
+          ]
+        }
+      ],
+      "saving_pct": 9.824561403508772,
+      "weight_sensitivity": {
+        "2": {
+          "base": 205,
+          "final": 177,
+          "locked": 177
+        },
+        "4": {
+          "base": 285,
+          "final": 257,
+          "locked": 257
+        },
+        "8": {
+          "base": 445,
+          "final": 417,
+          "locked": 417
+        }
+      }
+    },
+    {
+      "group": "system1",
+      "module": "bayer-green",
+      "decision": {
+        "locked": "c006",
+        "chosen": "c006",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.24654947916666667,
+          "max": 1,
+          "p99": 1,
+          "changed": 3787,
+          "bias": -0.24654947916666667,
+          "scenes": {
+            "clipped_gradient": 0.3665364583333333,
+            "dense_impulse": 0.369140625,
+            "flat_read_noise": 0.4967447916666667,
+            "high_contrast": 0.4635416666666667,
+            "horizontal_edge": 0.018229166666666668,
+            "oblique_edge": 0.173828125,
+            "periodic_texture": 0.4375,
+            "smooth_ramp": 0.026041666666666668,
+            "sparse_impulse": 0.09700520833333333,
+            "vertical_edge": 0.016927083333333332
+          },
+          "witness": {
+            "patch": [
+              [
+                684,
+                687,
+                689,
+                687,
+                689
+              ],
+              [
+                691,
+                694,
+                690,
+                690,
+                692
+              ],
+              [
+                691,
+                692,
+                694,
+                696,
+                690
+              ],
+              [
+                690,
+                690,
+                687,
+                689,
+                689
+              ],
+              [
+                694,
+                688,
+                690,
+                692,
+                690
+              ]
+            ],
+            "scene": "flat_read_noise",
+            "index": 0,
+            "gold": 696,
+            "actual": 695
+          }
+        }
+      },
+      "baseline": {
+        "total": 293,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 20,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 6,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 8,
+          "select": 8,
+          "control": 2,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "final_area": {
+        "total": 277,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 17,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 5,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 8,
+          "select": 8,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_area": {
+        "total": 277,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 17,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 5,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 8,
+          "select": 8,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.25,
+        "max": 1,
+        "p99": 1,
+        "changed": 1280,
+        "bias": -0.25,
+        "scenes": {
+          "clipped_gradient": 0.357421875,
+          "dense_impulse": 0.349609375,
+          "flat_read_noise": 0.50390625,
+          "high_contrast": 0.4609375,
+          "horizontal_edge": 0.017578125,
+          "oblique_edge": 0.20703125,
+          "periodic_texture": 0.4609375,
+          "smooth_ramp": 0.03125,
+          "sparse_impulse": 0.0859375,
+          "vertical_edge": 0.025390625
+        },
+        "witness": {
+          "patch": [
+            [
+              911,
+              918,
+              915,
+              913,
+              913
+            ],
+            [
+              909,
+              913,
+              913,
+              910,
+              913
+            ],
+            [
+              912,
+              915,
+              916,
+              915,
+              915
+            ],
+            [
+              912,
+              916,
+              916,
+              916,
+              910
+            ],
+            [
+              908,
+              913,
+              915,
+              911,
+              911
+            ]
+          ],
+          "scene": "flat_read_noise",
+          "index": 1,
+          "gold": 916,
+          "actual": 915
+        }
+      },
+      "locked_track": "Q",
+      "eligible": [
+        "c001",
+        "c002",
+        "c003",
+        "c005",
+        "c006"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 285,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 18,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 2,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c002",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 289,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 19,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 2,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "c001",
+          "track": "E",
+          "area": {
+            "total": 285,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 18,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 2,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "rejected",
+          "parent": "c001",
+          "track": "Q",
+          "area": {
+            "total": 271,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 17,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 4,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 7,
+              "select": 7,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.10872395833333333,
+            "max": 512,
+            "p99": 0,
+            "changed": 42,
+            "bias": -0.10013020833333333
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.058984375,
+            "max": 197,
+            "p99": 1,
+            "changed": 52,
+            "bias": 0.048828125
+          },
+          "reasons": [
+            "最大误差超限"
+          ]
+        },
+        {
+          "id": "c005",
+          "status": "eligible",
+          "parent": "c001",
+          "track": "E",
+          "area": {
+            "total": 281,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 18,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c006",
+          "status": "eligible",
+          "parent": "c001",
+          "track": "Q",
+          "area": {
+            "total": 277,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 17,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.25481770833333334,
+            "max": 1,
+            "p99": 1,
+            "changed": 1957,
+            "bias": -0.25481770833333334
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.25,
+            "max": 1,
+            "p99": 1,
+            "changed": 1280,
+            "bias": -0.25
+          },
+          "reasons": []
+        }
+      ],
+      "saving_pct": 5.460750853242321,
+      "weight_sensitivity": {
+        "2": {
+          "base": 213,
+          "final": 197,
+          "locked": 197
+        },
+        "4": {
+          "base": 293,
+          "final": 277,
+          "locked": 277
+        },
+        "8": {
+          "base": 453,
+          "final": 437,
+          "locked": 437
+        }
+      }
+    },
+    {
+      "group": "system1",
+      "module": "median3",
+      "decision": {
+        "locked": "c003",
+        "chosen": "c003",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.0,
+          "max": 0,
+          "p99": 0,
+          "changed": 0,
+          "bias": 0.0,
+          "scenes": {
+            "clipped_gradient": 0.0,
+            "dense_impulse": 0.0,
+            "flat_read_noise": 0.0,
+            "high_contrast": 0.0,
+            "horizontal_edge": 0.0,
+            "oblique_edge": 0.0,
+            "periodic_texture": 0.0,
+            "smooth_ramp": 0.0,
+            "sparse_impulse": 0.0,
+            "vertical_edge": 0.0
+          },
+          "witness": {
+            "patch": [
+              [
+                827,
+                829,
+                825
+              ],
+              [
+                826,
+                828,
+                824
+              ],
+              [
+                828,
+                824,
+                829
+              ]
+            ],
+            "scene": "flat_read_noise",
+            "index": 0,
+            "gold": 827,
+            "actual": 827
+          }
+        }
+      },
+      "baseline": {
+        "total": 261,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 30,
+          "select": 30,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "final_area": {
+        "total": 227,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 19,
+          "compare": 19,
+          "select": 17,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_area": {
+        "total": 227,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 19,
+          "compare": 19,
+          "select": 17,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.0,
+        "max": 0,
+        "p99": 0,
+        "changed": 0,
+        "bias": 0.0,
+        "scenes": {
+          "clipped_gradient": 0.0,
+          "dense_impulse": 0.0,
+          "flat_read_noise": 0.0,
+          "high_contrast": 0.0,
+          "horizontal_edge": 0.0,
+          "oblique_edge": 0.0,
+          "periodic_texture": 0.0,
+          "smooth_ramp": 0.0,
+          "sparse_impulse": 0.0,
+          "vertical_edge": 0.0
+        },
+        "witness": {
+          "patch": [
+            [
+              335,
+              331,
+              328
+            ],
+            [
+              330,
+              334,
+              336
+            ],
+            [
+              328,
+              332,
+              330
+            ]
+          ],
+          "scene": "flat_read_noise",
+          "index": 0,
+          "gold": 331,
+          "actual": 331
+        }
+      },
+      "locked_track": "E",
+      "eligible": [
+        "c001",
+        "c002",
+        "c003",
+        "c004",
+        "c005",
+        "c006"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 251,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 10,
+              "compare": 25,
+              "select": 25,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c002",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 251,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 4,
+              "compare": 28,
+              "select": 26,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 227,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 19,
+              "compare": 19,
+              "select": 17,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 245,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 10,
+              "compare": 25,
+              "select": 23,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c005",
+          "status": "eligible",
+          "parent": "c003",
+          "track": "E",
+          "area": {
+            "total": 239,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 9,
+              "variable_shift": 0,
+              "logic": 25,
+              "compare": 19,
+              "select": 17,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c006",
+          "status": "eligible",
+          "parent": "c003",
+          "track": "E",
+          "area": {
+            "total": 227,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 19,
+              "compare": 19,
+              "select": 17,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        }
+      ],
+      "saving_pct": 13.026819923371647,
+      "weight_sensitivity": {
+        "2": {
+          "base": 221,
+          "final": 187,
+          "locked": 187
+        },
+        "4": {
+          "base": 261,
+          "final": 227,
+          "locked": 227
+        },
+        "8": {
+          "base": 341,
+          "final": 307,
+          "locked": 307
+        }
+      }
+    },
+    {
+      "group": "direct2",
+      "module": "gauss5",
+      "decision": {
+        "locked": "c006",
+        "chosen": "B",
+        "reasons": [
+          "最大误差超限"
+        ],
+        "holdout": {
+          "n": 15360,
+          "mae": 1.289453125,
+          "max": 12,
+          "p99": 6,
+          "changed": 9614,
+          "bias": 0.008463541666666666,
+          "scenes": {
+            "clipped_gradient": 1.017578125,
+            "dense_impulse": 2.5709635416666665,
+            "flat_read_noise": 0.022135416666666668,
+            "high_contrast": 2.3287760416666665,
+            "horizontal_edge": 1.8359375,
+            "oblique_edge": 1.123046875,
+            "periodic_texture": 1.1575520833333333,
+            "smooth_ramp": 0.0078125,
+            "sparse_impulse": 0.9947916666666666,
+            "vertical_edge": 1.8359375
+          },
+          "witness": {
+            "patch": [
+              [
+                0,
+                1023,
+                1023,
+                999,
+                0
+              ],
+              [
+                912,
+                937,
+                961,
+                986,
+                0
+              ],
+              [
+                899,
+                923,
+                948,
+                973,
+                997
+              ],
+              [
+                885,
+                910,
+                935,
+                1023,
+                984
+              ],
+              [
+                872,
+                1023,
+                922,
+                946,
+                0
+              ]
+            ],
+            "scene": "dense_impulse",
+            "index": 11371,
+            "gold": 929,
+            "actual": 941
+          }
+        }
+      },
+      "baseline": {
+        "total": 285,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 25,
+          "constant_mul": 3,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 4,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 25,
+          "unique_static_pixels": 25
+        }
+      },
+      "final_area": {
+        "total": 285,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 25,
+          "constant_mul": 3,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 4,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 25,
+          "unique_static_pixels": 25
+        }
+      },
+      "locked_area": {
+        "total": 261,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 25,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 6,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 21,
+          "unique_static_pixels": 21
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 1.3138671875,
+        "max": 10,
+        "p99": 6,
+        "changed": 3247,
+        "bias": -0.0845703125,
+        "scenes": {
+          "clipped_gradient": 1.068359375,
+          "dense_impulse": 2.70703125,
+          "flat_read_noise": 0.0234375,
+          "high_contrast": 2.236328125,
+          "horizontal_edge": 1.873046875,
+          "oblique_edge": 1.11328125,
+          "periodic_texture": 1.162109375,
+          "smooth_ramp": 0.0234375,
+          "sparse_impulse": 1.05859375,
+          "vertical_edge": 1.873046875
+        },
+        "witness": {
+          "patch": [
+            [
+              1023,
+              900,
+              0,
+              931,
+              1023
+            ],
+            [
+              908,
+              0,
+              939,
+              0,
+              970
+            ],
+            [
+              0,
+              1023,
+              962,
+              978,
+              993
+            ],
+            [
+              954,
+              970,
+              985,
+              1023,
+              1023
+            ],
+            [
+              1023,
+              993,
+              0,
+              1023,
+              1023
+            ]
+          ],
+          "scene": "dense_impulse",
+          "index": 3844,
+          "gold": 787,
+          "actual": 777
+        }
+      },
+      "locked_track": "Q",
+      "eligible": [
+        "c001",
+        "c003",
+        "c004",
+        "c005",
+        "c006"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 273,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 26,
+              "constant_mul": 1,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 25,
+              "unique_static_pixels": 25
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c002",
+          "status": "rejected",
+          "parent": "B",
+          "track": "Q",
+          "area": {
+            "total": 265,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 22,
+              "constant_mul": 2,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 4,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 21,
+              "unique_static_pixels": 21
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 1.36015625,
+            "max": 12,
+            "p99": 8,
+            "changed": 3924,
+            "bias": -0.08671875
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 1.41796875,
+            "max": 12,
+            "p99": 7,
+            "changed": 2687,
+            "bias": -0.07265625
+          },
+          "reasons": [
+            "最大误差超限"
+          ]
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "c001",
+          "track": "E",
+          "area": {
+            "total": 269,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 27,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 25,
+              "unique_static_pixels": 25
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "eligible",
+          "parent": "c001",
+          "track": "Q",
+          "area": {
+            "total": 269,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 25,
+              "constant_mul": 1,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 23,
+              "unique_static_pixels": 23
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.8208333333333333,
+            "max": 8,
+            "p99": 5,
+            "changed": 3131,
+            "bias": -0.043229166666666666
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.8541015625,
+            "max": 8,
+            "p99": 5,
+            "changed": 2164,
+            "bias": -0.0228515625
+          },
+          "reasons": []
+        },
+        {
+          "id": "c005",
+          "status": "eligible",
+          "parent": "c004",
+          "track": "Q",
+          "area": {
+            "total": 265,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 26,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 23,
+              "unique_static_pixels": 23
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.8208333333333333,
+            "max": 8,
+            "p99": 5,
+            "changed": 3131,
+            "bias": -0.043229166666666666
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.8541015625,
+            "max": 8,
+            "p99": 5,
+            "changed": 2164,
+            "bias": -0.0228515625
+          },
+          "reasons": []
+        },
+        {
+          "id": "c006",
+          "status": "eligible",
+          "parent": "c003",
+          "track": "Q",
+          "area": {
+            "total": 261,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 25,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 21,
+              "unique_static_pixels": 21
+            }
+          },
+          "probe_max": 1,
+          "train": {
+            "n": 7680,
+            "mae": 1.2920572916666666,
+            "max": 12,
+            "p99": 6,
+            "changed": 4783,
+            "bias": -0.084765625
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 1.3138671875,
+            "max": 10,
+            "p99": 6,
+            "changed": 3247,
+            "bias": -0.0845703125
+          },
+          "reasons": []
+        }
+      ],
+      "saving_pct": 0.0,
+      "weight_sensitivity": {
+        "2": {
+          "base": 205,
+          "final": 205,
+          "locked": 181
+        },
+        "4": {
+          "base": 285,
+          "final": 285,
+          "locked": 261
+        },
+        "8": {
+          "base": 445,
+          "final": 445,
+          "locked": 421
+        }
+      }
+    },
+    {
+      "group": "direct2",
+      "module": "bayer-green",
+      "decision": {
+        "locked": "c005",
+        "chosen": "c005",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.0,
+          "max": 0,
+          "p99": 0,
+          "changed": 0,
+          "bias": 0.0,
+          "scenes": {
+            "clipped_gradient": 0.0,
+            "dense_impulse": 0.0,
+            "flat_read_noise": 0.0,
+            "high_contrast": 0.0,
+            "horizontal_edge": 0.0,
+            "oblique_edge": 0.0,
+            "periodic_texture": 0.0,
+            "smooth_ramp": 0.0,
+            "sparse_impulse": 0.0,
+            "vertical_edge": 0.0
+          },
+          "witness": {
+            "patch": [
+              [
+                684,
+                687,
+                689,
+                687,
+                689
+              ],
+              [
+                691,
+                694,
+                690,
+                690,
+                692
+              ],
+              [
+                691,
+                692,
+                694,
+                696,
+                690
+              ],
+              [
+                690,
+                690,
+                687,
+                689,
+                689
+              ],
+              [
+                694,
+                688,
+                690,
+                692,
+                690
+              ]
+            ],
+            "scene": "flat_read_noise",
+            "index": 0,
+            "gold": 696,
+            "actual": 696
+          }
+        }
+      },
+      "baseline": {
+        "total": 293,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 20,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 6,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 8,
+          "select": 8,
+          "control": 2,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "final_area": {
+        "total": 273,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 16,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 7,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 8,
+          "select": 8,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_area": {
+        "total": 273,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 16,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 7,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 8,
+          "select": 8,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.0,
+        "max": 0,
+        "p99": 0,
+        "changed": 0,
+        "bias": 0.0,
+        "scenes": {
+          "clipped_gradient": 0.0,
+          "dense_impulse": 0.0,
+          "flat_read_noise": 0.0,
+          "high_contrast": 0.0,
+          "horizontal_edge": 0.0,
+          "oblique_edge": 0.0,
+          "periodic_texture": 0.0,
+          "smooth_ramp": 0.0,
+          "sparse_impulse": 0.0,
+          "vertical_edge": 0.0
+        },
+        "witness": {
+          "patch": [
+            [
+              114,
+              115,
+              116,
+              113,
+              120
+            ],
+            [
+              115,
+              115,
+              117,
+              116,
+              114
+            ],
+            [
+              110,
+              114,
+              118,
+              115,
+              119
+            ],
+            [
+              118,
+              118,
+              114,
+              113,
+              115
+            ],
+            [
+              119,
+              116,
+              114,
+              117,
+              116
+            ]
+          ],
+          "scene": "flat_read_noise",
+          "index": 0,
+          "gold": 116,
+          "actual": 116
+        }
+      },
+      "locked_track": "E",
+      "eligible": [
+        "c002",
+        "c003",
+        "c004",
+        "c005",
+        "c006"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "rejected",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 293,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 20,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 2,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": [
+            "成本未下降"
+          ]
+        },
+        {
+          "id": "c002",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 285,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 19,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 5,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 277,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 17,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 7,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 285,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 19,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 9,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c005",
+          "status": "eligible",
+          "parent": "c003",
+          "track": "E",
+          "area": {
+            "total": 273,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 16,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 7,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c006",
+          "status": "eligible",
+          "parent": "c003",
+          "track": "E",
+          "area": {
+            "total": 273,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 16,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 7,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        }
+      ],
+      "saving_pct": 6.825938566552901,
+      "weight_sensitivity": {
+        "2": {
+          "base": 213,
+          "final": 193,
+          "locked": 193
+        },
+        "4": {
+          "base": 293,
+          "final": 273,
+          "locked": 273
+        },
+        "8": {
+          "base": 453,
+          "final": 433,
+          "locked": 433
+        }
+      }
+    },
+    {
+      "group": "direct2",
+      "module": "median3",
+      "decision": {
+        "locked": "c004",
+        "chosen": "c004",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.0,
+          "max": 0,
+          "p99": 0,
+          "changed": 0,
+          "bias": 0.0,
+          "scenes": {
+            "clipped_gradient": 0.0,
+            "dense_impulse": 0.0,
+            "flat_read_noise": 0.0,
+            "high_contrast": 0.0,
+            "horizontal_edge": 0.0,
+            "oblique_edge": 0.0,
+            "periodic_texture": 0.0,
+            "smooth_ramp": 0.0,
+            "sparse_impulse": 0.0,
+            "vertical_edge": 0.0
+          },
+          "witness": {
+            "patch": [
+              [
+                827,
+                829,
+                825
+              ],
+              [
+                826,
+                828,
+                824
+              ],
+              [
+                828,
+                824,
+                829
+              ]
+            ],
+            "scene": "flat_read_noise",
+            "index": 0,
+            "gold": 827,
+            "actual": 827
+          }
+        }
+      },
+      "baseline": {
+        "total": 261,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 30,
+          "select": 30,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "final_area": {
+        "total": 233,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 19,
+          "compare": 19,
+          "select": 19,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_area": {
+        "total": 233,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 19,
+          "compare": 19,
+          "select": 19,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.0,
+        "max": 0,
+        "p99": 0,
+        "changed": 0,
+        "bias": 0.0,
+        "scenes": {
+          "clipped_gradient": 0.0,
+          "dense_impulse": 0.0,
+          "flat_read_noise": 0.0,
+          "high_contrast": 0.0,
+          "horizontal_edge": 0.0,
+          "oblique_edge": 0.0,
+          "periodic_texture": 0.0,
+          "smooth_ramp": 0.0,
+          "sparse_impulse": 0.0,
+          "vertical_edge": 0.0
+        },
+        "witness": {
+          "patch": [
+            [
+              335,
+              331,
+              328
+            ],
+            [
+              330,
+              334,
+              336
+            ],
+            [
+              328,
+              332,
+              330
+            ]
+          ],
+          "scene": "flat_read_noise",
+          "index": 0,
+          "gold": 331,
+          "actual": 331
+        }
+      },
+      "locked_track": "E",
+      "eligible": [
+        "c002",
+        "c003",
+        "c004"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "rejected",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 261,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 30,
+              "select": 30,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": [
+            "成本未下降"
+          ]
+        },
+        {
+          "id": "c002",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 239,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 22,
+              "compare": 19,
+              "select": 19,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 251,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 10,
+              "compare": 25,
+              "select": 25,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 233,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 19,
+              "compare": 19,
+              "select": 19,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c005",
+          "status": "rejected",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 261,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 30,
+              "select": 30,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": [
+            "成本未下降"
+          ]
+        },
+        {
+          "id": "c006",
+          "status": "rejected",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 294,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 11,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 11,
+              "compare": 19,
+              "select": 30,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": [
+            "成本未下降"
+          ]
+        }
+      ],
+      "saving_pct": 10.727969348659004,
+      "weight_sensitivity": {
+        "2": {
+          "base": 221,
+          "final": 193,
+          "locked": 193
+        },
+        "4": {
+          "base": 261,
+          "final": 233,
+          "locked": 233
+        },
+        "8": {
+          "base": 341,
+          "final": 313,
+          "locked": 313
+        }
+      }
+    },
+    {
+      "group": "system2",
+      "module": "gauss5",
+      "decision": {
+        "locked": "c003",
+        "chosen": "c003",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.9720703125,
+          "max": 9,
+          "p99": 5,
+          "changed": 9026,
+          "bias": -0.4776692708333333,
+          "scenes": {
+            "clipped_gradient": 1.0481770833333333,
+            "dense_impulse": 2.099609375,
+            "flat_read_noise": 0.49609375,
+            "high_contrast": 1.9088541666666667,
+            "horizontal_edge": 0.505859375,
+            "oblique_edge": 1.0553385416666667,
+            "periodic_texture": 1.0592447916666667,
+            "smooth_ramp": 0.06315104166666667,
+            "sparse_impulse": 0.978515625,
+            "vertical_edge": 0.505859375
+          },
+          "witness": {
+            "patch": [
+              [
+                0,
+                0,
+                61,
+                54,
+                1023
+              ],
+              [
+                48,
+                41,
+                34,
+                27,
+                0
+              ],
+              [
+                0,
+                14,
+                1023,
+                1023,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                1023,
+                0,
+                0,
+                1023,
+                0
+              ]
+            ],
+            "scene": "dense_impulse",
+            "index": 10847,
+            "gold": 276,
+            "actual": 267
+          }
+        }
+      },
+      "baseline": {
+        "total": 285,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 25,
+          "constant_mul": 3,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 4,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 25,
+          "unique_static_pixels": 25
+        }
+      },
+      "final_area": {
+        "total": 257,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 24,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 6,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 23,
+          "unique_static_pixels": 23
+        }
+      },
+      "locked_area": {
+        "total": 257,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 24,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 6,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 0,
+          "select": 0,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 23,
+          "unique_static_pixels": 23
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.96953125,
+        "max": 8,
+        "p99": 5,
+        "changed": 2982,
+        "bias": -0.444140625,
+        "scenes": {
+          "clipped_gradient": 0.9765625,
+          "dense_impulse": 2.208984375,
+          "flat_read_noise": 0.517578125,
+          "high_contrast": 1.943359375,
+          "horizontal_edge": 0.478515625,
+          "oblique_edge": 1.0,
+          "periodic_texture": 1.1171875,
+          "smooth_ramp": 0.0703125,
+          "sparse_impulse": 0.904296875,
+          "vertical_edge": 0.478515625
+        },
+        "witness": {
+          "patch": [
+            [
+              0,
+              1023,
+              868,
+              841,
+              814
+            ],
+            [
+              1023,
+              0,
+              1023,
+              0,
+              806
+            ],
+            [
+              907,
+              0,
+              0,
+              826,
+              799
+            ],
+            [
+              900,
+              0,
+              1023,
+              819,
+              1023
+            ],
+            [
+              1023,
+              1023,
+              838,
+              811,
+              0
+            ]
+          ],
+          "scene": "dense_impulse",
+          "index": 3658,
+          "gold": 524,
+          "actual": 516
+        }
+      },
+      "locked_track": "Q",
+      "eligible": [
+        "c001",
+        "c002",
+        "c003"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 269,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 27,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 25,
+              "unique_static_pixels": 25
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c002",
+          "status": "eligible",
+          "parent": "B",
+          "track": "Q",
+          "area": {
+            "total": 261,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 25,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 23,
+              "unique_static_pixels": 23
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.7270833333333333,
+            "max": 8,
+            "p99": 5,
+            "changed": 2760,
+            "bias": -0.00078125
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.7232421875,
+            "max": 8,
+            "p99": 5,
+            "changed": 1817,
+            "bias": 0.0048828125
+          },
+          "reasons": []
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "Q",
+          "area": {
+            "total": 257,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 24,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 23,
+              "unique_static_pixels": 23
+            }
+          },
+          "probe_max": 1,
+          "train": {
+            "n": 7680,
+            "mae": 0.968359375,
+            "max": 9,
+            "p99": 5,
+            "changed": 4481,
+            "bias": -0.455078125
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.96953125,
+            "max": 8,
+            "p99": 5,
+            "changed": 2982,
+            "bias": -0.444140625
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "rejected",
+          "parent": "c002",
+          "track": "Q",
+          "probe_max": 15,
+          "reasons": [
+            "定向反例超限"
+          ]
+        },
+        {
+          "id": "c005",
+          "status": "rejected",
+          "parent": "c003",
+          "track": "Q",
+          "area": {
+            "total": 253,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 23,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 21,
+              "unique_static_pixels": 21
+            }
+          },
+          "probe_max": 2,
+          "train": {
+            "n": 7680,
+            "mae": 1.5345052083333333,
+            "max": 12,
+            "p99": 8,
+            "changed": 5287,
+            "bias": -0.5303385416666667
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 1.5138671875,
+            "max": 14,
+            "p99": 7,
+            "changed": 3553,
+            "bias": -0.5521484375
+          },
+          "reasons": [
+            "最大误差超限",
+            "平均误差超限"
+          ]
+        },
+        {
+          "id": "c006",
+          "status": "rejected",
+          "parent": "c003",
+          "track": "Q",
+          "area": {
+            "total": 257,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 22,
+              "constant_mul": 1,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 0,
+              "select": 0,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 22,
+              "unique_static_pixels": 22
+            }
+          },
+          "probe_max": 4,
+          "train": {
+            "n": 7680,
+            "mae": 1.775390625,
+            "max": 12,
+            "p99": 7,
+            "changed": 5695,
+            "bias": -0.5561197916666667
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 1.7654296875,
+            "max": 11,
+            "p99": 8,
+            "changed": 3765,
+            "bias": -0.5544921875
+          },
+          "reasons": [
+            "最大误差超限",
+            "平均误差超限"
+          ]
+        }
+      ],
+      "saving_pct": 9.824561403508772,
+      "weight_sensitivity": {
+        "2": {
+          "base": 205,
+          "final": 177,
+          "locked": 177
+        },
+        "4": {
+          "base": 285,
+          "final": 257,
+          "locked": 257
+        },
+        "8": {
+          "base": 445,
+          "final": 417,
+          "locked": 417
+        }
+      }
+    },
+    {
+      "group": "system2",
+      "module": "bayer-green",
+      "decision": {
+        "locked": "c006",
+        "chosen": "c006",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.24654947916666667,
+          "max": 1,
+          "p99": 1,
+          "changed": 3787,
+          "bias": -0.24654947916666667,
+          "scenes": {
+            "clipped_gradient": 0.3665364583333333,
+            "dense_impulse": 0.369140625,
+            "flat_read_noise": 0.4967447916666667,
+            "high_contrast": 0.4635416666666667,
+            "horizontal_edge": 0.018229166666666668,
+            "oblique_edge": 0.173828125,
+            "periodic_texture": 0.4375,
+            "smooth_ramp": 0.026041666666666668,
+            "sparse_impulse": 0.09700520833333333,
+            "vertical_edge": 0.016927083333333332
+          },
+          "witness": {
+            "patch": [
+              [
+                684,
+                687,
+                689,
+                687,
+                689
+              ],
+              [
+                691,
+                694,
+                690,
+                690,
+                692
+              ],
+              [
+                691,
+                692,
+                694,
+                696,
+                690
+              ],
+              [
+                690,
+                690,
+                687,
+                689,
+                689
+              ],
+              [
+                694,
+                688,
+                690,
+                692,
+                690
+              ]
+            ],
+            "scene": "flat_read_noise",
+            "index": 0,
+            "gold": 696,
+            "actual": 695
+          }
+        }
+      },
+      "baseline": {
+        "total": 293,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 20,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 6,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 8,
+          "select": 8,
+          "control": 2,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "final_area": {
+        "total": 261,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 17,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 12,
+          "variable_shift": 0,
+          "logic": 4,
+          "compare": 4,
+          "select": 4,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_area": {
+        "total": 261,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 40,
+          "add_sub": 17,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 12,
+          "variable_shift": 0,
+          "logic": 4,
+          "compare": 4,
+          "select": 4,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.25,
+        "max": 1,
+        "p99": 1,
+        "changed": 1280,
+        "bias": -0.25,
+        "scenes": {
+          "clipped_gradient": 0.357421875,
+          "dense_impulse": 0.349609375,
+          "flat_read_noise": 0.50390625,
+          "high_contrast": 0.4609375,
+          "horizontal_edge": 0.017578125,
+          "oblique_edge": 0.20703125,
+          "periodic_texture": 0.4609375,
+          "smooth_ramp": 0.03125,
+          "sparse_impulse": 0.0859375,
+          "vertical_edge": 0.025390625
+        },
+        "witness": {
+          "patch": [
+            [
+              911,
+              918,
+              915,
+              913,
+              913
+            ],
+            [
+              909,
+              913,
+              913,
+              910,
+              913
+            ],
+            [
+              912,
+              915,
+              916,
+              915,
+              915
+            ],
+            [
+              912,
+              916,
+              916,
+              916,
+              910
+            ],
+            [
+              908,
+              913,
+              915,
+              911,
+              911
+            ]
+          ],
+          "scene": "flat_read_noise",
+          "index": 1,
+          "gold": 916,
+          "actual": 915
+        }
+      },
+      "locked_track": "Q",
+      "eligible": [
+        "c001",
+        "c002",
+        "c003",
+        "c004",
+        "c005",
+        "c006"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 285,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 18,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 2,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c002",
+          "status": "eligible",
+          "parent": "B",
+          "track": "Q",
+          "area": {
+            "total": 281,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 17,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 2,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.25481770833333334,
+            "max": 1,
+            "p99": 1,
+            "changed": 1957,
+            "bias": -0.25481770833333334
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.25,
+            "max": 1,
+            "p99": 1,
+            "changed": 1280,
+            "bias": -0.25
+          },
+          "reasons": []
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "Q",
+          "area": {
+            "total": 281,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 17,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 6,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 2,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.25481770833333334,
+            "max": 1,
+            "p99": 1,
+            "changed": 1957,
+            "bias": -0.25481770833333334
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.25,
+            "max": 1,
+            "p99": 1,
+            "changed": 1280,
+            "bias": -0.25
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "Q",
+          "area": {
+            "total": 283,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 15,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 15,
+              "variable_shift": 0,
+              "logic": 17,
+              "compare": 4,
+              "select": 4,
+              "control": 2,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.25481770833333334,
+            "max": 1,
+            "p99": 1,
+            "changed": 1957,
+            "bias": -0.25481770833333334
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.25,
+            "max": 1,
+            "p99": 1,
+            "changed": 1280,
+            "bias": -0.25
+          },
+          "reasons": []
+        },
+        {
+          "id": "c005",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "Q",
+          "area": {
+            "total": 277,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 17,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 4,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 8,
+              "select": 8,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.25481770833333334,
+            "max": 1,
+            "p99": 1,
+            "changed": 1957,
+            "bias": -0.25481770833333334
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.25,
+            "max": 1,
+            "p99": 1,
+            "changed": 1280,
+            "bias": -0.25
+          },
+          "reasons": []
+        },
+        {
+          "id": "c006",
+          "status": "eligible",
+          "parent": "c003",
+          "track": "Q",
+          "area": {
+            "total": 261,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 40,
+              "add_sub": 17,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 12,
+              "variable_shift": 0,
+              "logic": 4,
+              "compare": 4,
+              "select": 4,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.25481770833333334,
+            "max": 1,
+            "p99": 1,
+            "changed": 1957,
+            "bias": -0.25481770833333334
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.25,
+            "max": 1,
+            "p99": 1,
+            "changed": 1280,
+            "bias": -0.25
+          },
+          "reasons": []
+        }
+      ],
+      "saving_pct": 10.921501706484642,
+      "weight_sensitivity": {
+        "2": {
+          "base": 213,
+          "final": 181,
+          "locked": 181
+        },
+        "4": {
+          "base": 293,
+          "final": 261,
+          "locked": 261
+        },
+        "8": {
+          "base": 453,
+          "final": 421,
+          "locked": 421
+        }
+      }
+    },
+    {
+      "group": "system2",
+      "module": "median3",
+      "decision": {
+        "locked": "c006",
+        "chosen": "c006",
+        "reasons": [],
+        "holdout": {
+          "n": 15360,
+          "mae": 0.0177734375,
+          "max": 1,
+          "p99": 1,
+          "changed": 273,
+          "bias": -0.0111328125,
+          "scenes": {
+            "clipped_gradient": 0.0013020833333333333,
+            "dense_impulse": 0.00390625,
+            "flat_read_noise": 0.11588541666666667,
+            "high_contrast": 0.0006510416666666666,
+            "horizontal_edge": 0.0,
+            "oblique_edge": 0.0,
+            "periodic_texture": 0.0032552083333333335,
+            "smooth_ramp": 0.030598958333333332,
+            "sparse_impulse": 0.022135416666666668,
+            "vertical_edge": 0.0
+          },
+          "witness": {
+            "patch": [
+              [
+                759,
+                758,
+                759
+              ],
+              [
+                757,
+                753,
+                761
+              ],
+              [
+                759,
+                752,
+                757
+              ]
+            ],
+            "scene": "flat_read_noise",
+            "index": 1,
+            "gold": 758,
+            "actual": 759
+          }
+        }
+      },
+      "baseline": {
+        "total": 261,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 0,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 30,
+          "select": 30,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "final_area": {
+        "total": 228,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 22,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 19,
+          "select": 30,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_area": {
+        "total": 228,
+        "unit": "weighted_llvm_ir_proxy",
+        "breakdown": {
+          "row_bits_per_column": 20,
+          "add_sub": 0,
+          "constant_mul": 0,
+          "variable_mul": 0,
+          "constant_div_rem": 0,
+          "variable_div_rem": 0,
+          "constant_shift": 22,
+          "variable_shift": 0,
+          "logic": 0,
+          "compare": 19,
+          "select": 30,
+          "control": 0,
+          "dynamic_pixel_read": 0,
+          "boundary_interface": 1,
+          "static_pixel_load": 9,
+          "unique_static_pixels": 9
+        }
+      },
+      "locked_dev": {
+        "n": 5120,
+        "mae": 0.01796875,
+        "max": 1,
+        "p99": 1,
+        "changed": 92,
+        "bias": -0.00859375,
+        "scenes": {
+          "clipped_gradient": 0.001953125,
+          "dense_impulse": 0.00390625,
+          "flat_read_noise": 0.12109375,
+          "high_contrast": 0.0,
+          "horizontal_edge": 0.0,
+          "oblique_edge": 0.0,
+          "periodic_texture": 0.001953125,
+          "smooth_ramp": 0.029296875,
+          "sparse_impulse": 0.021484375,
+          "vertical_edge": 0.0
+        },
+        "witness": {
+          "patch": [
+            [
+              62,
+              67,
+              60
+            ],
+            [
+              60,
+              61,
+              61
+            ],
+            [
+              60,
+              60,
+              63
+            ]
+          ],
+          "scene": "flat_read_noise",
+          "index": 5,
+          "gold": 61,
+          "actual": 60
+        }
+      },
+      "locked_track": "Q",
+      "eligible": [
+        "c002",
+        "c003",
+        "c005",
+        "c006"
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "status": "rejected",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 261,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 30,
+              "select": 30,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": [
+            "成本未下降"
+          ]
+        },
+        {
+          "id": "c002",
+          "status": "eligible",
+          "parent": "B",
+          "track": "E",
+          "area": {
+            "total": 252,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 27,
+              "select": 30,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c003",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 252,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 27,
+              "select": 30,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": []
+        },
+        {
+          "id": "c004",
+          "status": "rejected",
+          "parent": "c002",
+          "track": "E",
+          "area": {
+            "total": 261,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 0,
+              "variable_shift": 0,
+              "logic": 33,
+              "compare": 19,
+              "select": 19,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0,
+            "max": 0,
+            "p99": 0,
+            "changed": 0,
+            "bias": 0.0
+          },
+          "reasons": [
+            "成本未下降"
+          ]
+        },
+        {
+          "id": "c005",
+          "status": "eligible",
+          "parent": "c002",
+          "track": "Q",
+          "area": {
+            "total": 228,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 38,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 19,
+              "select": 30,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.04440104166666667,
+            "max": 1,
+            "p99": 1,
+            "changed": 341,
+            "bias": 0.000390625
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.0470703125,
+            "max": 1,
+            "p99": 1,
+            "changed": 241,
+            "bias": -0.0029296875
+          },
+          "reasons": []
+        },
+        {
+          "id": "c006",
+          "status": "eligible",
+          "parent": "c003",
+          "track": "Q",
+          "area": {
+            "total": 228,
+            "unit": "weighted_llvm_ir_proxy",
+            "breakdown": {
+              "row_bits_per_column": 20,
+              "add_sub": 0,
+              "constant_mul": 0,
+              "variable_mul": 0,
+              "constant_div_rem": 0,
+              "variable_div_rem": 0,
+              "constant_shift": 22,
+              "variable_shift": 0,
+              "logic": 0,
+              "compare": 19,
+              "select": 30,
+              "control": 0,
+              "dynamic_pixel_read": 0,
+              "boundary_interface": 1,
+              "static_pixel_load": 9,
+              "unique_static_pixels": 9
+            }
+          },
+          "probe_max": 0,
+          "train": {
+            "n": 7680,
+            "mae": 0.016145833333333335,
+            "max": 1,
+            "p99": 1,
+            "changed": 124,
+            "bias": -0.011979166666666667
+          },
+          "dev": {
+            "n": 5120,
+            "mae": 0.01796875,
+            "max": 1,
+            "p99": 1,
+            "changed": 92,
+            "bias": -0.00859375
+          },
+          "reasons": []
+        }
+      ],
+      "saving_pct": 12.64367816091954,
+      "weight_sensitivity": {
+        "2": {
+          "base": 221,
+          "final": 188,
+          "locked": 188
+        },
+        "4": {
+          "base": 261,
+          "final": 228,
+          "locked": 228
+        },
+        "8": {
+          "base": 341,
+          "final": 308,
+          "locked": 308
+        }
+      }
+    }
+  ],
+  "deltas": [
+    {
+      "module": "gauss5",
+      "direct_pct": [
+        8.421052631578947,
+        0.0
+      ],
+      "system_pct": [
+        9.824561403508772,
+        9.824561403508772
+      ],
+      "system_minus_direct_pp": [
+        1.4035087719298254,
+        9.824561403508772
+      ]
+    },
+    {
+      "module": "bayer-green",
+      "direct_pct": [
+        9.556313993174061,
+        6.825938566552901
+      ],
+      "system_pct": [
+        5.460750853242321,
+        10.921501706484642
+      ],
+      "system_minus_direct_pp": [
+        -4.09556313993174,
+        4.095563139931741
+      ]
+    },
+    {
+      "module": "median3",
+      "direct_pct": [
+        10.727969348659004,
+        10.727969348659004
+      ],
+      "system_pct": [
+        13.026819923371647,
+        12.64367816091954
+      ],
+      "system_minus_direct_pp": [
+        2.2988505747126435,
+        1.9157088122605366
+      ]
+    }
+  ],
+  "system_minus_direct_mean_pp": 2.5737715937352963
+}

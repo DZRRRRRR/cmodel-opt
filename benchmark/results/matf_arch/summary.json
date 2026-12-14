@@ -1,0 +1,155 @@
+{
+  "baseline": 63847,
+  "groups": {
+    "direct1": {
+      "lock": "r3_1.json",
+      "passed_holdout": true,
+      "effective_cost": 25081,
+      "saving_pct": 60.717026641815586,
+      "qualified": 4,
+      "attempts": 6,
+      "first_qualified": "r1_1.json",
+      "invalid": 0,
+      "within_arm_duplicate_hashes": 0,
+      "round_best": [
+        49643,
+        36643,
+        25081
+      ],
+      "incumbent": [
+        49643,
+        36643,
+        25081
+      ],
+      "zero_dev_error": 2,
+      "best_zero_dev_error": {
+        "source": "r2_1.json",
+        "cost": 39539
+      },
+      "holdout_error": {
+        "mae": 0.4414475336669436,
+        "max": 9,
+        "p99": 2
+      }
+    },
+    "system1": {
+      "lock": "r3_1.json",
+      "passed_holdout": true,
+      "effective_cost": 21543,
+      "saving_pct": 66.2583989850737,
+      "qualified": 2,
+      "attempts": 6,
+      "first_qualified": "r1_1.json",
+      "invalid": 1,
+      "within_arm_duplicate_hashes": 0,
+      "round_best": [
+        24667,
+        null,
+        21543
+      ],
+      "incumbent": [
+        24667,
+        24667,
+        21543
+      ],
+      "zero_dev_error": 2,
+      "best_zero_dev_error": {
+        "source": "r3_1.json",
+        "cost": 21543
+      },
+      "holdout_error": {
+        "mae": 0.0,
+        "max": 0,
+        "p99": 0
+      }
+    },
+    "direct2": {
+      "lock": "r3_2.json",
+      "passed_holdout": true,
+      "effective_cost": 18849,
+      "saving_pct": 70.47786113678012,
+      "qualified": 6,
+      "attempts": 6,
+      "first_qualified": "r1_1.json",
+      "invalid": 0,
+      "within_arm_duplicate_hashes": 0,
+      "round_best": [
+        33118,
+        26326,
+        18849
+      ],
+      "incumbent": [
+        33118,
+        26326,
+        18849
+      ],
+      "zero_dev_error": 2,
+      "best_zero_dev_error": {
+        "source": "r2_1.json",
+        "cost": 29373
+      },
+      "holdout_error": {
+        "mae": 0.4031145545530073,
+        "max": 5,
+        "p99": 2
+      }
+    },
+    "system2": {
+      "lock": "r3_1.json",
+      "passed_holdout": true,
+      "effective_cost": 39722,
+      "saving_pct": 37.78564380472066,
+      "qualified": 4,
+      "attempts": 6,
+      "first_qualified": "r1_1.json",
+      "invalid": 1,
+      "within_arm_duplicate_hashes": 0,
+      "round_best": [
+        48638,
+        44309,
+        39722
+      ],
+      "incumbent": [
+        48638,
+        44309,
+        39722
+      ],
+      "zero_dev_error": 2,
+      "best_zero_dev_error": {
+        "source": "r2_1.json",
+        "cost": 44309
+      },
+      "holdout_error": {
+        "mae": 0.0014007767065324498,
+        "max": 1,
+        "p99": 0
+      }
+    }
+  },
+  "arms": {
+    "direct": {
+      "average_cost": 21965,
+      "average_saving_pct": 65.59744388929785,
+      "qualified": 10,
+      "attempts": 12,
+      "zero_error_average_dev_cost": 34456,
+      "zero_error_average_dev_saving_pct": 46.03348630319357
+    },
+    "system": {
+      "average_cost": 30632.5,
+      "average_saving_pct": 52.02202139489718,
+      "qualified": 6,
+      "attempts": 12,
+      "zero_error_average_dev_cost": 32926,
+      "zero_error_average_dev_saving_pct": 48.429840086456686
+    }
+  },
+  "system_minus_direct_pp": -13.57542249440067,
+  "system_cost_relative_to_direct_pct": 39.46050534941954,
+  "system_savings_relative_to_direct_pct": -20.695047991977454,
+  "pair_deltas_pp": [
+    5.541372343258111,
+    -32.692217332059464
+  ],
+  "frame_pairs": 80
+}

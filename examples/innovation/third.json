@@ -1,0 +1,18 @@
+{
+  "understanding": "分离中心后脉冲误差下降，背景 14 次动态平方仍昂贵。用绝对残差的分段线性函数近似背景平方，中心只保留一次动态平方。基于校准集选择缩放，仅验证当前 T=12。",
+  "tests": [],
+  "edits": [
+    {
+      "parent": "c003",
+      "track": "Q",
+      "hypothesis": "背景改用分段线性统计，保持中心脉冲的二次项。增加比较加法，删除 14 个平方表达式的动态求值。",
+      "body": "int s=0, m=0;\nfor(int i=5;i<20;++i){\n    if(i!=12) s+=p[i];\n    if(i%5!=0 && i%5!=4) m+=p[i];\n}\nint b=(s+7)/14;\nint q=0;\nfor(int j=5;j<20;++j){\n    if(j!=12){\n        int d=p[j]-b;\n        if(d<0)d=-d;\n        q+=d;\n        if(d>4)q+=2*(d-4);\n        if(d>8)q+=3*(d-8);\n        if(d>16)q+=6*(d-16);\n    }\n}\nint z=p[12]-b;\nint score=50*q+7*z*z;\nint sm=(m+4)/9;\nreturn score<=190*t*t ? sm : p[12];"
+    },
+    {
+      "parent": "c003",
+      "track": "Q",
+      "hypothesis": "靠近门限时返回中间值而非硬切换，尝试减少脉冲最大误差，核对平均损失。",
+      "body": "int s=0, m=0;\nfor(int i=5;i<20;++i){\n    if(i!=12) s+=p[i];\n    if(i%5!=0 && i%5!=4) m+=p[i];\n}\nint b=(s+7)/14;\nint q=0;\nfor(int j=5;j<20;++j){\n    if(j!=12){\n        int d=p[j]-b;\n        if(d<0)d=-d;\n        q+=d;\n        if(d>4)q+=2*(d-4);\n        if(d>8)q+=3*(d-8);\n        if(d>16)q+=6*(d-16);\n    }\n}\nint z=p[12]-b;\nint score=50*q+7*z*z;\nint sm=(m+4)/9;\nif(score>184*t*t && score<196*t*t)return (sm+p[12]+1)/2;\nreturn score<=190*t*t ? sm : p[12];"
+    }
+  ]
+}

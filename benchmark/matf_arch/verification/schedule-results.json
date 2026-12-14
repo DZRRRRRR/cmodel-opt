@@ -1,0 +1,101 @@
+{
+  "frame": {
+    "total": 1295,
+    "components": {
+      "logic": 12,
+      "routing": 15,
+      "memory": 1266,
+      "traffic": 2
+    },
+    "cycles_per_frame_proxy": 20743020,
+    "peak_logical_cache_bits": 5184000,
+    "active_layout": {
+      "coarse": "frame",
+      "result": "frame"
+    },
+    "execution_points": {
+      "result": 999,
+      "coarse": 266
+    }
+  },
+  "line": {
+    "total": 37,
+    "components": {
+      "logic": 12,
+      "routing": 15,
+      "memory": 8,
+      "traffic": 2
+    },
+    "cycles_per_frame_proxy": 20743020,
+    "peak_logical_cache_bits": 28800,
+    "active_layout": {
+      "coarse": "line",
+      "result": "frame"
+    },
+    "execution_points": {
+      "result": 999,
+      "coarse": 342
+    }
+  },
+  "inline": {
+    "total": 33,
+    "components": {
+      "logic": 16,
+      "routing": 15,
+      "memory": 0,
+      "traffic": 2
+    },
+    "cycles_per_frame_proxy": 16598520,
+    "peak_logical_cache_bits": 0,
+    "active_layout": {
+      "coarse": "inline",
+      "result": "frame"
+    },
+    "execution_points": {
+      "result": 999,
+      "coarse": 494
+    }
+  },
+  "dead_port": {
+    "total": 1295,
+    "components": {
+      "logic": 12,
+      "routing": 15,
+      "memory": 1266,
+      "traffic": 2
+    },
+    "cycles_per_frame_proxy": 20743020,
+    "peak_logical_cache_bits": 5184000,
+    "active_layout": {
+      "coarse": "frame",
+      "result": "frame"
+    },
+    "execution_points": {
+      "result": 999,
+      "coarse": 266,
+      "dead": 266
+    }
+  },
+  "shared_line_rejected": true,
+  "declared_range_overflow_rejected": true,
+  "coarser_topology": {
+    "total": 346,
+    "components": {
+      "logic": 12,
+      "routing": 15,
+      "memory": 317,
+      "traffic": 2
+    },
+    "cycles_per_frame_proxy": 17631810,
+    "peak_logical_cache_bits": 1296000,
+    "active_layout": {
+      "coarse": "frame",
+      "result": "frame"
+    },
+    "execution_points": {
+      "result": 999,
+      "coarse": 70
+    },
+    "changed_fixture_pixels": 821
+  }
+}

@@ -1,0 +1,241 @@
+{
+  "method": "structural-aig-matf-v1",
+  "frozen_sha256": "851c6209f0e3d89d5ba4cfadc7d50c8530e63dbe3bc87f368c607fe3f18dd202",
+  "thresholds": [
+    14,
+    8,
+    5
+  ],
+  "records": {
+    "original": {
+      "source": "benchmark/matf/original.c",
+      "sha256": "35726766b3155f5c22dce26f0592ba72d49eac6172c9b81c2304da711aec7e2a",
+      "main_locked_total": 5784,
+      "levels": {
+        "14": {
+          "status": "measured",
+          "and_nodes": 169395,
+          "and_depth": 2605,
+          "data_dependent_divisions": 2,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        },
+        "8": {
+          "status": "measured",
+          "and_nodes": 163539,
+          "and_depth": 2605,
+          "data_dependent_divisions": 2,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        },
+        "5": {
+          "status": "measured",
+          "and_nodes": 169801,
+          "and_depth": 2605,
+          "data_dependent_divisions": 2,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        }
+      }
+    },
+    "direct1": {
+      "source": ".runs/matf/direct1/r3_2.c",
+      "sha256": "1e974f5433b0ec10fb6e169fb119b3376879529b9938317bca64e543b2fba6cc",
+      "main_locked_total": 3126,
+      "levels": {
+        "14": {
+          "status": "measured",
+          "and_nodes": 53849,
+          "and_depth": 2045,
+          "data_dependent_divisions": 2,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        },
+        "8": {
+          "status": "measured",
+          "and_nodes": 47998,
+          "and_depth": 1560,
+          "data_dependent_divisions": 2,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        },
+        "5": {
+          "status": "measured",
+          "and_nodes": 54251,
+          "and_depth": 2077,
+          "data_dependent_divisions": 2,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        }
+      }
+    },
+    "system1": {
+      "source": ".runs/matf/system1/r3_1.c",
+      "sha256": "f1572577c16b7bb781745582cf15b91e1c364a32766585ea9edcfd078a99dffd",
+      "main_locked_total": 3024,
+      "levels": {
+        "14": {
+          "status": "measured",
+          "and_nodes": 52799,
+          "and_depth": 2045,
+          "data_dependent_divisions": 2,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        },
+        "8": {
+          "status": "measured",
+          "and_nodes": 46948,
+          "and_depth": 1435,
+          "data_dependent_divisions": 2,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        },
+        "5": {
+          "status": "measured",
+          "and_nodes": 53201,
+          "and_depth": 2077,
+          "data_dependent_divisions": 2,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        }
+      }
+    },
+    "direct2": {
+      "source": ".runs/matf/direct2/r3_2.c",
+      "sha256": "1c08b393e450dbd862ea35bb2407e3f54ced091f38fc9f1f581067a63713f536",
+      "main_locked_total": 2151,
+      "levels": {
+        "14": {
+          "status": "measured",
+          "and_nodes": 26487,
+          "and_depth": 2064,
+          "data_dependent_divisions": 0,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        },
+        "8": {
+          "status": "measured",
+          "and_nodes": 20639,
+          "and_depth": 1206,
+          "data_dependent_divisions": 0,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        },
+        "5": {
+          "status": "measured",
+          "and_nodes": 26894,
+          "and_depth": 2096,
+          "data_dependent_divisions": 0,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        }
+      }
+    },
+    "system2": {
+      "source": ".runs/matf/system2/r3_1.c",
+      "sha256": "235132ffd0c9ced5bd30c6c27a6a648f92695e9c86873cf0dfae734276a8b342",
+      "main_locked_total": 1916,
+      "levels": {
+        "14": {
+          "status": "measured",
+          "and_nodes": 22215,
+          "and_depth": 1155,
+          "data_dependent_divisions": 0,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        },
+        "8": {
+          "status": "measured",
+          "and_nodes": 16359,
+          "and_depth": 316,
+          "data_dependent_divisions": 0,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        },
+        "5": {
+          "status": "measured",
+          "and_nodes": 22621,
+          "and_depth": 1184,
+          "data_dependent_divisions": 0,
+          "connected_input_bits": 181,
+          "validation": {
+            "seed": 418912,
+            "directed": 690,
+            "random": 4096,
+            "native_ubsan": true
+          }
+        }
+      }
+    }
+  }
+}

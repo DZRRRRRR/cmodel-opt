@@ -1,0 +1,130 @@
+{
+  "direct1": {
+    "gauss5": {
+      "candidate": "c006",
+      "state_sha256": "25e98bd8f4671170ffba67525ee7e3b67ec5a2853927b162e3c40431bf5f4192",
+      "proposals_sha256": {
+        "round-1.json": "8e3f3e73c898bb528e08cd85253c0e43d3016e856443758f98b8d608cc4d25ab",
+        "round-2.json": "f91931554b6f70c80d5fabcc9700d5dd1e906f5a70f03bf4a84d732c5c2debdb",
+        "round-3.json": "ba29d507ba0ce8ce7ef4b35397a6ce8eba18812f2eaec2b247a6df58b1689bce"
+      },
+      "header_sha256": "4b52c7c5f2d3a4fab0f1519a195feabdbab930b5f44f568d02085fc70b53dbf2"
+    },
+    "bayer-green": {
+      "candidate": "c004",
+      "state_sha256": "1fc19581fba86066560d6051ec655fee1d810bcddfbccf4611a5963b103278d4",
+      "proposals_sha256": {
+        "round-1.json": "6f649063ae05d2633257d56bbaaa415a6665fccb5090d937d4974e6d5590102f",
+        "round-2.json": "fe05d5cc19db872e659074aa93c259a619c87342ea282ee2b770f837ce15efe8",
+        "round-3.json": "59c2e073359f6f347734a06a3aa3f4335282c0ded271c4b24341de19539990ae"
+      },
+      "header_sha256": "159ee09e480c77a354ade82743ee35e41362485e1f00f782ff3c2d14cd907240"
+    },
+    "median3": {
+      "candidate": "c005",
+      "state_sha256": "4c357597d93bf7a5616d409fd0d619fcfa3bf52282a58762783c248887dc602f",
+      "proposals_sha256": {
+        "round-1.json": "8ac9e16d5a724d7386da1df4c4617dbee51484e55af07fcc610f1dc3e9ffa569",
+        "round-2.json": "02d6860efa90d636611cd360f9ae24fd8f6b8830f7a4c56a9fcccdfc6f16959d",
+        "round-3.json": "acbee05d6943e719975d009969c19b484c3c1853499e16dfcfb703476c72e76d"
+      },
+      "header_sha256": "1f6889225888ee43f0270eb0edb511a76601762fe0b0b88373b3037a95b1a6ae"
+    }
+  },
+  "system1": {
+    "gauss5": {
+      "candidate": "c005",
+      "state_sha256": "fc8131a9bd467a55c15b4b4151c960a77d4bf8cab2998018f5ab8fee11861108",
+      "proposals_sha256": {
+        "round-1.json": "ccb9ee5174de8c790c0edc7094aa67ed17d0dcc3ecab9bf209143f73b3138b97",
+        "round-2.json": "fea60dfcf88ec038010164a1948bd5496dc9800807535ffd03a75790750ab1d9",
+        "round-3.json": "c13c66d32889280ff3ee17bed1264889665912686380d5a34815bab13f026439"
+      },
+      "header_sha256": "08092efb47655a666146a8347302249b6dbed744cc415bb5fd21ec09717dba6a"
+    },
+    "bayer-green": {
+      "candidate": "c006",
+      "state_sha256": "627a4fee10fd14d610a4886e98294c5dba95df32d62f98e37ef3f5ba8d56b8be",
+      "proposals_sha256": {
+        "round-1.json": "cb071dbbda21e36b6972dc32deb9bd5b803807c658d31d1b51c2bd03db6a9499",
+        "round-2.json": "dcedcbd498cca1ecfedefd5b6e2ba2e24e1a5fc134b51838704b1bde40bc5646",
+        "round-3.json": "9a1aee5f3e48746ed9ec0d513941c4deb4a41dc0589a2f835a1e69c683de224f"
+      },
+      "header_sha256": "f03b022a6eae9de77c324c40b818827b02de0314cecc23645130b76bdbf89df4"
+    },
+    "median3": {
+      "candidate": "c003",
+      "state_sha256": "8eece3ccdf65f60d1ca3a70ebc5d93e6581b45641af7e12e6958475e4fa80f4a",
+      "proposals_sha256": {
+        "round-1.json": "d1b997fedb75c5acb95005896469c8176c89579d43897bcd31829852a9db1997",
+        "round-2.json": "238e06c9512dffddd9163d9db5abd72ebdd266a237f821f6fe9fdb178ff30da5",
+        "round-3.json": "debde6294dd41f0a50bb9b5a0b847e9ae4d26c73749f396756cc3a278e364673"
+      },
+      "header_sha256": "6e0f52fec831f7a4d380c13276c233f813a01a3f1c57333748ae797495bf4bfc"
+    }
+  },
+  "direct2": {
+    "gauss5": {
+      "candidate": "c006",
+      "state_sha256": "4932c0e2125bcb414611093b4e47a020e07c1e030f043589b97ea8fe3cb021f0",
+      "proposals_sha256": {
+        "round-1.json": "bd68f8b64de6098ee58535bb021e9e4e0cdd55016168422d946d614268082037",
+        "round-2.json": "7ccf95c99c0479ed7ab7fe44f849680b9e8de726b200fd0208f2482dfc098718",
+        "round-3.json": "67e66289b921cb2f3dd7faaf2ca706241e44abf5bde09f638158d085ab2e53d4"
+      },
+      "header_sha256": "e0df2799ea8782a6272a80450ae69520349238228a9fc79affa6d19096c39699"
+    },
+    "bayer-green": {
+      "candidate": "c005",
+      "state_sha256": "4c70be1daf7e27d2129fb3b5786242d640c5517fca4ddd3bf4494db62e671ff5",
+      "proposals_sha256": {
+        "round-1.json": "9dbef2eef9f54a494590dc226a03e03814aa740bf7636146f477095a39322112",
+        "round-2.json": "19ded342801d0fbec4c59b099dfe01d6f89705b5c94844f0ff21b6b8bbf93069",
+        "round-3.json": "bdfb6515d5af28f7cb9448f5598f636d3e4ac3b7afcecccf80864d029d760379"
+      },
+      "header_sha256": "0b83002224fff9c90ed9abecd444fc02ca52305a47eca4b6ada9c2021209e407"
+    },
+    "median3": {
+      "candidate": "c004",
+      "state_sha256": "87026850502b5d23a9f51e432a892de9e90d4e3fe775d464c39f23533e85244f",
+      "proposals_sha256": {
+        "round-1.json": "991918fdf6d1c7e19ded56aa458feabd91ef0dc84d201e329fdc266a1d99bc82",
+        "round-2.json": "f7e3191ed5d4ff04747d0e6d5bd1fc0e07e243ffd58ee70e59008eacd4c54bda",
+        "round-3.json": "c10329800d773006be27b30fe54a4f417263975dfba0bfb861b7ed8db09a2e4c"
+      },
+      "header_sha256": "c6367925f8a19f3bf04ed25d9df2309c00206a897e2cceaa042d4fe66a9b1937"
+    }
+  },
+  "system2": {
+    "gauss5": {
+      "candidate": "c003",
+      "state_sha256": "d4c5bc5896f1923cf982ee5c6c1f3731aed8299f587803bfb1e00838f691a2e4",
+      "proposals_sha256": {
+        "round-1.json": "7f1a782a883f426ead95191f7eab5b8208b4d11b9a2a4d6a8d1186172d26792f",
+        "round-2.json": "add1d264c32c3c994834bec66fd27201c1fffe1de0d4077fb74d16ef2e3e2d26",
+        "round-3.json": "510bf9b94af605fd459757aa5dea9c32e7aca3958ea8c958953b6035631c1f34"
+      },
+      "header_sha256": "91ec579ab071e923f201b27d3871515761d262af55afc5fff40ad469cfc65d2a"
+    },
+    "bayer-green": {
+      "candidate": "c006",
+      "state_sha256": "fa81102826b2e884c00ced7606cc1fc013d0ed6b57140bb2ae3da3bb1e27ba43",
+      "proposals_sha256": {
+        "round-1.json": "a0001dc588eb87c90b29ad021c129a76f18d34008a0f3f0b357bb8672d60972b",
+        "round-2.json": "562dc82c28910d4c4c1c3ac1e480e80c66d3a2da679799f7be4c599b487bb397",
+        "round-3.json": "4f823aa0925a9d51731e30d1d2e09b33f16ecfbfab6320c9cc413e7f8f4f285c"
+      },
+      "header_sha256": "c4e45606f822e675592b10918cb7bb8abfe7adbbac3beb0eeeefa3b15fd3f92a"
+    },
+    "median3": {
+      "candidate": "c006",
+      "state_sha256": "61ff2ec234f9928c05a4426531f7b24fa1633e98180809aa4d50d27db269cef1",
+      "proposals_sha256": {
+        "round-1.json": "289ac6efcda033f95cd3a8a178203b6ecc43c1e14f79ccc0bcf0df3b86a2c08c",
+        "round-2.json": "0fc134ca4c1ca5458522bc2ed9b0a009d09d6bfb84dece131945460190614134",
+        "round-3.json": "06b506fc45c4d9f67f7ac98d7a157773652871e0b033f44ef2b6cd62d576b202"
+      },
+      "header_sha256": "436ccc5b616cd27e1ae281a0b69e89efe9918197658f7936e9651c776fc9d69f"
+    }
+  }
+}

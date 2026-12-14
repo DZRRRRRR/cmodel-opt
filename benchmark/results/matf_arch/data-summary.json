@@ -1,0 +1,99 @@
+{
+  "frame_pairs": 80,
+  "scene_counts": {
+    "read_noise": 10,
+    "static_texture": 10,
+    "translation": 10,
+    "reveal": 10,
+    "local_motion": 10,
+    "flash": 10,
+    "scene_cut": 10,
+    "border": 10
+  },
+  "size_counts_hxw": {
+    "39x42": 4,
+    "34x33": 2,
+    "34x40": 2,
+    "32x38": 2,
+    "36x46": 2,
+    "27x33": 2,
+    "29x42": 2,
+    "28x39": 2,
+    "27x35": 2,
+    "32x42": 2,
+    "32x36": 2,
+    "38x33": 4,
+    "36x41": 2,
+    "33x33": 2,
+    "31x45": 2,
+    "31x35": 2,
+    "39x34": 4,
+    "27x43": 2,
+    "39x37": 2,
+    "30x37": 2,
+    "37x45": 2,
+    "38x45": 2,
+    "27x41": 2,
+    "34x46": 2,
+    "30x39": 2,
+    "38x44": 2,
+    "28x33": 2,
+    "37x33": 2,
+    "36x33": 2,
+    "36x40": 4,
+    "27x40": 2,
+    "27x42": 2,
+    "27x45": 2,
+    "31x34": 2,
+    "37x46": 2,
+    "32x40": 2
+  },
+  "pixels": 103514,
+  "moving_pixels": 22253,
+  "groups": {
+    "direct1": {
+      "development_passes": 4,
+      "status": "scored",
+      "fallback": false,
+      "changed_pixels_from_original": 40630,
+      "whole_image_errors": {
+        "mae": 0.4414475336669436,
+        "p99": 2,
+        "max": 9
+      }
+    },
+    "system1": {
+      "development_passes": 2,
+      "status": "scored",
+      "fallback": false,
+      "changed_pixels_from_original": 0,
+      "whole_image_errors": {
+        "mae": 0.0,
+        "p99": 0,
+        "max": 0
+      }
+    },
+    "direct2": {
+      "development_passes": 6,
+      "status": "scored",
+      "fallback": false,
+      "changed_pixels_from_original": 37120,
+      "whole_image_errors": {
+        "mae": 0.4031145545530073,
+        "p99": 2,
+        "max": 5
+      }
+    },
+    "system2": {
+      "development_passes": 4,
+      "status": "scored",
+      "fallback": false,
+      "changed_pixels_from_original": 145,
+      "whole_image_errors": {
+        "mae": 0.0014007767065324498,
+        "p99": 0,
+        "max": 1
+      }
+    }
+  }
+}
