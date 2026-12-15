@@ -479,6 +479,24 @@ class StudioDataTests(unittest.TestCase):
             self.assertIsNone(fallback["structure"]["parent"])
             self.assertEqual(fallback["impact"]["parent"]["cost"]["delta"], -20)
             self.assertIsNone(fallback["validation"]["formal"])
+            validate_evolution(evolution, group=group)
+
+            unrelated = deepcopy(evolution)
+            unrelated["edges"] = [
+                edge for edge in unrelated["edges"]
+                if (edge["source"], edge["target"]) != ("c001", "c004")
+            ]
+            validate_evolution(unrelated)
+            with self.assertRaisesRegex(ValueError, "lineage differs"):
+                validate_evolution(unrelated, group=group)
+
+            rejected = deepcopy(evolution)
+            next(node for node in rejected["nodes"] if node["id"] == "retained")[
+                "attemptId"
+            ] = "c004"
+            validate_evolution(rejected)
+            with self.assertRaisesRegex(ValueError, "decision differs"):
+                validate_evolution(rejected, group=group)
 
             for bad_edge, error in (
                 (

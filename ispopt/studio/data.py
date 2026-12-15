@@ -1361,6 +1361,9 @@ def workflow_case(path, ordinal, *, read=_read, autonomy_record=_UNREAD):
     if autonomy:
         result["autonomy"] = autonomy
         card = autonomy["card"] or {}
+        frozen_thresholds = _obj(card.get("quality")).get("thresholds")
+        if isinstance(frozen_thresholds, dict):
+            result["quality"]["thresholds"] = frozen_thresholds
         label = "脚本流程验收" if intent == "smoke" else "自主探索"
         mode = {"single": "单组", "comparison": "配对"}.get(card.get("mode"))
         result["title"] = (

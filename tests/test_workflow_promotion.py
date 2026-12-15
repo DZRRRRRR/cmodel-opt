@@ -1,0 +1,345 @@
+"""Verify the offline promotion gate independently of models and evaluators."""
+
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from ispopt.workflow.promotion import promote, qualification_profile
+
+
+def token(text):
+    return sha256(text.encode()).hexdigest()
+
+
+PROVIDER = token("provider")
+CANDIDATE = token("candidate")
+FALLBACK = token("fallback")
+SCENES = [
+    "flat",
+    "texture",
+    "edge",
+    "low_light",
+    "noise",
+    "motion",
+    "scene_cut",
+    "boundary",
+    "extreme",
+]
+
+
+def profile(module, bit=10, width=1920, height=1088, resolution="primary"):
+    return {
+        "version": 1,
+        "moduleId": module,
+        "originalFamilyHash": token(module),
+        "tier": "real-isp",
+        "bitDepth": bit,
+        "width": width,
+        "height": height,
+        "resolutionClass": resolution,
+        "alignment": 16,
+        "dataSplit": "unseen-module",
+        "independentHoldout": True,
+        "scenes": SCENES,
+        "holdoutSplits": ["scene", "device", "version", "time"],
+    }
+
+
+class PromotionTests(unittest.TestCase):
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.directory = Path(temporary.name)
+        self.matrix = self.directory / "promotion.json"
+        self.data = {
+            "version": 1,
+            "candidate": {
+                "strategyHash": CANDIDATE,
+                "providerFingerprint": PROVIDER,
+                "deliveries": [],
+            },
+            "fallback": {
+                "strategyHash": FALLBACK,
+                "providerFingerprint": PROVIDER,
+                "deliveries": [],
+            },
+        }
+        self.files = {}
+
+    def write_ref(self, role, declared, number, **option):
+        idx = len(self.files)
+        reference = f"delivery-{idx}"
+        pin = token(reference)
+        self.data[role]["deliveries"].append({"path": reference, "sha256": pin})
+        commitment = option.get("commitment", token(reference + "-holdout"))
+        delta = option.get("delta", 10)
+        data = {
+            "task-card.json": {
+                "identity": {"strategyHash": self.data[role]["strategyHash"]},
+                "provider": {"fingerprint": PROVIDER},
+                "executionPolicy": {"mode": option.get("mode", "sandbox")},
+                "qualification": declared,
+            },
+            "delivery.json": {
+                "version": 2,
+                "id": token(reference + "-id")[:48],
+                "protocolHash": token(json.dumps(declared, sort_keys=True) + role),
+            },
+            "summary.json": {"groups": [], "comparison": {"pairs": []}},
+            "nodes.json": {"trace": {"slots": [], "calls": []}},
+        }
+        for repeat in range(1, option.get("paired_repeats", 1) + 1):
+            for arm in ("direct", "system"):
+                group = f"{arm}-{repeat:02d}"
+                failed = arm == "system" and option.get("failed")
+                error = float(
+                    bool(arm == "system" and option.get("quality_regression"))
+                )
+                row = {
+                    "id": group,
+                    "repeat": repeat,
+                    "arm": arm,
+                    "completed_rounds": 1,
+                    "attempted": 2,
+                    "outcomes": {"error": 1} if failed else {},
+                    "acceptance": {
+                        "outcome": "passed",
+                        "saving_pct": 20 + (delta if arm == "system" else 0),
+                        "seed_commitment": commitment,
+                        "evaluation": {
+                            "passes": True,
+                            "error": {"mae": error, "p99": error, "max": error},
+                        },
+                    },
+                }
+                data["summary.json"]["groups"].append(row)
+                trace = data["nodes.json"]["trace"]
+                collapse = arm == "system" and option.get("diversity_regression")
+                for slot in range(2):
+                    identifier = f"c{slot + 1:03}"
+                    recovered = arm == "system" and option.get("recovered_worker_error")
+                    trace["slots"].append(
+                        {
+                            "group": group,
+                            "id": identifier,
+                            "graphHash": token(reference + identifier),
+                            "structureHash": token(f"struct-{0 if collapse else slot}"),
+                            "steps": [
+                                *([{"outcome": "infra_error"}] if recovered else []),
+                                {"outcome": "completed"},
+                            ],
+                        }
+                    )
+                trace["calls"].append({"group": group, "disposition": "received"})
+            data["summary.json"]["comparison"]["pairs"].append(
+                {"repeat": repeat, "delta_pp": delta}
+            )
+        self.files[reference] = {
+            "pin": pin,
+            "data": data,
+            "version": option.get("version", 2),
+            "number": number,
+        }
+        return data
+
+    def complete(self, role, *, crossed=True, **option):
+        for module in ("denoise", "sharpen"):
+            sizes = [
+                (1280, 720, "primary"),
+                (1920, 1088, "primary"),
+                (1919, 1081, "unaligned"),
+            ]
+            points = (
+                [(bit, *size) for bit in (8, 10) for size in sizes]
+                if crossed
+                else [(bit, *size) for bit, size in zip((8, 10, 10), sizes)]
+            )
+            for bit, width, height, category in points:
+                for number in range(2):
+                    self.write_ref(
+                        role,
+                        profile(module, bit, width, height, category),
+                        number,
+                        **option,
+                    )
+
+    def fake_verify(self, path, *, expected_sha256):
+        source = self.files[path.name]
+        if expected_sha256 != source["pin"]:
+            return {"passed": False}
+        return {
+            "passed": True,
+            "version": source["version"],
+            "trust": "external_digest_match",
+            "intent": "exploration",
+            "comparison": "complete",
+        }
+
+    def fake_read(self, path, expected):
+        item = self.files[path.name]
+        self.assertEqual(expected, item["pin"])
+        return {
+            key: json.dumps(value).encode() for key, value in item["data"].items()
+        }, expected
+
+    def evaluate(self):
+        self.matrix.write_text(json.dumps(self.data))
+        with (
+            patch(
+                "ispopt.workflow.promotion.verify_delivery",
+                side_effect=self.fake_verify,
+            ) as verify,
+            patch("ispopt.workflow.promotion._read_bundle", side_effect=self.fake_read),
+        ):
+            report = promote(self.matrix)
+        return report, verify.call_count
+
+    def test_promotes_and_clusters_shared_holdout_pairs_by_delivery(self):
+        self.complete("candidate", paired_repeats=3)
+        self.complete("fallback")
+        report, calls = self.evaluate()
+        self.assertEqual(calls, 48)
+        self.assertEqual(report["decision"], "promote")
+        self.assertEqual(report["selected"]["strategyHash"], CANDIDATE)
+        self.assertEqual(report["candidate"]["statistics"]["count"], 24)
+        self.assertEqual(report["candidate"]["statistics"]["ci95_pp"], [10, 10])
+        self.assertEqual(report["candidate"]["statistics"]["variance_pp2"], 0)
+        self.assertEqual(report["candidate"]["worst_module"]["mean_pp"], 10)
+
+    def test_blocks_without_verified_fallback(self):
+        self.complete("candidate")
+        report, _ = self.evaluate()
+        self.assertTrue(report["candidate"]["qualified"])
+        self.assertIn("requires_two_unseen_real_modules", report["fallback"]["gaps"])
+        self.assertEqual(report["decision"], "blocked")
+        self.assertIsNone(report["selected"])
+
+    def test_rolls_back_with_quality_failure_tool_errors_or_lost_diversity(self):
+        self.complete(
+            "candidate",
+            quality_regression=True,
+            failed=True,
+            diversity_regression=True,
+            recovered_worker_error=True,
+        )
+        self.complete("fallback")
+        report, _ = self.evaluate()
+        self.assertEqual(report["decision"], "rollback")
+        self.assertEqual(report["selected"]["strategyHash"], FALLBACK)
+        for module in report["candidate"]["modules"]:
+            self.assertTrue(
+                {
+                    "independent_quality_regression_or_unknown",
+                    "evaluator_failure_rate_regression",
+                    "structure_diversity_regression",
+                    "structure_diversity_evidence_insufficient",
+                    "worker_infra_failure_rate_regression",
+                }
+                <= set(module["gaps"])
+            )
+
+    def test_holdout_duplicates_and_old_or_unpinned_delivery_do_not_supply_evidence(
+        self,
+    ):
+        declared = profile("denoise")
+        commitment = token("same independent holdout")
+        self.write_ref("candidate", declared, 0, commitment=commitment)
+        self.write_ref("candidate", declared, 1, commitment=commitment)
+        self.write_ref("candidate", declared, 2, version=1)
+        self.write_ref("candidate", declared, 3)
+        self.data["candidate"]["deliveries"][-1]["sha256"] = token("fake manifest")
+        report, _ = self.evaluate()
+        candidate = report["candidate"]
+        self.assertEqual(candidate["verified_deliveries"], 1)
+        self.assertEqual(
+            [item["reason"] for item in candidate["invalid_evidence"]],
+            [
+                "reused_delivery_or_holdout",
+                "requires_v2_complete_exploration_comparison",
+                "delivery_verification_failed",
+            ],
+        )
+        self.assertIn(
+            "workpoint_independent_repeats_insufficient",
+            candidate["modules"][0]["gaps"],
+        )
+
+    def test_module_coverage_requires_sandbox_true_holdout_and_frozen_raster(self):
+        data = self.write_ref("candidate", profile("sharpen"), 0, mode="trusted-local")
+        card = data["task-card.json"]
+        card["resourceResolution"] = {"width": 640, "height": 480}
+        card["qualification"] = {
+            **card["qualification"],
+            "scenes": [],
+            "holdoutSplits": [],
+            "tier": "fixture",
+            "independentHoldout": False,
+        }
+        report, _ = self.evaluate()
+        gaps = report["candidate"]["modules"][0]["gaps"]
+        self.assertTrue(
+            {
+                "requires_sandbox_execution",
+                "requires_independent_holdout_identity",
+                "workpoint_disagrees_with_frozen_task",
+                "requires_unseen_real_module",
+                "requires_two_bit_depths",
+                "requires_two_primary_resolutions",
+                "requires_distinct_unaligned_resolution",
+                "scenario_coverage_incomplete",
+                "holdout_split_coverage_incomplete",
+            }
+            <= set(gaps)
+        )
+
+    def test_distinct_family_hashes_do_not_replace_module_and_crossed_workpoint_coverage(
+        self,
+    ):
+        self.complete("candidate", crossed=False)
+        for item in self.files.values():
+            declared = item["data"]["task-card.json"]["qualification"]
+            declared["moduleId"] = "denoise"
+        report, _ = self.evaluate()
+        candidate = report["candidate"]
+        self.assertIn("requires_two_unseen_real_modules", candidate["gaps"])
+        self.assertEqual(len(candidate["modules"]), 2)
+        for module in candidate["modules"]:
+            self.assertIn("bit_depth_resolution_cross_incomplete", module["gaps"])
+
+    def test_confidence_and_matrix_requirements_are_enforced(self):
+        self.complete("candidate", delta=1)
+        for index, item in enumerate(self.files.values()):
+            item["data"]["summary.json"]["comparison"]["pairs"][0]["delta_pp"] = (
+                20 if index % 2 else -18
+            )
+        report, _ = self.evaluate()
+        self.assertEqual(report["candidate"]["statistics"]["mean_pp"], 1)
+        self.assertIn(
+            "pooled_lower_confidence_bound_not_positive", report["candidate"]["gaps"]
+        )
+        self.data["candidate"]["deliveries"][0]["asserted_gain"] = 100
+        with self.assertRaisesRegex(ValueError, "externally trusted"):
+            self.evaluate()
+
+    def test_project_profile_projection_rejects_raw_text_and_bad_alignment(self):
+        declared = profile("denoise")
+        self.assertEqual(
+            qualification_profile({"qualification": declared})["scenes"], sorted(SCENES)
+        )
+        for invalid in (
+            {**declared, "private_path": "/not/public"},
+            {**declared, "moduleId": "PRIVATE-module"},
+            {**declared, "resolutionClass": "unaligned"},
+            {**declared, "scenes": ["motion", "motion"]},
+        ):
+            self.assertIsNone(
+                qualification_profile({"qualification": deepcopy(invalid)})
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

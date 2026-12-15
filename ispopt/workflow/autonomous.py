@@ -23,13 +23,20 @@ from ispopt.explore.engine import (
 )
 from ispopt.explore.provider import get_provider
 
-from .experiment import Experiment
+from .runtime import (
+    ManagedExperiment,
+    EvidenceError,
+    quality_limits,
+    utc_now,
+    validate_lineage,
+)
 from .project import Project, digest
 
 VERSION = 1
-JOURNAL_REVISION = 2
+JOURNAL_REVISION = 3
 FILES = frozenset(
     {
+        "nodes.json",
         "summary.json",
         "report.md",
         "studio.html",
@@ -39,7 +46,25 @@ FILES = frozenset(
         "delivery.json",
     }
 )
-RUNTIME = ("autonomous.py", "guidance.py", "acceptance.py")
+RUNTIME = (
+    "autonomous.py",
+    "guidance.py",
+    "acceptance.py",
+    "runtime.py",
+    "worker.py",
+    "learning.py",
+    "provenance.py",
+    "verification.py",
+    "review.py",
+    "promotion.py",
+    "area.py",
+    "../studio/__main__.py",
+    "../studio/data.py",
+    "../studio/evolution.py",
+    "../studio/review.py",
+    "../studio/web/index.html",
+    "../studio/web/assets.json",
+)
 PHASES = {
     "locking": "lock",
     "locked": "audit",
@@ -87,11 +112,78 @@ def _exclusive(run):
         yield
 
 
-def _runtime():
+def _runtime(policy):
+    from .worker import worker_identity
+
     base = Path(__file__).parent
+    assets = read_json(base / "../studio/web/assets.json")
+    names = [
+        *RUNTIME,
+        *(
+            "../studio/web/" + item
+            for kind in ("scripts", "styles")
+            for item in assets[kind]
+        ),
+    ]
+    if (base / "worker_entry.py").is_file():
+        names.append("worker_entry.py")
+    if any(not (base / name).is_file() for name in names):
+        raise Blocked("runtime_incomplete")
     return {
-        name: digest(base / name) if (base / name).is_file() else None
-        for name in RUNTIME
+        **{name: digest(base / name) for name in names},
+        "workerIdentity": fingerprint(worker_identity(policy)),
+        "pythonIdentity": fingerprint(
+            [sys.version, digest(Path(sys.executable).resolve())]
+        ),
+    }
+
+
+def _check_runtime(state):
+    if _runtime(state["taskCard"]["executionPolicy"]) != state["runtime"]:
+        raise Blocked("guidance_changed")
+
+
+def _execution_policy(mode, timeout):
+    if (
+        mode not in ("process", "sandbox")
+        or type(timeout) is not int
+        or not 1 <= timeout <= 3600
+    ):
+        raise Blocked("invalid_execution_policy")
+    return {"mode": mode, "timeoutSeconds": timeout}
+
+
+def _frozen_identity(meta, first, runtime):
+    # Keys in sources are engine-defined roles, never local asset names.
+    sources = meta["sources"]
+    return {
+        "sources": {
+            role: sources[role]
+            for role in (
+                "original",
+                "iq",
+                "train",
+                "development",
+                "holdout",
+                "quality",
+                "area_tool",
+            )
+        },
+        "dependenciesHash": fingerprint(sources),
+        "baselineHash": first["baseline"]["hash"],
+        "baselineEvidenceHash": fingerprint(first["baseline"]),
+        "objectiveHash": fingerprint(first["objective"]),
+        "evaluatorHash": fingerprint(first["identity"]),
+        "strategyHash": fingerprint(
+            [
+                meta["config"]["strategy"],
+                {k: v for k, v in sources.items() if k.startswith("planner:")},
+                runtime["guidance.py"],
+                runtime["learning.py"],
+            ]
+        ),
+        "workerHash": runtime["workerIdentity"],
+        "holdoutCommitment": meta["commitment"],
     }
 
 
@@ -146,7 +238,9 @@ def _matf_profile(state):
     }
 
 
-def _task_card(run, manifest, identity):
+def _task_card(run, manifest, identity, runtime, policy):
+    from .promotion import qualification_profile
+
     config = manifest["config"]
     group = manifest["groups"][0]["id"]
     first = read_json(run / "groups" / group / "state.json")
@@ -164,16 +258,10 @@ def _task_card(run, manifest, identity):
                     and isfinite(value)
                 }
             )
-    thresholds = {
-        output: rules[key]
-        for output, candidates in (
-            ("mae", ("all_vs_original_mae", "mae")),
-            ("p99", ("pixel_vs_original_p99", "p99")),
-            ("max", ("pixel_vs_original_max", "max")),
-        )
-        for key in candidates
-        if key in rules
-    }
+    thresholds = quality_limits(objective)
+    qualification = qualification_profile(objective)
+    if "qualification" in objective and qualification is None:
+        raise Blocked("invalid_qualification")
     model = objective.get("cost_model")
     unit = model.get("unit") if isinstance(model, dict) else None
     if unit not in ("matf_arch_llvm_schedule_proxy_v1", "weighted_llvm_ir_proxy"):
@@ -185,6 +273,9 @@ def _task_card(run, manifest, identity):
         "intent": config["intent"],
         "selection": config["selection"],
         "provider": identity,
+        "identity": _frozen_identity(manifest, first, runtime),
+        "qualification": qualification,
+        "executionPolicy": policy,
         "budget": {
             **config["budget"],
             "totalSlots": config["budget"]["rounds"]
@@ -245,7 +336,15 @@ class Journal:
 
     def event(self, kind, phase, **details):
         events = self.state["events"]
-        events.append({"seq": len(events) + 1, "kind": kind, "phase": phase, **details})
+        events.append(
+            {
+                "seq": len(events) + 1,
+                "at": utc_now(),
+                "kind": kind,
+                "phase": phase,
+                **details,
+            }
+        )
         atomic_write(self.path, self.state)
 
     def transition(self, execution, kind, phase, reason=None):
@@ -253,22 +352,20 @@ class Journal:
         self.event(kind, phase)
 
 
-def _prepare(run, project_path, provider_kind, trust, delivery):
+def _prepare(run, project_path, provider_kind, trust, delivery, policy):
+    started = utc_now()
     if run.exists() or run.is_symlink():
         raise Blocked("run_conflict")
     if delivery.exists() or delivery.is_symlink():
         raise Blocked("delivery_conflict")
     _, identity = _provider(provider_kind)
-    runtime = _runtime()
-    project = Project.load(project_path)
-    if project.strategy != "direct" and runtime["guidance.py"] is None:
-        raise Blocked("guidance_unavailable")
+    runtime = _runtime(policy)
     with tempfile.TemporaryDirectory(prefix=".autonomy-", dir=run.parent) as stage:
         staged = Path(stage) / "run"
-        experiment = Experiment(staged)
+        experiment = ManagedExperiment(staged, policy)
         experiment.init(project_path, trust_plugin=trust)
         meta = read_json(experiment.manifest)
-        if _runtime() != runtime or _provider(provider_kind)[1] != identity:
+        if _runtime(policy) != runtime or _provider(provider_kind)[1] != identity:
             raise Blocked("provider_changed")
         journal = Journal(
             staged,
@@ -280,15 +377,36 @@ def _prepare(run, project_path, provider_kind, trust, delivery):
                 "runtime": runtime,
                 "deliveryId": secrets.token_hex(24),
                 "runBinding": fingerprint(str(run)),
-                "taskCard": _task_card(staged, meta, identity),
+                "preparedFrom": started,
+                "taskCard": _task_card(staged, meta, identity, runtime, policy),
                 "events": [],
                 "pendingResponse": None,
             },
         )
+        journal.state["freezeHash"] = _freeze_hash(journal.state)
         journal.transition("prepared", "prepared", "prepare")
         if run.exists() or run.is_symlink():
             raise Blocked("run_conflict")
         staged.rename(run)
+
+
+def _freeze_hash(state):
+    return fingerprint(
+        {
+            key: state[key]
+            for key in (
+                "deliveryId",
+                "journalRevision",
+                "provider",
+                "preparedFrom",
+                "protocolHash",
+                "runBinding",
+                "runtime",
+                "taskCard",
+                "version",
+            )
+        }
+    )
 
 
 def _validate_prepared(run, journal, project_path, provider_kind, delivery):
@@ -320,14 +438,20 @@ def _validate_prepared(run, journal, project_path, provider_kind, delivery):
             raise Blocked("run_conflict")
     if state.get("journalRevision") != JOURNAL_REVISION:
         if (
-            state.get("journalRevision") is None
+            state.get("journalRevision") in (None, 2)
             and metadata["phase"] == "audited"
             and _verify_delivery(delivery, journal)
         ):
             return metadata
         raise Blocked("unsupported_autonomy_journal")
-    expected = _task_card(run, metadata, state["provider"])
-    if expected != state["taskCard"]:
+    policy = state["taskCard"].get("executionPolicy", {})
+    if (
+        state.get("freezeHash") != _freeze_hash(state)
+        or _execution_policy(policy.get("mode"), policy.get("timeoutSeconds")) != policy
+    ):
+        raise Blocked("task_card_changed")
+    expected = _task_card(run, metadata, state["provider"], state["runtime"], policy)
+    if fingerprint(expected) != fingerprint(state["taskCard"]):
         raise Blocked("task_card_changed")
     _verify_round_origins(run, journal, metadata)
     return metadata
@@ -372,8 +496,7 @@ class GuidedProvider:
             raise Blocked("provider_unavailable") from None
         if identity != state["provider"]:
             raise Blocked("provider_changed")
-        if _runtime() != state["runtime"]:
-            raise Blocked("guidance_changed")
+        _check_runtime(state)
         sent = request
         if not self.direct:
             from .guidance import enrich_request
@@ -397,6 +520,7 @@ class GuidedProvider:
                 "search",
                 **details,
                 disposition="transport_error",
+                usage=getattr(current, "usage", {}),
                 durationMs=round((monotonic() - start) * 1000),
             )
             raise
@@ -411,6 +535,7 @@ class GuidedProvider:
             "search",
             **details,
             disposition="received",
+            usage=getattr(current, "usage", {}),
             responseHash=fingerprint(decode_batch(proposal, request["slots"])),
             durationMs=round((monotonic() - start) * 1000),
         )
@@ -418,6 +543,40 @@ class GuidedProvider:
 
 
 def _verify_round_origins(run, journal, metadata):
+    state = journal.state
+    events = state["events"]
+    phases = {event["kind"] for event in events}
+    if (
+        metadata["phase"] != "search"
+        and "locking" not in phases
+        or metadata["phase"] in ("auditing", "audited")
+        and "auditing" not in phases
+    ):
+        raise Blocked("external_round")
+    if (
+        metadata["protocol_hash"] != state["protocolHash"]
+        or fingerprint({"config": metadata["config"], "sources": metadata["sources"]})
+        != state["protocolHash"]
+    ):
+        raise Blocked("run_conflict")
+    if metadata["groups"] != [
+        {k: v for k, v in row.items() if k != "baselineCost"}
+        for row in state["taskCard"]["groups"]
+    ]:
+        raise Blocked("run_conflict")
+    measurements = {
+        (e["group"], e["candidate"]): e["evidenceHash"]
+        for e in events
+        if e["kind"] == "slot_measured"
+    }
+    seals = {
+        (e["group"], e["round"]): e["evidenceHash"]
+        for e in events
+        if e["kind"] == "round_completed"
+    }
+    audited = {
+        e["group"]: e["evidenceHash"] for e in events if e["kind"] == "audit_recorded"
+    }
     received = {
         (event.get("group"), event.get("round")): event.get("responseHash")
         for event in journal.state["events"]
@@ -443,6 +602,47 @@ def _verify_round_origins(run, journal, metadata):
             for number, rows in rounds.items()
         ):
             raise Blocked("external_round")
+        if (
+            ledger["holdout_commitment"] != metadata["commitment"]
+            or ledger["limits"]
+            != {k: metadata["config"]["budget"][k] for k in ("rounds", "batch")}
+            or _frozen_identity(metadata, ledger, state["runtime"])
+            != state["taskCard"]["identity"]
+        ):
+            raise Blocked("group_identity_changed")
+        for row in ledger["attempts"]:
+            if "proposal" in row and row["status"] != "reserved":
+                if measurements.get((key, row["id"])) != fingerprint(row):
+                    raise Blocked("measurement_changed")
+        for (group_id, number), seal in seals.items():
+            if group_id == key and (
+                number > len(ledger["rounds"])
+                or _round_evidence(ledger, number) != seal
+            ):
+                raise Blocked("measurement_changed")
+        if key in audited:
+            audit_path = run / "groups" / key / "audit.json"
+            if (
+                fingerprint(ledger["audit"]) != audited[key]
+                or not audit_path.is_file()
+                or fingerprint(read_json(audit_path)) != audited[key]
+            ):
+                raise Blocked("audit_changed")
+        elif metadata["phase"] == "audited":
+            raise Blocked("audit_changed")
+        try:
+            validate_lineage(ledger)
+        except (EvidenceError, KeyError, TypeError, ValueError):
+            raise Blocked("lineage_changed") from None
+
+
+def _round_evidence(ledger, number):
+    return fingerprint(
+        [
+            ledger["rounds"][number - 1],
+            [row for row in ledger["attempts"] if row["round"] == number],
+        ]
+    )
 
 
 def _record_rounds(journal, status):
@@ -459,7 +659,16 @@ def _record_rounds(journal, status):
                 pending = state.get("pendingResponse")
                 if pending and (pending["group"], pending["round"]) == key:
                     state["pendingResponse"] = None
-                journal.event("round_completed", "search", group=key[0], round=number)
+                ledger = read_json(
+                    journal.path.parent / "groups" / key[0] / "state.json"
+                )
+                journal.event(
+                    "round_completed",
+                    "search",
+                    group=key[0],
+                    round=number,
+                    evidenceHash=_round_evidence(ledger, number),
+                )
 
 
 def _search(experiment, journal, provider, status, metadata):
@@ -491,28 +700,29 @@ def _search(experiment, journal, provider, status, metadata):
 
 
 def _verify_delivery(path, journal):
+    from .verification import verify_delivery
+
     try:
-        if (
-            not path.is_dir()
-            or path.is_symlink()
-            or {p.name for p in path.iterdir()} != FILES | {"SHA256SUMS"}
-        ):
-            return False
-        if any(not p.is_file() or p.is_symlink() for p in path.iterdir()):
-            return False
-        expected = "".join(f"{digest(path / name)}  {name}\n" for name in sorted(FILES))
-        return (path / "SHA256SUMS").read_text() == expected and read_json(
-            path / "delivery.json"
-        ) == _delivery_identity(journal)
+        result = verify_delivery(
+            path, expected_sha256=journal.state.get("deliveryDigest")
+        )
+        return (
+            result["valid"]
+            and read_json(path / "delivery.json") == _delivery_identity(journal)
+            and fingerprint(read_json(path / "task-card.json"))
+            == fingerprint(journal.state["taskCard"])
+        )
     except (OSError, ValueError):
         return False
 
 
 def _delivery_identity(journal):
+    current = journal.state.get("journalRevision") == JOURNAL_REVISION
     return {
-        "version": VERSION,
+        "version": 2 if current else 1,
         "id": journal.state["deliveryId"],
         "protocolHash": journal.state["protocolHash"],
+        **({"runtimeHash": fingerprint(journal.state["runtime"])} if current else {}),
     }
 
 
@@ -520,6 +730,7 @@ def _write_delivery(experiment, journal, output):
     from ispopt.studio.__main__ import html_document, json_payload
     from ispopt.studio.data import _dataset, workflow_case
     from .review import export
+    from .provenance import build_nodes
 
     if output.exists() or output.is_symlink():
         if not _verify_delivery(output, journal):
@@ -527,7 +738,8 @@ def _write_delivery(experiment, journal, output):
         return
     with tempfile.TemporaryDirectory(prefix=".delivery-", dir=output.parent) as package:
         stage = Path(package) / "bundle"
-        export(experiment.report(), stage)
+        summary = experiment.report()
+        export(summary, stage)
         delivered = {
             **journal.state,
             "execution": "delivered",
@@ -537,6 +749,7 @@ def _write_delivery(experiment, journal, output):
                 {
                     "seq": len(journal.state["events"]) + 1,
                     "kind": "delivered",
+                    "at": utc_now(),
                     "phase": "delivery",
                 },
             ],
@@ -545,7 +758,18 @@ def _write_delivery(experiment, journal, output):
             [workflow_case(experiment.directory, 1, autonomy_record=delivered)]
         )
         card = journal.state["taskCard"]
+        delivery = _delivery_identity(journal)
+        evidence = build_nodes(
+            experiment.directory,
+            delivered,
+            summary=summary,
+            card=card,
+            delivery=delivery,
+            studio=telemetry,
+        )
+        telemetry["cases"][0]["evidence"] = evidence
         staged = {
+            "nodes.json": json_payload(evidence) + "\n",
             "studio.json": json_payload(telemetry) + "\n",
             "studio.html": html_document(telemetry),
             "task-card.json": json.dumps(card, ensure_ascii=False, indent=2) + "\n",
@@ -562,6 +786,10 @@ def _write_delivery(experiment, journal, output):
             raise Blocked("delivery_invalid")
         if output.exists() or output.is_symlink():
             raise Blocked("delivery_conflict")
+        # Persist the trusted digest *before* atomic publication, so even a crash
+        # immediately after rename cannot turn an untrusted replacement into evidence.
+        journal.state["deliveryDigest"] = digest(stage / "SHA256SUMS")
+        journal.event("bundle_sealed", "delivery")
         stage.rename(output)
 
 
@@ -625,10 +853,35 @@ def _card_markdown(card):
         "A group uses its frozen evaluation and selection rules for every slot. Transport is limited to three attempts per round, with no automatic provider switch.",
         "Independent acceptance is after lock. A failed or interrupted audit restores the original according to the workflow protocol.",
     ]
+    if "executionPolicy" in card:
+        policy, identity = card["executionPolicy"], card["identity"]
+        lines.extend(
+            [
+                "",
+                "## Execution and traceability",
+                "",
+                f"Evaluator isolation `{policy['mode']}`, timeout {policy['timeoutSeconds']} s per operation.",
+                "Only transient development failures may be retried once. Independent acceptance has a single attempt.",
+                "Process mode requires trusted local code. Sandbox mode requires an enforced OS backend.",
+                f"Baseline graph SHA-256 `{identity['baselineHash']}`.",
+                f"Strategy SHA-256 `{identity['strategyHash']}`.",
+                f"Evaluator SHA-256 `{identity['evaluatorHash']}`.",
+                "A sample-exact result concerns the measured inputs only. Physical area and RTL remain unverified.",
+            ]
+        )
     return "\n".join(lines) + "\n"
 
 
-def execute(run, project, provider_kind, trust, *, prepare_only=False):
+def execute(
+    run,
+    project,
+    provider_kind,
+    trust,
+    *,
+    prepare_only=False,
+    isolation=None,
+    worker_timeout=None,
+):
     run = Path(run).resolve()
     delivery = run.with_name(run.name + "-delivery")
     with _exclusive(run):
@@ -638,10 +891,20 @@ def execute(run, project, provider_kind, trust, *, prepare_only=False):
                 raise Blocked("run_conflict")
             if project is None or provider_kind is None:
                 raise Blocked("prepare_required")
-            _prepare(run, project, provider_kind, trust, delivery)
+            policy = _execution_policy(
+                isolation or "process",
+                180 if worker_timeout is None else worker_timeout,
+            )
+            _prepare(run, project, provider_kind, trust, delivery, policy)
         journal = Journal(run, read_json(path))
         metadata = _validate_prepared(run, journal, project, provider_kind, delivery)
         state = journal.state
+        policy = state["taskCard"].get("executionPolicy", {})
+        if (isolation is not None and isolation != policy.get("mode")) or (
+            worker_timeout is not None
+            and worker_timeout != policy.get("timeoutSeconds")
+        ):
+            raise Blocked("execution_policy_changed")
         if prepare_only:
             return state["taskCard"]
         if delivery.exists() or delivery.is_symlink():
@@ -650,15 +913,19 @@ def execute(run, project, provider_kind, trust, *, prepare_only=False):
             ):
                 raise Blocked("delivery_conflict")
             if state["execution"] != "delivered":
+                state["deliveryDigest"] = digest(delivery / "SHA256SUMS")
                 journal.transition("delivered", "delivered", "delivery")
-            return {"execution": "delivered", "delivery": str(delivery)}
-        experiment = Experiment(run)
+            return {
+                "execution": "delivered",
+                "delivery": str(delivery),
+                "sha256sums_sha256": digest(delivery / "SHA256SUMS"),
+            }
+        experiment = ManagedExperiment(run, policy, journal)
         phase = metadata["phase"]
         stage = PHASES.get(phase, "search")
         try:
+            _check_runtime(state)
             if phase != "audited":
-                if _runtime() != state["runtime"]:
-                    raise Blocked("guidance_changed")
                 try:
                     provider, identity = (
                         _provider(state["provider"]["kind"])
@@ -680,18 +947,32 @@ def execute(run, project, provider_kind, trust, *, prepare_only=False):
                 )
             if phase in ("search", "locking"):
                 stage = "lock"
+                _check_runtime(state)
                 _verify_round_origins(run, journal, metadata)
                 journal.event("locking", stage)
                 experiment.lock()
+                journal.event("locked", stage)
             if phase != "audited":
                 stage = "audit"
+                _check_runtime(state)
+                _verify_round_origins(run, journal, read_json(experiment.manifest))
                 journal.event("auditing", stage)
                 experiment.audit()
             stage = "delivery"
+            _check_runtime(state)
+            _verify_round_origins(run, journal, read_json(experiment.manifest))
+            # A pre-rename interruption can leave a seal but no public directory.
+            # Rebuild exclusively from the already committed audit, never reopen it.
+            state.pop("deliveryDigest", None)
             journal.event("delivering", stage)
             _write_delivery(experiment, journal, delivery)
+            state["deliveryDigest"] = digest(delivery / "SHA256SUMS")
             journal.transition("delivered", "delivered", "delivery")
-            return {"execution": "delivered", "delivery": str(delivery)}
+            return {
+                "execution": "delivered",
+                "delivery": str(delivery),
+                "sha256sums_sha256": digest(delivery / "SHA256SUMS"),
+            }
         except KeyboardInterrupt:
             journal.transition("blocked", "blocked", stage, "interrupted")
             raise Blocked("interrupted") from None
@@ -717,6 +998,16 @@ def main(command, argv):
         required=command == "prepare",
     )
     parser.add_argument("--trust-local-adapter", action="store_true")
+    parser.add_argument(
+        "--isolation",
+        choices=("process", "sandbox"),
+        help="freeze trusted subprocess or enforced sandbox at preparation",
+    )
+    parser.add_argument(
+        "--worker-timeout",
+        type=int,
+        help="freeze wall time per evaluator operation in seconds (1..3600)",
+    )
     if command == "prepare":
         parser.add_argument("--format", choices=("json", "markdown"), default="json")
     args = parser.parse_args(argv)
@@ -727,6 +1018,8 @@ def main(command, argv):
             args.provider,
             args.trust_local_adapter,
             prepare_only=command == "prepare",
+            isolation=args.isolation,
+            worker_timeout=args.worker_timeout,
         )
     except Blocked as error:
         print(

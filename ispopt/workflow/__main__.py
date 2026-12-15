@@ -1,30 +1,58 @@
+"""Command routing for the ISP workflow."""
+
 import sys
 
-from .cli import main, parse_args
 
-if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
-    print(
-        "Autonomous commands: prepare RUN PROJECT, auto RUN. Use COMMAND --help for options.\n"
-    )
-
-if len(sys.argv) > 1 and sys.argv[1] in ("prepare", "auto"):
-    from .autonomous import main as autonomous_main
-
-    raise SystemExit(autonomous_main(sys.argv[1], sys.argv[2:]))
-
-if len(sys.argv) > 1 and sys.argv[1] in (
-    "ask",
-    "tell",
-    "run",
-    "resume",
-    "lock",
-    "audit",
-):
-    parsed = parse_args(sys.argv[1:])
-    if (parsed.run.resolve() / "autonomy.json").exists():
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    command = argv[0] if argv else None
+    if command in ("-h", "--help"):
         print(
-            "autonomous_run: use python3 -m ispopt.workflow auto RUN", file=sys.stderr
+            "Operational commands:\n"
+            "  scaffold DIRECTORY   Create an editable point-kernel smoke project.\n"
+            "  doctor PROJECT       Check assets and provider configuration offline.\n"
+            "  prepare RUN PROJECT  Freeze a project and produce the task card.\n"
+            "  auto RUN             Execute or resume the frozen autonomous workflow.\n"
+            "  inspect RUN          Observe saved progress and blockers without waiting.\n"
+            "  verify               Validate the proof for a completed delivery.\n"
+            "  replay               Review or replay recorded workflow learning.\n"
+            "  promote MATRIX       Check strategy promotion and rollback evidence.\n"
+            "Use COMMAND --help for options. Manual commands follow below.\n"
         )
-        raise SystemExit(2)
+    if command in ("prepare", "auto"):
+        from .autonomous import main as autonomous_main
 
-raise SystemExit(main())
+        return autonomous_main(command, argv[1:])
+    if command in ("scaffold", "doctor", "inspect"):
+        from .operations import main as operations_main
+
+        return operations_main(command, argv[1:])
+    if command == "verify":
+        from .verification import main as verification_main
+
+        return verification_main(argv[1:])
+    if command == "replay":
+        from .learning import main as learning_main
+
+        return learning_main(argv[1:])
+
+    if command == "promote":
+        from .promotion import main as promotion_main
+
+        return promotion_main(argv[1:])
+
+    from .cli import main as manual_main, parse_args
+
+    if command in ("ask", "tell", "run", "resume", "lock", "audit"):
+        parsed = parse_args(argv)
+        if (parsed.run.resolve() / "autonomy.json").exists():
+            print(
+                "autonomous_run: use python3 -m ispopt.workflow auto RUN",
+                file=sys.stderr,
+            )
+            return 2
+    return manual_main(argv)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

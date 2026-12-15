@@ -10,7 +10,7 @@
 <a class="skip-link" href="#review">跳到评审内容</a>
 <header class="topbar">
   <a class="brand" href="#review"><span class="brand-mark" data-icon="network"></span><div><strong>CModel Studio</strong><span>算法结构评审</span></div></a>
-  <nav aria-label="工作台视图" class="top-nav"><a href="#review">概览</a><a id="autonomy-link" href="#autonomy" hidden>自主优化</a><a href="#evolution">实验过程</a><a href="#algorithm">算法 DAG</a><a href="#quality">画质工具</a><a href="#conclusion">工程结论</a></nav>
+  <nav aria-label="工作台视图" class="top-nav"><a href="#review">概览</a><a id="autonomy-link" href="#autonomy" hidden>自主优化</a><a id="run-evidence-link" href="#run-evidence" hidden>运行证据</a><a href="#evolution">实验过程</a><a href="#algorithm">算法 DAG</a><a href="#quality">画质工具</a><a href="#conclusion">工程结论</a></nav>
   <div id="watch" class="watch" hidden><span id="watch-status" role="status"></span><button type="button" id="watch-toggle">暂停</button></div>
   <label class="import"><span data-icon="upload"></span>导入实验<input type="file" id="import" aria-label="导入实验 JSON" accept=".json,application/json"></label>
 </header>
@@ -43,6 +43,13 @@
         <div id="evidence-cards"></div>
       </section>
     </div>
+  </section>
+  <section id="run-evidence" class="panel evidence-run" aria-labelledby="run-evidence-title" hidden>
+    <div class="section-head">
+      <div><h2 id="run-evidence-title">运行证据</h2><p id="run-evidence-scope"></p></div>
+      <a class="action-link" href="#evolution">方案派生与验收</a>
+    </div>
+    <div id="run-evidence-body"></div>
   </section>
   <section id="evolution" class="panel evolution" aria-labelledby="evolution-title">
     <div class="section-head"><div><span class="eyebrow"><span data-icon="branch"></span>实验记录</span><h2 id="evolution-title">方案派生与验收</h2><p id="evolution-caption"></p></div><a class="action-link" href="#algorithm"><span data-icon="network"></span>算法 DAG</a></div>

@@ -103,12 +103,13 @@ function validate(payload) {
     if (typeof project?.id !== "string" || !Array.isArray(project.groups) || !project.groups.length || project.groups.length > 40) {
       throw new Error("实验需要有效 ID 和至少一个策略组。");
     }
+    const hasExecutionEvidence = StudioRunEvidence.validate(project);
     for (const group of project.groups) {
       if (typeof group?.id !== "string" || !Array.isArray(group.attempts) || group.attempts.length > 2000 ||
         group.attempts.some(attempt => typeof attempt?.id !== "string")) {
         throw new Error("策略组需要有效 ID 和候选记录。");
       }
-      if (group.evolution != null) validateEvolution(group.evolution, group);
+      if (group.evolution != null || hasExecutionEvidence) validateEvolution(group.evolution, group, hasExecutionEvidence);
     }
   }
   return payload;
@@ -194,6 +195,14 @@ function render() {
   write("footer-source", [project.id, project.source, "Studio JSON v" + dataset.version].filter(Boolean).join(" · "));
   write("search-summary", armLabel(group) + " · " + group.attempts.length + " 个候选");
   renderAutonomy();
+  StudioRunEvidence.render({
+    project, group, attempt: state.attempt,
+    onGroup: useGroup,
+    onCandidate(id) {
+      useAttempt(id);
+      byId("candidate-review").scrollIntoView({block:"start"});
+    },
+  });
   renderReview();
   renderEvolution();
   renderGraph();
@@ -1147,7 +1156,7 @@ const evolutionKinds = {baseline:"原版", attempt:"候选", lock:"锁定供验�
 const evolutionEdges = {parent:"版本派生", decision:"实验选择与验收", feedback:"有记录的规划参考"};
 const evolutionFocus = new Map();
 
-function validateEvolution(graph, group) {
+function validateEvolution(graph, group, requireLedgerBinding = false) {
   const badGraph = () => new Error("方案演化图需要有效的 version 1 节点与关系。");
   if (graph?.version !== 1 || !Array.isArray(graph.nodes) || !graph.nodes.length || graph.nodes.length > 2100 ||
       !Array.isArray(graph.edges) || graph.edges.length > 9000) throw badGraph();
@@ -1178,6 +1187,39 @@ function validateEvolution(graph, group) {
     edges.get(edge.source).add(key);
   }
   if (evolutionOrder(graph).length !== graph.nodes.length) throw badGraph();
+  if (requireLedgerBinding) {
+    const root = ids.get("original");
+    const audit = group.audit;
+    const lock = ids.get("lock");
+    const measured = ids.get("audit");
+    const retained = ids.get("retained");
+    const retainedStatus = audit?.fallback ? "fallback" : audit?.outcome === "passed" ? "retained" : "unverified";
+    if (root?.kind !== "baseline" || lock?.kind !== "lock" || measured?.kind !== "audit" ||
+        retained?.kind !== "retained" || !audit || ids.size !== attemptIds.size + 4 ||
+        lock.attemptId !== group.locked || measured.attemptId !== group.locked ||
+        retained.attemptId !== group.retained || lock.cost !== ids.get(group.locked)?.cost ||
+        measured.cost !== audit.cost || measured.status !== audit.status ||
+        retained.cost !== group.retainedCost || retained.status !== retainedStatus) throw badGraph();
+    const requiredDecisions = new Set([
+      JSON.stringify([group.locked,"lock"]),
+      JSON.stringify(["lock","audit"]),
+      JSON.stringify(["audit","retained"]),
+    ]);
+    const requiredParents = new Set();
+    for (const attempt of group.attempts) {
+      const node = ids.get(attempt.id);
+      if (node?.kind !== "attempt" || node.attemptId !== attempt.id ||
+          node.status !== attempt.category ||
+          ["round","slot","cost","parent"].some(field => node[field] !== attempt[field])) throw badGraph();
+      if (attempt.usableParent) requiredParents.add(JSON.stringify([attempt.parent,attempt.id]));
+    }
+    for (const edge of graph.edges) {
+      const key = JSON.stringify([edge.source,edge.target]);
+      if ((edge.kind === "decision" && !requiredDecisions.delete(key)) ||
+          (edge.kind === "parent" && !requiredParents.delete(key))) throw badGraph();
+    }
+    if (requiredDecisions.size || requiredParents.size) throw badGraph();
+  }
 }
 
 function evolutionOrder({nodes,edges}) {

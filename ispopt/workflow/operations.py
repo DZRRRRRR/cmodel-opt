@@ -124,7 +124,7 @@ def _invalid_asset_roles(manifest):
     return missing
 
 
-def doctor(manifest, provider_kind=None):
+def doctor(manifest, provider_kind=None, *, isolation="process", worker_timeout=180):
     """Static check. Never initialize the adapter or send a provider request."""
     report = {
         "status": "checked",
@@ -137,6 +137,7 @@ def doctor(manifest, provider_kind=None):
         "project": None,
         "assets": {},
         "provider": {"kind": provider_kind, "state": "not_selected"},
+        "worker": None,
         "blockers": [],
         "warnings": [],
         "prepareChecks": [],
@@ -252,6 +253,33 @@ def doctor(manifest, provider_kind=None):
             "baseline_checks",
             "Prepare checks the evaluator and baseline with the real toolchain and quality rules.",
         )
+
+    from .worker import WorkerError, worker_identity
+
+    try:
+        worker = worker_identity({"mode": isolation, "timeoutSeconds": worker_timeout})
+    except WorkerError as error:
+        add(
+            "blockers",
+            error.code,
+            "Selected evaluator worker or sandbox backend is not available under the static configuration.",
+        )
+    else:
+        report["worker"] = {
+            key: worker[key] for key in ("mode", "timeoutSeconds", "backend")
+        }
+        if isolation == "sandbox":
+            if report["project"] and report["project"]["adapter"] == "matf-arch":
+                add(
+                    "blockers",
+                    "sandbox_adapter_unsupported",
+                    "The built-in MATF preset needs process isolation or a separately declared sandbox adapter.",
+                )
+            add(
+                "prepareChecks",
+                "sandbox_application",
+                "Prepare tests whether the operating system can enforce the sandbox and stage the project assets.",
+            )
 
     if provider_kind is not None:
         from .autonomous import _provider
@@ -447,6 +475,22 @@ _BLOCK_CODES = frozenset(
         "task_card_changed",
         "unsupported_autonomy_journal",
         "workflow_failed",
+        "audit_changed",
+        "execution_policy_changed",
+        "group_identity_changed",
+        "invalid_execution_policy",
+        "invalid_qualification",
+        "lineage_changed",
+        "measurement_changed",
+        "runtime_incomplete",
+        "sandbox_unavailable",
+        "sandbox_path_overlap",
+        "sandbox_holdout_alias",
+        "sandbox_adapter_unsupported",
+        "worker_unavailable",
+        "worker_policy_invalid",
+        "worker_timeout",
+        "worker_crashed",
     }
 )
 
@@ -518,6 +562,18 @@ def _journal_progress(journal, metadata, groups):
     )
 
 
+def _journal_worker(journal):
+    if journal is None:
+        return None
+    policy = journal.get("taskCard", {}).get("executionPolicy")
+    if not policy:
+        return None
+    mode = policy.get("mode")
+    if mode not in ("process", "sandbox"):
+        raise SnapshotError("invalid_autonomy_journal")
+    return {"mode": mode, "timeoutSeconds": _int(policy["timeoutSeconds"], 1, 3600)}
+
+
 def _recovery(phase, execution, blocker, groups):
     if execution == "delivered":
         return "verify_delivery"
@@ -532,9 +588,21 @@ def _recovery(phase, execution, blocker, groups):
         "run_conflict",
         "task_card_changed",
         "unsupported_autonomy_journal",
+        "audit_changed",
+        "group_identity_changed",
+        "lineage_changed",
+        "measurement_changed",
     ):
         return "review_ledger_integrity"
-    if blocker in ("guidance_changed", "provider_changed", "provider_unavailable"):
+    if blocker in (
+        "guidance_changed",
+        "provider_changed",
+        "provider_unavailable",
+        "execution_policy_changed",
+        "runtime_incomplete",
+        "sandbox_unavailable",
+        "worker_unavailable",
+    ):
         return "restore_frozen_configuration_then_auto"
     if blocker == "delivery_conflict":
         return "review_delivery_conflict_then_auto"
@@ -601,6 +669,7 @@ def _snapshot(run, root):
         "blocker": blocker,
         "provider": provider,
         "delivery": delivery,
+        "worker": _journal_worker(journal),
         "progress": {
             "completedRounds": completed,
             "totalRounds": rounds * len(groups),
@@ -657,6 +726,10 @@ def _markdown(report, command):
                 f"- Budget: {project['groups']} groups × {budget['rounds']} rounds × {budget['batch']} slots = {project['totalSlots']} slots"
             )
             lines.append(f"- Declared dependencies: {project['declaredDependencies']}")
+        if worker := report["worker"]:
+            lines.append(
+                f"- Worker: {worker['mode']}, {worker['backend']}, {worker['timeoutSeconds']} seconds per operation"
+            )
         provider = report["provider"]
         lines.append(
             f"- Provider: {provider['kind'] or 'unselected'}, {provider['state']}"
@@ -727,6 +800,10 @@ def main(command, argv):
     parser.add_argument(target, type=Path)
     if command == "doctor":
         parser.add_argument("--provider", choices=("local", "openai-compatible"))
+        parser.add_argument(
+            "--isolation", choices=("process", "sandbox"), default="process"
+        )
+        parser.add_argument("--worker-timeout", type=int, default=180)
     if command != "scaffold":
         parser.add_argument("--format", choices=("json", "markdown"), default="json")
     args = parser.parse_args(argv)
@@ -742,7 +819,12 @@ def main(command, argv):
             print(json.dumps({"status": "blocked", "code": code}), file=sys.stderr)
             return 2
     elif command == "doctor":
-        result = doctor(args.project, args.provider)
+        result = doctor(
+            args.project,
+            args.provider,
+            isolation=args.isolation,
+            worker_timeout=args.worker_timeout,
+        )
     else:
         try:
             result = inspect(args.run)

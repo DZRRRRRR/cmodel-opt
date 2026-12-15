@@ -467,7 +467,7 @@ def build_evolution(group, baseline):
     return graph
 
 
-def validate_evolution(graph):
+def validate_evolution(graph, *, group=None):
     """Reject malformed topology before it enters a portable dataset."""
     if (
         not isinstance(graph, dict)
@@ -588,3 +588,62 @@ def validate_evolution(graph):
         del degree[node]
     if degree:
         raise ValueError("proposal graph contains a cycle")
+    if group is not None:
+        _validate_evolution_binding(by_id, seen, group)
+
+
+def _validate_evolution_binding(nodes, edges, group):
+    """Bind a delivery graph to the independently checked Studio ledger group."""
+    expected = {"original", "lock", "audit", "retained"}
+    attempt_ids = {row["id"] for row in group["attempts"]}
+    if set(nodes) != expected | attempt_ids:
+        raise ValueError("proposal graph omits or invents candidate or decision nodes")
+    parent_edges = set()
+    for row in group["attempts"]:
+        key = row["id"]
+        node = nodes[key]
+        if (
+            node["kind"] != "attempt"
+            or any(
+                node.get(field) != row[field]
+                for field in ("round", "slot", "cost", "parent")
+            )
+            or node.get("status") != row["category"]
+        ):
+            raise ValueError("proposal graph candidate differs from the ledger")
+        if row["usableParent"]:
+            parent_edges.add((row["parent"], key, "parent"))
+    recorded_parent_edges = {edge for edge in edges if edge[2] == "parent"}
+    if parent_edges != recorded_parent_edges:
+        raise ValueError("proposal graph lineage differs from the recorded parents")
+    lock, audit, retained = nodes["lock"], nodes["audit"], nodes["retained"]
+    for key, node, attempt_id in (
+        ("lock", lock, group["locked"]),
+        ("audit", audit, group["locked"]),
+        ("retained", retained, group["retained"]),
+    ):
+        if node["kind"] != key or node["attemptId"] != attempt_id:
+            raise ValueError("proposal graph decision differs from the ledger")
+    recorded_decisions = {edge for edge in edges if edge[2] == "decision"}
+    audit_record = group["audit"]
+    retained_status = (
+        "fallback"
+        if audit_record["fallback"]
+        else "retained"
+        if audit_record["outcome"] == "passed"
+        else "unverified"
+    )
+    if (
+        recorded_decisions
+        != {
+            (group["locked"], "lock", "decision"),
+            ("lock", "audit", "decision"),
+            ("audit", "retained", "decision"),
+        }
+        or lock.get("cost") != nodes[group["locked"]].get("cost")
+        or audit.get("cost") != audit_record["cost"]
+        or audit.get("status") != audit_record["status"]
+        or retained.get("cost") != group["retainedCost"]
+        or retained.get("status") != retained_status
+    ):
+        raise ValueError("proposal graph lacks the recorded decision chain")

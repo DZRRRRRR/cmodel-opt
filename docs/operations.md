@@ -22,6 +22,8 @@ export ISPOPT_PROVIDER_COMMAND="$(python3 -c 'import json,sys; print(json.dumps(
 python3 -m ispopt.workflow doctor "$PROJECT" --provider local --format markdown
 ```
 
+若计划使用严格隔离，在 `doctor` 和 `prepare` 都指定 `--isolation sandbox`。预检检查后端是否存在，准备阶段验证系统会实际施加隔离。见 [评估器隔离](isolation.md)。
+
 真实模型可使用 `--provider openai-compatible`，通过运行环境提供 `ISPOPT_OPENAI_URL`、`ISPOPT_OPENAI_MODEL` 和 `ISPOPT_OPENAI_API_KEY`。URL 指向 chat completions 端点。模型配置和密钥由执行终端提供。
 
 `doctor` 使用真实准备入口的清单、冻结和提供方检查。它只检查文件、当前解释器和静态配置，不请求模型、不启动编译或导入适配器。JSON 和 Markdown 中的文件以角色和 SHA-256 标识。
