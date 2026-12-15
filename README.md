@@ -2,13 +2,35 @@
 
 启动前确定 CModel、IQ、可编辑范围、画质门槛、模型、预算和选择规则。启动后，AI 根据源码和开发实测提出结构改动，程序负责编译评测、反馈、锁定、独立盲验和打包。各轮无需人工选择父版本、放行候选或批准盲验。
 
-**[下载完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [打包验收记录](dist/verification.md) · [自主优化指南](docs/autonomous-workflow.md) · [离线工作台](docs/studio/index.html)
+**[下载 Workflow 2.0 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
 
-只想复盘已有结果时，下载工作台 HTML 后在浏览器打开，选择「MATF · 自主探索（单组）」。页面内已有脱敏开发轨迹和锁定结论，查看时不调用模型或评测器。
+## 先复核一次自动回退
+
+从仓库根目录或解压后的 `ispopt-workflow/` 运行以下命令。只需 Python 3.10+，无需模型、编译器、私有源码或图像。
+
+~~~sh
+python3 -m ispopt.workflow verify examples/workflow/verified-delivery \
+  --expected-sha256 cdf4190d7e35cf7800e33cf26bc8a56415891b822f1e28d36110432696b7b5dd \
+  --format markdown
+~~~
+
+这份[封存的软件夹具](examples/workflow/verified-delivery/report.md)演示了一个容易误判的结果。开发代理成本从 100 降到 80，独立验收越过画质上限，最终保留原版，节省 0%。命令返回 0 表示证据核验成功。加上 `--require-pilot` 应返回 3，演示数据没有试点资格。真实交接时从独立可信记录取得摘要。
+
+下载 [N0–N11 运行证据工作台](docs/studio/workflow-v2.html) 后打开，可从回退决定向前追到锁定项、开发读数、结构预测及任务卡。[MATF 历史工作台](docs/studio/index.html) 则展示真实模型的旧实验、图像对比和算法演化。两个页面都可离线查看。
+
+## 选择接入方式
+
+| 需求 | 入口 | 交付判断 |
+| --- | --- | --- |
+| 接入自己的 CModel、IQ 和评测器 | [适配器契约](ispopt/workflow/CONTRACT.md) · [工程接入手册](docs/production-workflow.md) | `scaffold → doctor → prepare`，启动前检查语义、数据边界、资源与画质门槛 |
+| 自主搜索与故障恢复 | [自主优化指南](docs/autonomous-workflow.md) · [算子卡与结构反馈](docs/learning.md) | `auto → inspect → replay`，按同组开发证据修复、换路、锁定并一次验收 |
+| 工程试点与策略晋级 | [隔离运行](docs/isolation.md) · [离线核验](docs/verification.md) · [策略门禁](docs/promotion.md) | 试点检查强制隔离、实际留出样本身份与完整验收。晋级另需真实跨模块配对矩阵 |
+
+本版发布对象是优化流程。面积工具保留[独立接口](docs/area-interface.md)。现有记录不足以证明新策略在真实跨模块工况上优于直接优化，也不代表芯片面积或硬件签核结果。
 
 ## 启动一次自主优化
 
-在仓库根目录准备好 [运行环境和模型配置](docs/autonomous-workflow.md) 后，先用 `prepare` 复现基线、检查任务卡。它不会调用模型。确认后执行 `auto`，运行期间不再等待逐轮确认。MATF 示例共 3 轮，每轮 2 个候选，优先选择开发样本逐位一致的合格改进。远程模型会收到任务说明、可编辑的整数源码和开发证据。
+在仓库根目录准备好 [运行环境和模型配置](docs/autonomous-workflow.md) 后，先用 `prepare` 复现基线、检查任务卡。它不会调用模型。确认后执行 `auto`，运行期间不再等待逐轮确认。以下 MATF 研究示例使用受信本机子进程，共 3 轮，每轮 2 个候选，优先选择开发样本逐位一致的合格改进。远程模型会收到任务说明、可编辑的整数源码和开发证据。强制沙箱试点需接入项目自己的适配器。
 
 ~~~sh
 RUN=.runs/matf-auto

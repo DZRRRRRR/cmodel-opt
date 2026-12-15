@@ -2,6 +2,8 @@
 
 工程师在开始前定好可修改的范围和判断好坏的规则。模型负责读原始算法、提出替代结构和解释失败，程序负责执行候选、计算指标、选择版本、盲验和交付。运行中不需要人挑父版本、修改提案、逐个确认候选或解锁留出集。
 
+首次审阅可先[离线复核九文件交付](industrial-acceptance.md)。以下点核和内置 MATF 依赖本机受信子进程。工程项目请按[接入手册](production-workflow.md)完成 `doctor`、`prepare --isolation sandbox --require-pilot` 和 `auto RUN --require-pilot`。启动前检查不过时直接阻断。沙箱后端不可用时，程序不会自动换成受信子进程。
+
 ## 先跑一次
 
 在仓库根目录准备 Python 3.10+、`requirements.txt` 中的依赖和支持 C++17、LLVM IR、UBSan 的 Clang。先用本地夹具检查环境，全程不调用外部模型。
@@ -87,6 +89,7 @@ AI 接收带有有序端口和整数函数体的算法图，从输出反推依�
 | 文件 | 可以复核的内容 |
 | --- | --- |
 | `task-card.md`、`task-card.json` | 启动条件、模型接入方式、冻结门槛摘要、候选预算 |
+| `nodes.json` | N0–N11 证据及父节点引用、提案调用、逐槽读数、回归、成本风险、前沿和验收身份 |
 | `studio.html`、`studio.json` | 自主决策、候选谱系、算法 DAG、资源、画质和最后处置 |
 | `report.md`、`summary.json` | 逐组过程与最终结论，配对模式下还包括可比性和未配对原因 |
 | `delivery.json`、`SHA256SUMS` | 本次交付身份与内容校验 |
@@ -96,12 +99,18 @@ AI 接收带有有序端口和整数函数体的算法图，从输出反推依�
 ## 只读复核
 
 ```sh
+python3 -m ispopt.workflow inspect "$RUN" --format markdown
+python3 -m ispopt.workflow replay "$RUN" --group single-01 --format markdown
 python3 -m ispopt.workflow status "$RUN"
 python3 -m ispopt.workflow report "$RUN" --format markdown
-python3 -m json.tool "${RUN}-delivery/summary.json"
-(cd "${RUN}-delivery" && shasum -a 256 -c SHA256SUMS)
+python3 -m ispopt.workflow verify "${RUN}-delivery" --format markdown
+python3 -m ispopt.workflow verify "${RUN}-delivery" --expected-sha256 "$TRUSTED_SHA256"
 ```
 
-`status` 查看实验阶段和各组轮次，终端退出结果与本机追踪页显示编排状态。即使因机器重启未写入阻断事件，仍可用同一环境重入恢复。拿到交付包后可单独执行后两条，不需要模型、私有账本或评测器。区分 `acceptance.status` 的执行状态与 `acceptance.outcome` 的验收结论。配对中另查 `comparison.unpaired`，缺少完整可比配对时不报告总体收益。
+`inspect` 读取已保存的进度和恢复建议。`replay` 只基于本组每轮此前的开发证据重算建议，按实际组名替换 `single-01`。`status` 查看实验阶段和各组轮次。即使因机器重启未写入阻断事件，仍可用同一环境重入恢复。
 
-已有真实模型完成一套三轮六槽 MATF 单组功能实测，记录包括候选、盲验和幂等重入。脚本示例验证编排，暂停的配对未形成效果比较。 [MATF 自主流程单组功能实测](autonomy-validation.md)
+仅有交付目录时可以单独执行 `verify`，无需模型、私有账本或评测器。`TRUSTED_SHA256` 来自生成端独立保存的 `sha256sums_sha256`。区分 `acceptance.status` 的执行状态与 `acceptance.outcome` 的验收结论。配对中另查 `comparison.unpaired`，缺少完整可比配对时不报告总体收益。
+
+工程试点的接收作业需在最后一条命令加 `--require-pilot`，检查任务卡、外部摘要、所有组的独立验收和实际样本集身份，对照运行还要完整配对。另加 `--require-improvement` 可检查至少一组探索结果保留了更低成本的候选。两者都不能代替[策略晋级门禁](promotion.md)。[完整退出码与证据边界](verification.md)
+
+旧版真实模型已完成一套三轮六槽 MATF 单组功能实测，记录包括候选、盲验和幂等重入。封存的旧版交付仍可按原版本核验，不会补写新版证据。脚本示例验证编排，暂停的配对未形成效果比较。 [MATF 自主流程单组功能实测](autonomy-validation.md)

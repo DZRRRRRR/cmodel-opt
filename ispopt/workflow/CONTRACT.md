@@ -1,6 +1,8 @@
-# ISP optimization workflow v1
+# ISP optimization workflow 2.0 · project v1 · delivery v2
 
 This interface packages experiment setup, search, comparison, acceptance, and handoff. A local run keeps private working state for reproducibility. The shareable deliverable contains process evidence, metrics, and the decision. Candidate source, sample contents and model inputs are private working state.
+
+The project manifest remains at version 1. The autonomous journal uses revision 3. A completed v1 delivery remains readable by the offline verifier. In-flight runs must use the version and environment that prepared them. A change of provider, runtime, scoring policy or frozen asset calls for a new run.
 
 ## Project manifest
 
@@ -38,7 +40,9 @@ A human owner prepares a versioned UTF-8 JSON file. Relative asset paths are res
 
 ## Trusted adapter
 
-A trusted adapter is a local Python module explicitly accepted with the initialization flag **--trust-local-adapter**. Python is loaded from the human-controlled declaration only, after file verification on subsequent invocations. It is ordinary trusted code with local process privileges. Its entry factory is:
+A trusted adapter is a local Python module explicitly accepted with the initialization flag **--trust-local-adapter**. Review the module and its declared dependencies before launch. Autonomous runs start a fresh worker for each adapter operation. Default `process` mode grants the worker the user's local file and network access. Explicit `sandbox` mode stages the declared files, withholds the holdout role until audit, and requires an operating system backend. Manual workflows load the trusted adapter locally. See [worker limits and dependencies](../../docs/isolation.md).
+
+The adapter factory signature is
 
 ~~~python
 def create_adapter(config: dict, project_dir: pathlib.Path):
@@ -61,15 +65,29 @@ The public objective can use **audit_sample_unit** with **samples** or **frame_p
 
 Evaluation fields are **passes**, **exact**, positive **cost**, **error** (finite nonnegative **mae**, **p99**, **max**) and optional **diagnostics** following the existing exploration engine shape. Adapters can attach evidence that is safe to expose to their system planner. Audit-only data must stay in the audit return value. Models submit task-native graph objects or supported graph edits. The adapter must reject unsupported forms before compiling. A trusted graph/compiler adapter is required for each representation. The workflow does not turn arbitrary C into a safe or editable model.
 
+### Autonomous controls
+
+- Declare the input frames and boundary, state, rounding and saturation contracts in `objective.graph`. Keep the representation and CModel validation in the adapter. The workflow checks common ordered DAG dependencies and records [semantics and resource evidence](../../docs/semantics.md).
+- Declare numerical limits in `objective.quality_limits`. A passing evaluation must meet them. A sample-exact evaluation must record zero aggregate errors. Every required `external_probe_limits` measurement must be present. Image maximum error is derived from the per-image maxima.
+- Optional `objective.assurance` binds development and holdout counts, units, required regressions, the design requirement and cost uncertainty. Optional `objective.qualification` declares the module, bit depth, raster and holdout split. See [the integration guide and examples](../../docs/production-workflow.md).
+- Both arms receive the same [design contract](../../docs/hypothesis.md). If `requireDesign` is true, each proposal must specify a mechanism family, affected paths, expected proxy deltas relative to its actual parent, preserved invariants and a measurable falsifier. Only guided requests carry the additional recommendations.
+- At independent audit, record `diagnostics.sample_set_hash` over the actual measured input samples. The [reference implementation](../../examples/workflow/sample_identity.py) keeps sample multiplicity and frame order. Pilot acceptance requires every group to identify the same measured sample set. A seed commitment alone cannot establish this.
+
 ## Commands and working state
 
 All commands run from the repository checkout via **python3 -m ispopt.workflow**. Specify **--group GROUP** for group-scoped commands in a comparison or repeated run. A single group defaults to **single-01**. Comparison groups are **direct-01**, **system-01**, and so on with one-based repeats.
 
 | Command | Effect |
 | --- | --- |
+| scaffold DIRECTORY | Create a project from the trusted point-kernel demonstration without overwriting a project |
+| doctor PROJECT [--provider PROVIDER] [--isolation MODE] | Check declared assets and static configuration without loading the adapter or calling a model |
 | init RUN PROJECT [--trust-local-adapter] | Validate and freeze the project, prepare independent group ledgers and a shared holdout commitment |
-| prepare RUN PROJECT --provider PROVIDER [--trust-local-adapter] [--format json\|markdown] | Freeze the autonomous task and provider identity, reproduce the baseline and show the task card without calling the provider |
-| auto RUN [PROJECT --provider PROVIDER] [--trust-local-adapter] | Start or resume autonomous search, lock, independent audit and atomic portable delivery |
+| prepare RUN PROJECT --provider PROVIDER [--trust-local-adapter] [--isolation MODE] [--worker-timeout SECONDS] [--require-pilot] | Freeze the autonomous task, runtime and provider, reproduce the baseline and show the task card without calling the provider |
+| auto RUN [PROJECT --provider PROVIDER] [--trust-local-adapter] [--require-pilot] | Start or resume autonomous search, lock, independent audit and atomic portable delivery. A new project also accepts the preparation worker options |
+| inspect RUN | Read the saved position, blocker and recovery guidance without waiting for the writer |
+| replay RUN [--group GROUP] | Recompute planning against the saved development history available before each round |
+| verify DELIVERY [--expected-sha256 DIGEST] [--require-pilot] [--require-improvement] | Validate an offline delivery and apply any requested gates |
+| promote MATRIX | Return a read-only strategy promotion, fallback or blocking decision from pinned comparison deliveries |
 | status RUN | Show phase and group budgets |
 | ask RUN [--group GROUP] | Obtain the persisted request for one pending round |
 | tell RUN FILE [--group GROUP] | Submit one complete batch. Use a hyphen for stdin |
@@ -84,7 +102,13 @@ Internally the workflow wraps the existing **Engine**. Each group has its own pr
 
 For autonomous tasks, **auto** is the launch confirmation. The prepared provider and runtime are frozen for search. Non-direct groups receive recorded autonomous guidance. New runs bind accepted batches to ledger slots before locking. Three transport attempts per round are allowed. Exhaustion or identity conflicts block the run rather than changing providers or accepting a manual batch. Read-only **status**, **report**, and **export** remain available. A verified existing delivery can be reopened without model calls or a second audit. [Autonomous operation and recovery](../../docs/autonomous-workflow.md)
 
-A project-level lock serializes phase transitions. Lock preflight verifies all groups before switching the experiment out of search. Only the auditor needs the root seed. Child ledgers receive the shared commitment during setup. Their provisional per-child seeds are removed before the experiment becomes visible. The wrapper stages the shared seed for a child only after the experiment-wide lock and removes it after audit work. Interrupted staging is reconciled before resuming. Search-phase child directories contain no seed file usable by the legacy single-run audit. The same experiment seed produces the same audit draw across groups when the adapter implements that contract. The audit uses each unique lock selected before the seed opens. Failed or interrupted acceptance falls back to the original according to Engine policy. The workflow closes search once locking begins. A fresh init creates an independent seed and fresh ledgers. Owners control the local filesystem and trusted code. File permissions and phase gates do not emulate a separately managed auditor or sandbox local programs.
+A project-level lock serializes phase transitions. Lock preflight verifies all groups before switching the experiment out of search. Child ledgers receive the shared commitment during setup. Their provisional per-child seeds are removed before the experiment becomes visible. The wrapper stages the shared seed for a child only after the experiment-wide lock and removes it after audit work. Interrupted staging is reconciled before resuming. The audit evaluates the lock fixed before the seed opens. Failed or interrupted acceptance falls back to the original according to Engine policy. The workflow closes search once locking begins. A fresh init creates an independent seed and fresh ledgers. Owners control the local filesystem and trusted code. Independently administered audit infrastructure remains a separate deployment decision.
+
+## Autonomous delivery
+
+The v2 package contains exactly `delivery.json`, `task-card.json`, `task-card.md`, `nodes.json`, `summary.json`, `report.md`, `studio.json`, `studio.html` and `SHA256SUMS`. The publisher verifies the staged files before atomic publication. Store the returned `sha256sums_sha256` in a separate trusted release record. The read-only verifier cross-checks the underlying evidence, selection, disposition, reports and HTML payload. Follow the [delivery schema](../../docs/contracts/delivery-v2.schema.json), [node schema](../../docs/contracts/nodes-v1.schema.json) and [verification contract](../../docs/verification.md).
+
+Pilot mode applies 12 admission checks before model dispatch. Receipt also requires a trusted digest, a v2 delivery, complete independent acceptance, a shared actual input-set identity and complete pairs for comparison runs. The separate improvement check requires a cheaper independently accepted result in at least one exploration group. A claim of strategy superiority additionally requires the [promotion matrix](../../docs/promotion.md). Neither gate verifies a physical chip implementation.
 
 ## Review interface
 
@@ -94,4 +118,6 @@ The orchestrator calls **review.summarize(experiment, groups)** followed by **re
 
 Each repeat in a paired comparison requires equal valid holdout commitments, positive equal baseline costs, identical sample units and equal valid sample counts. A verified execution-failure or interruption fallback may contribute its protocol-defined zero savings without a sample count. **fallback_sources** records which arm used that exception and its reason code. Unmatched repeats appear in **unpaired** with a fixed **reason_code**. The report publishes overall means only when every declared repeat is comparable.
 
-The first two checkout examples are planned at **examples/workflow/project.json** for the offline non-MATF demonstration and **examples/workflow/matf-arch.json** for the public MATF task. The offline example uses a local prewritten proposal adapter. Real model calls are opt-in through the existing provider options.
+If either arm reports a sample-set digest, both must report the same valid digest to form a comparable pair. Older deliveries that report neither retain the historical comparison rules and cannot qualify for a software pilot.
+
+Use [the point project](../../examples/workflow/project.json) for local smoke testing, [the MATF project](../../examples/workflow/matf-arch.json) for research and [the sealed delivery](../../examples/workflow/verified-delivery/report.md) for verification without model or evaluator calls.

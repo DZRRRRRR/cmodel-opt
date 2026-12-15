@@ -1,5 +1,7 @@
 # 接入新的 ISP 模块
 
+下面的点核示例使用受信子进程。接入工程试点时，按[软件接入手册](production-workflow.md)在 `adapter.objective` 声明图语义、三项误差、样本数量与单位、必测开发回归、成本不确定度和实测工况。使用[强制沙箱](isolation.md)隔离开发与验收。开发阶段不能依赖留出文件，模型只能通过已批准的 JSON 网关接收授权材料。
+
 `examples/workflow/` 提供一个 10 位黑电平校正、3/2 增益和饱和的点算子。它使用真实 C 编译和独立资源计费。离线提案由固定程序产生，用来验证实验流程。
 
 在仓库根目录预装 `requirements.txt` 中的依赖，并让支持 C++17、LLVM IR 和 UBSan 的 `clang++` 在 PATH 上。从空白运行目录开始：
@@ -44,7 +46,7 @@ python3 -m ispopt.studio --run "$workspace/run" \
 1. 在受信任的项目目录写一个版本化 manifest。每个资产角色引用真实文件。多文件实现、工具配置和黄金清单可列在 `assets.dependencies`。将 `adapter` 指向项目内的 `trusted:adapter.py:create_adapter`，并在初始化时显式接受该本地插件。
 2. 实现 `create_adapter(config, project_dir)`，返回具有 `name`、`objective`、`identity()`、`baseline()`、`normalize()`、`evaluate()` 和 `audit()` 的对象。先约定模型能够编辑的图或 C 表达形式，再让 `normalize()` 验证字段、输入范围、端口和代码边界。示例重用受限整数解析器。接入完整 C++ CModel 可将可信宿主与待提案函数隔离，并明确采用团队自己的编译和隔离体系。
 3. 在 `baseline()` 确认原版复现开发 golden。候选使用同一个冻结 IQ、编译设置、质量阈值和独立计费命令。评估返回 `passes`、`exact`、正的 `cost` 和 `error`。保持 `identity()` 可复现，记录实际文件、编译器版本、工具配置和外部版本依赖。示例同时记录工作区外于 manifest 目录的仓库计费实现哈希。
-4. `audit(graph_or_none, seed)` 按种子加载独立样本，多个组要从同一个种子得到同一批输入。收到 `None` 时验收原版。搜索和规划请求只接收当前运行的开发证据。在 `objective.audit_sample_unit` 指明验收单位。实际产品若要求权限级隔离，可将留出数据和评估进程交给独立验收环境。
+4. `audit(graph_or_none, seed)` 按种子加载独立样本，多个组要从同一个种子得到同一批输入。收到 `None` 时验收原版。搜索和规划请求只接收当前运行的开发证据。在 `objective.audit_sample_unit` 指明验收单位。试点验收还需用实际输入计算 `diagnostics.sample_set_hash`，见[样本集身份](promotion.md#验收样本集身份)。实际产品若要求权限级隔离，可将留出数据和评估进程交给独立验收环境。
 5. 替换脚本提案器时把项目的 `intent` 设为 `exploration`，用一套新目录初始化。可以通过 `ask` / `tell` 接收人工或 AI 提案，也可以显式配置 provider。冻结后若调整 IQ、门槛、工具或策略，使用独立的新运行。
 
 启用自主模式时用 `prepare RUN PROJECT --provider local --trust-local-adapter` 复现基线并审阅任务卡，再以 `auto RUN` 确认启动。步骤只在最前面确认一次。适配器应以规范化器检查候选图接口、语义范围和允许的编辑，以冻结的开发和留出评测执行画质门槛。现有 CModel 需经适配器定义可编辑表示与执行路径；清单中的说明用于传达意图，实际约束由评测代码执行。配置模型前核对适配器公开的目标和开发证据，模型可收到原版、候选图及其中的表达式。独立验收样本和种子只供 `audit()` 使用。 [自主工作流](autonomous-workflow.md)
