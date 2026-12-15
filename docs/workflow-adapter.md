@@ -47,6 +47,8 @@ python3 -m ispopt.studio --run "$workspace/run" \
 4. `audit(graph_or_none, seed)` 按种子加载独立样本，多个组要从同一个种子得到同一批输入。收到 `None` 时验收原版。搜索和规划请求只接收当前运行的开发证据。在 `objective.audit_sample_unit` 指明验收单位。实际产品若要求权限级隔离，可将留出数据和评估进程交给独立验收环境。
 5. 替换脚本提案器时把项目的 `intent` 设为 `exploration`，用一套新目录初始化。可以通过 `ask` / `tell` 接收人工或 AI 提案，也可以显式配置 provider。冻结后若调整 IQ、门槛、工具或策略，使用独立的新运行。
 
+启用自主模式时用 `prepare RUN PROJECT --provider local --trust-local-adapter` 复现基线并审阅任务卡，再以 `auto RUN` 确认启动。步骤只在最前面确认一次。适配器应以规范化器检查候选图接口、语义范围和允许的编辑，以冻结的开发和留出评测执行画质门槛。现有 CModel 需经适配器定义可编辑表示与执行路径；清单中的说明用于传达意图，实际约束由评测代码执行。配置模型前核对适配器公开的目标和开发证据，模型可收到原版、候选图及其中的表达式。独立验收样本和种子只供 `audit()` 使用。 [自主工作流](autonomous-workflow.md)
+
 [适配器接口契约](../ispopt/workflow/CONTRACT.md)
 
 ## 可选面积证据

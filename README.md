@@ -1,7 +1,31 @@
-# ISP CModel 优化流程与交互复盘
+# ISP CModel 自主优化与交互复盘
 
-从冻结 CModel、IQ、输入和评测工具开始，经 AI 结构提案、开发评测、失败反馈、等预算对照、唯一锁定和独立盲验，交付可复盘的流程报告与脱敏证据包。
+启动前确定 CModel、IQ、可编辑范围、画质门槛、模型、预算和选择规则。启动后，AI 根据源码和开发实测提出结构改动，程序负责编译评测、反馈、锁定、独立盲验和打包。各轮无需人工选择父版本、放行候选或批准盲验。
 
+**[下载完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [打包验收记录](dist/verification.md) · [自主优化指南](docs/autonomous-workflow.md) · [离线工作台](docs/studio/index.html)
+
+只想复盘已有结果时，下载工作台 HTML 后在浏览器打开，选择「MATF · 自主探索（单组）」。页面内已有脱敏开发轨迹和锁定结论，查看时不调用模型或评测器。
+
+## 启动一次自主优化
+
+在仓库根目录准备好 [运行环境和模型配置](docs/autonomous-workflow.md) 后，先用 `prepare` 复现基线、检查任务卡。它不会调用模型。确认后执行 `auto`，运行期间不再等待逐轮确认。MATF 示例共 3 轮，每轮 2 个候选，优先选择开发样本逐位一致的合格改进。远程模型会收到任务说明、可编辑的整数源码和开发证据。
+
+~~~sh
+RUN=.runs/matf-auto
+python3 -m ispopt.workflow prepare "$RUN" examples/workflow/matf-autonomous.json \
+  --provider openai-compatible --format markdown
+python3 -m ispopt.workflow auto "$RUN"
+~~~
+
+项目清单已经审核过时，可以在新目录用 `python3 -m ispopt.workflow auto RUN PROJECT --provider …` 一次启动。中断后在原目录执行 `python3 -m ispopt.workflow auto "$RUN"`，已交付的任务会复核已有文件。要观察正在执行的任务，另开终端运行 `python3 -m ispopt.studio.watch .runs/matf-auto`。
+
+交付目录为 `.runs/matf-auto-delivery/`。用浏览器打开 `studio.html` 查看逐轮证据，用 `summary.json` 中的 `acceptance.outcome`、`retained` 和 `saving_pct` 核对独立验收和实际保留收益。流程完成时也可能回退原版。
+
+未配置模型时，可运行 `bash examples/workflow/auto-smoke.sh .runs/auto-demo`。这条命令使用本地脚本提案，验证自动流程和工具接线。真实模型接入、前置决策和故障处置见 [自主优化指南](docs/autonomous-workflow.md)。
+
+## 流程与证据
+
+- **[GPT-6.2-Sol 自主闭环单组记录](docs/autonomy-validation.md)**　六个槽位的实测、自动选路和独立验收。该记录验证执行流程，未完成的新配对不计入策略收益。 [自主面板截图](docs/studio/autonomy.png)
 - **[优化流程手册](docs/workflow.md)**　从离线示例开始，接入项目评测并执行完整实验。 [项目适配器指南](docs/workflow-adapter.md)
 - **[离线交互工作台 HTML](docs/studio/index.html)**　下载后用浏览器打开，查看真实 MATF 对照中的算法 DAG、候选谱系、画质、资源和验收。 [工作台使用说明](docs/studio.md)
 - **[非 MATF 离线示例](examples/workflow/project.json)**　用本地预写提案脚本跑通实际编译、反馈与验收。 [公开 MATF 项目清单](examples/workflow/matf-arch.json) · [A、B、C 等预算实验报告](benchmark/results/explore_ab/report.md)
@@ -17,7 +41,7 @@ python3 -m ispopt.workflow report "$PWD/.runs/workflow/demo" --format markdown
 
 **[MATF 自主算法探索闭环](docs/exploration-loop.md)**　以开放整数图或父图修改提交算法，逐轮回传资源与画质证据，锁定唯一交付项后执行本次独立留出。既有等预算实验见 [MATF 全架构历史报告](benchmark/results/matf_arch/report.md)。
 
-**[GPT-6.2-Sol 手动闭环实例](benchmark/results/explore_sol/report.md)**　记录三轮真实提案、失败诊断、锁定图和独立留出，是本版功能验证。
+**[GPT-6.2-Sol 手动闭环历史实例](benchmark/results/explore_sol/report.md)**　记录早期逐轮提交的提案、失败诊断、锁定图和独立留出。
 
 模型接入、图编译与评测接口见架构图。 [Mermaid 源](docs/diagrams/exploration-architecture.mmd)
 
@@ -33,7 +57,11 @@ python3 -m ispopt.workflow report "$PWD/.runs/workflow/demo" --format markdown
 
 **[启动最小系统](getting-started.md)**　运行 `python3 -m ispopt run --out .runs/first` 可完成一次 5×5 ISP 门控探索。支持离线规则、交互式 AI 提案和外部规划器。使用项目数据前，请先核对任务接口和验收限值。
 
-**决策目标**　在相同的功能、配置范围、像素吞吐、时钟、延迟和带宽约束下，找到面积最小且通过验收的实现。第一轮保留逐位一致版 E。第二轮从 E 出发探索近似版 Q，单独报告多省了多少、在哪些场景有损失、能否用少量 IQ 调整恢复。每轮都相对原版 B 重测。
+## 工程设计参考
+
+下文给出接入实际芯片项目时可选的设计和验收方法。当前 `auto` 的可执行范围由项目适配器和冻结清单定义。MATF 使用整数计算图和资源代理，每组只锁定一个版本。通用 CModel 需要适配，真实工艺面积通过[面积接口](docs/area-interface.md)另行接入。
+
+**决策目标**　在相同的功能、配置范围、像素吞吐、时钟、延迟和带宽约束下，找到面积最小且通过验收的实现。先保留逐位一致版 E，再从 E 出发探索近似版 Q，单独报告多省了多少、在哪些场景有损失、能否用少量 IQ 调整恢复。每轮都相对原版 B 重测。
 
 适用输入为原版 CModel、现用 IQ、原始输入及对应输出、能按算子／位宽／存储分项的面积工具。下文是可实施的设计。仓库包含[像素混合示例](examples/blend_search.py)和[算法结构探索示例](examples/structure_search.py)，尚未接入项目模型或工艺库。所有搜索规模与预算均为首轮建议值。
 

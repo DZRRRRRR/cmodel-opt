@@ -1,12 +1,14 @@
 # MATF 自主算法探索
 
+正式自主任务使用 [`ispopt.workflow auto`](autonomous-workflow.md)。该入口统一推进全部实验组、独立验收和证据包导出。本文解释底层 `ispopt.explore` 的单组接口及调试方法。
+
 `ispopt.explore` 将候选生成、开发评测和最终验收串成可继续的实验。模型提交整数执行图或相对父图的修改，并说明资源假设和可能失效的场景。下一轮可以看到原图、选定父图、分项资源、最接近门槛的读数和可用反例，决定测试新结构、修复失败或复用已验证的分支。
 
-架构图标出了模型适配器、运行账本、整数图与评测器的接口。 [Mermaid 源](diagrams/exploration-architecture.mmd)
+两张图以正式的 `prepare / auto` 为入口。架构图标出分组请求、可信评测、隔离盲验与只读 Studio 的边界，并标明外部面积的接入位置。 [Mermaid 源](diagrams/exploration-architecture.mmd) · [面积接口](area-interface.md)
 
 ![探索架构图](diagrams/exploration-architecture.svg)
 
-流程图展示跨轮证据如何回流，以及锁定、独立验收和回退的顺序。 [Mermaid 源](diagrams/exploration-flow.mmd)
+流程图展示自动轮转、失败计槽和断点恢复，以及统一锁定后的盲验与交付。 [Mermaid 源](diagrams/exploration-flow.mmd)
 
 ![探索流程图](diagrams/exploration-flow.svg)
 

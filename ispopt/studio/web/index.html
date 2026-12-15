@@ -10,7 +10,7 @@
 <a class="skip-link" href="#review">跳到评审内容</a>
 <header class="topbar">
   <a class="brand" href="#review"><span class="brand-mark" data-icon="network"></span><div><strong>CModel Studio</strong><span>算法结构评审</span></div></a>
-  <nav aria-label="工作台视图" class="top-nav"><a href="#review">概览</a><a href="#evolution">实验过程</a><a href="#algorithm">算法 DAG</a><a href="#quality">画质工具</a><a href="#conclusion">工程结论</a></nav>
+  <nav aria-label="工作台视图" class="top-nav"><a href="#review">概览</a><a id="autonomy-link" href="#autonomy" hidden>自主优化</a><a href="#evolution">实验过程</a><a href="#algorithm">算法 DAG</a><a href="#quality">画质工具</a><a href="#conclusion">工程结论</a></nav>
   <div id="watch" class="watch" hidden><span id="watch-status" role="status"></span><button type="button" id="watch-toggle">暂停</button></div>
   <label class="import"><span data-icon="upload"></span>导入实验<input type="file" id="import" aria-label="导入实验 JSON" accept=".json,application/json"></label>
 </header>
@@ -22,7 +22,11 @@
       <h1 id="case-title">算法结构评审</h1><p id="case-description"></p></div>
       <div class="selectors"><label>实验<select id="case-select"></select></label><label>策略组<select id="group-select"></select></label><label>候选<select id="attempt-select"></select></label></div>
     </div>
-    <div class="review-board panel">
+    <section id="autonomy" class="panel" aria-labelledby="autonomy-title" hidden>
+      <div class="pane-head"><h2 id="autonomy-title"><span data-icon="feedback"></span>自主优化运行记录</h2></div>
+      <div id="autonomy-body"></div>
+    </section>
+    <div class="review-board panel" id="candidate-review">
       <div class="review-lead">
         <div><span class="review-guide" id="review-candidate"></span><h2 id="review-title">未载入实验</h2><p id="review-summary"></p></div>
         <a href="#conclusion" class="review-decision" id="review-decision"><span>工程状态</span><strong id="review-readiness">未提供</strong><small id="review-readiness-detail"></small></a>

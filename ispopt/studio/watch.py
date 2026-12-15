@@ -10,7 +10,7 @@ from stat import S_ISREG
 from threading import Lock
 
 from .__main__ import html_document, json_payload
-from .data import _dataset, _read, workflow_case
+from .data import _dataset, _read, autonomy_view, read_autonomy, workflow_case
 
 _LOOPBACK = "127.0.0.1"
 _PENDING = _dataset(
@@ -68,19 +68,30 @@ class Snapshots:
                 raise FileNotFoundError
             return _read(path)
 
+        autonomy_record = read_autonomy(self.run, read)
         try:
-            case = workflow_case(self.run, 1, read=read)
+            case = workflow_case(
+                self.run, 1, read=read, autonomy_record=autonomy_record
+            )
         except FileNotFoundError:
             if (
-                self.current is not None
-                or files.get(self.run / "experiment.json") is not None
+                files.get(self.run / "experiment.json") is not None
+                or self.current is not None
+                and self.current[0]["defaultGroup"] != "pending"
             ):
                 return None
             payload = {**_PENDING, "complete": False}
+            if autonomy := autonomy_view(autonomy_record):
+                pending = {**_PENDING["cases"][0], "autonomy": autonomy}
+                payload.update(
+                    cases=[pending], complete=autonomy["execution"] == "blocked"
+                )
         else:
             complete = case["phase"] == "audited" and all(
                 group["audit"] is not None for group in case["groups"]
             )
+            if autonomy := case.get("autonomy"):
+                complete = autonomy["execution"] in ("blocked", "delivered")
             payload = {**_dataset([case]), "complete": complete}
 
         if any(_stamp(path) != stamp for path, stamp in files.items()):

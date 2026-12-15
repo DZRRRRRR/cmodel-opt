@@ -68,6 +68,8 @@ All commands run from the repository checkout via **python3 -m ispopt.workflow**
 | Command | Effect |
 | --- | --- |
 | init RUN PROJECT [--trust-local-adapter] | Validate and freeze the project, prepare independent group ledgers and a shared holdout commitment |
+| prepare RUN PROJECT --provider PROVIDER [--trust-local-adapter] [--format json\|markdown] | Freeze the autonomous task and provider identity, reproduce the baseline and show the task card without calling the provider |
+| auto RUN [PROJECT --provider PROVIDER] [--trust-local-adapter] | Start or resume autonomous search, lock, independent audit and atomic portable delivery |
 | status RUN | Show phase and group budgets |
 | ask RUN [--group GROUP] | Obtain the persisted request for one pending round |
 | tell RUN FILE [--group GROUP] | Submit one complete batch. Use a hyphen for stdin |
@@ -79,6 +81,8 @@ All commands run from the repository checkout via **python3 -m ispopt.workflow**
 | export RUN OUTPUT | Create a sanitized portable process package |
 
 Internally the workflow wraps the existing **Engine**. Each group has its own proposal ledger, development history and selected graph. Group proposals never include other groups' history. Direct requests retain the common task, public original, available parent graphs and neutral measurements, with the same candidate schema and budgets. An external provider starts only after explicit selection and has the same submitted round interface as the manual route. For a model comparison, supply separate model contexts per group and keep provider/model settings equivalent. The workflow equalizes candidate slots rather than inference token counts. Malformed submitted, failed and duplicate candidates consume slots. Transport failures leave the round pending.
+
+For autonomous tasks, **auto** is the launch confirmation. The prepared provider and runtime are frozen for search. Non-direct groups receive recorded autonomous guidance. New runs bind accepted batches to ledger slots before locking. Three transport attempts per round are allowed. Exhaustion or identity conflicts block the run rather than changing providers or accepting a manual batch. Read-only **status**, **report**, and **export** remain available. A verified existing delivery can be reopened without model calls or a second audit. [Autonomous operation and recovery](../../docs/autonomous-workflow.md)
 
 A project-level lock serializes phase transitions. Lock preflight verifies all groups before switching the experiment out of search. Only the auditor needs the root seed. Child ledgers receive the shared commitment during setup. Their provisional per-child seeds are removed before the experiment becomes visible. The wrapper stages the shared seed for a child only after the experiment-wide lock and removes it after audit work. Interrupted staging is reconciled before resuming. Search-phase child directories contain no seed file usable by the legacy single-run audit. The same experiment seed produces the same audit draw across groups when the adapter implements that contract. The audit uses each unique lock selected before the seed opens. Failed or interrupted acceptance falls back to the original according to Engine policy. The workflow closes search once locking begins. A fresh init creates an independent seed and fresh ledgers. Owners control the local filesystem and trusted code. File permissions and phase gates do not emulate a separately managed auditor or sandbox local programs.
 

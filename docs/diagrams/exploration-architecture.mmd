@@ -1,34 +1,42 @@
 flowchart TB
-    original["公开原版<br/>原始整数 C · 有序节点图"]
-    contract["开发评测契约<br/>开发帧与原版输出 · 固定探针 · 画质门槛"]
-    planner["规划器 planner<br/>精确推进／结构改造 · 近失修复／换路"]
-    request["探索引擎 engine<br/>固定请求与槽位 · 原图、父图、开发证据"]
-    model["模型或实验代理<br/>手动／本地命令／兼容 API<br/>父图、假设、完整图或 edits"]
-    intake["图接入 engine + decode<br/>应用编辑 · 规范化 · 指纹去重"]
-    eval["MATF 开发评测<br/>整数 C 执行 · 图像误差与固定探针 · LLVM 资源代理"]
-    state["运行账本 state.json<br/>候选谱系与结构差异 · 开发测量与失败<br/>精确前沿／质量–成本前沿供规划"]
-    lock["锁定 lock<br/>按已定规则选唯一版本 · 固定图指纹"]
-    holdout["留出验收 audit<br/>核对种子承诺 · 独立生成留出帧"]
-    report["交付报告 report<br/>验收通过保留锁定项 · 失败回退原版"]
+    subgraph setup["一次前置确认"]
+        source["原始算法与可改范围<br/>整数 C、有序 DAG、输入输出语义"]
+        contract["评测契约与预算<br/>开发集、画质门、资源计量、轮次与槽位"]
+        prepare["prepare / auto<br/>复现基线，冻结资产和提供方，承诺留出"]
+        source --> prepare
+        contract --> prepare
+    end
 
-    original --> planner
-    contract --> eval
-    planner --> request
-    request --> model
-    model --> intake
-    intake -->|有效新图| eval
-    intake -->|无效／重复| state
-    eval --> state
-    state -->|开发证据| planner
-    state --> lock
-    lock --> holdout
-    holdout --> report
+    subgraph search["可信开发环境 · 按组独立"]
+        request["按组构造请求<br/>原图、可用父图、门槛余量与开发反例<br/>direct：中立反馈<br/>system：额外分配实验、路线与否证观测"]
+        model["模型提供方 · 本机或兼容 API<br/>自主选择父图和机制，提交完整图或 edits<br/>说明收益假设与风险"]
+        intake["候选接入<br/>应用编辑、规范化、验图和指纹去重"]
+        eval["可信开发评测器<br/>生成 C、编译、执行，测画质门与探针<br/>LLVM 资源代理；外部面积按接口单独接入"]
+        state["分组运行账本<br/>记录候选谱系、读数、失败及剩余预算<br/>持久化已接收批次与阶段"]
+        request --> model --> intake
+        intake -->|有效新图| eval --> state
+        intake -->|无效或重复占槽| state
+        state -->|仅本组开发证据| request
+    end
 
-    classDef input fill:#f2f5fa,stroke:#b8c6da,color:#192842
-    classDef tool fill:#edf5ff,stroke:#94b4de,color:#192842
-    classDef outside fill:#fbf0ff,stroke:#bb92cd,color:#192842
-    classDef release fill:#e9f7f2,stroke:#81b9a8,color:#192842
-    class original,contract input
-    class planner,request,intake,eval,state tool
-    class model outside
-    class lock,holdout,report release
+    subgraph release["锁定后验收与交付"]
+        lock["统一锁定<br/>各组预算完成后固定各组候选"]
+        audit["隔离盲验<br/>验证承诺，各组一次性验收"]
+        delivery["脱敏交付<br/>通过则保留，失败则回退原版"]
+        lock --> audit --> delivery
+    end
+
+    studio["Studio · 只读<br/>进度、决策、候选谱系与最终处置"]
+    prepare --> request
+    state -->|各组预算完成| lock
+    state -.-> studio
+    delivery -.-> studio
+
+    classDef input fill:#f5f7fb,stroke:#a9b9cf,color:#152943
+    classDef tool fill:#edf5ff,stroke:#84a7cc,color:#152943
+    classDef model fill:#f4effb,stroke:#ad96c8,color:#32244e
+    classDef release fill:#ecf8f3,stroke:#80b2a2,color:#164538
+    class source,contract,prepare,studio input
+    class request,intake,eval,state tool
+    class model model
+    class lock,audit,delivery release

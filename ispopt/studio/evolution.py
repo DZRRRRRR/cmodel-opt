@@ -157,7 +157,7 @@ def _short_title(row, actions):
                 "输入连接",
                 "计算表达式",
                 "节点类型",
-                "时序",
+                "核参数 t",
             ):
                 node = next(
                     (node for node, fields in modified.items() if field in fields), None

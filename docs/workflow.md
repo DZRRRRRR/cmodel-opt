@@ -2,6 +2,12 @@
 
 目标是把一次结构优化做成可以接入项目、恢复运行、审核决策和重复验证的流程。工程师提供 CModel、IQ、数据和验收工具。AI 根据原版、资源热点和开发反例提出可评测的结构改动。流程交付冻结条件、实验轨迹、画质和资源证据、验收结论，以及可在浏览器打开的复盘视图。
 
+## 默认使用自主模式
+
+将人工决策一次性放在开搜前。工程师定义适配器能接受的修改范围、画质与资源约束、精确优先级、模型数据边界和候选预算。可先通过 `prepare` 查看任务卡，再执行 `auto RUN`。已经确认项目清单时可以直接执行 `auto RUN PROJECT --provider …`。系统自动推进全部组、锁定、验收和出包，工作台仅供观察，不承担逐轮审批。[自主模式与故障处置](autonomous-workflow.md)
+
+单组 MATF 的三轮六槽已用真实模型完成端到端功能实测。受控脚本示例用于检查流程；暂停的配对未形成效果对照。 [单组实测记录](autonomy-validation.md)
+
 ## 跑通离线示例
 
 在 macOS 或 Linux 的仓库根目录准备 Python 3.10+ 和 PATH 上可用的 clang++，然后执行以下命令。使用新运行目录，避免覆盖已有账本。
@@ -11,6 +17,15 @@ python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements.txt
 clang++ --version
+
+bash examples/workflow/auto-smoke.sh "$PWD/.runs/workflow/auto-demo"
+~~~
+
+打开 `.runs/workflow/auto-demo-delivery/studio.html` 查看自主流程。下面保留逐阶段接口，适合定位单步故障或复现旧实验。
+
+### 逐阶段接口
+
+~~~sh
 
 RUN="$PWD/.runs/workflow/demo"
 bash examples/workflow/smoke.sh "$RUN"
@@ -55,7 +70,9 @@ python3 -m ispopt.workflow tell "$RUN" direct-01-response.json --group direct-01
 
 以有限样本逐像素一致为优先时，用 **exact-preferred**。先看样本零差分支，并要求锁定的这类分支在留出也逐像素一致。以最小合格成本为目标时，用 **cheapest**，在同一预定画质门槛下选择最低成本。观察到零差属于样本证据，交付要求全域等价时需要另行证明。画质门槛对每轮保持固定。 [A、B、C 对照与局限](../benchmark/results/explore_ab/report.md)
 
-## 冻结、恢复、盲验
+## 手动模式下的冻结、恢复和盲验
+
+本节仅适用于 `init` 创建的手动运行。自主任务保持同一套配置，恢复时使用 `auto RUN`，不要混用两套写入流程。
 
 同一个运行目录承载各组的请求、候选谱系与失败证据。**ask** 返回已冻结的待提交请求，**tell** 消耗本轮槽位，包括坏格式和缺项。提供方传输失败不占槽，修复后可再次运行或用已保存请求手动提交。若已接收提案但评测中断，用 **resume RUN --group GROUP** 继续。**status** 显示阶段和进度。已经锁定的运行只继续验收或复盘。代码或数据发生变更时，用新路径初始化。
 

@@ -84,7 +84,7 @@ _DIFF_LABELS = {
     "bits": "位宽",
     "signed": "符号",
     "storage": "存储",
-    "t": "时序",
+    "t": "核参数 t",
     "inputs": "输入连接",
     "body": "计算表达式",
 }
@@ -875,9 +875,392 @@ def archive_case(stage, previews=False, full_frame=None):
     }
 
 
-def workflow_case(path, ordinal, *, read=_read):
+_AUTO_PHASES = ("prepare", "search", "lock", "audit", "delivery")
+_AUTO_STATES = ("prepared", "running", "blocked", "delivered")
+_AUTO_REASONS = (
+    "provider_retries_exhausted",
+    "provider_changed",
+    "workflow_failed",
+    "delivery_conflict",
+    "interrupted",
+    "guidance_changed",
+    "provider_unavailable",
+    "request_changed",
+    "delivery_invalid",
+)
+_AUTO_MODES = (
+    "anchor",
+    "repair_quality",
+    "repair_structure",
+    "pivot",
+    "innovate",
+    "converge",
+)
+_AUTO_DECISION_REASONS = (
+    "no_lower_cost_exact_anchor",
+    "low_cost_narrow_gate_failure",
+    "localized_structure_failure",
+    "repeated_development_gate",
+    "recent_wasted_slots",
+    "last_available_batch",
+    "thin_quality_margin",
+    "unexplored_output_mechanism",
+    "protect_sample_exact_frontier",
+)
+_AUTO_EVENTS = (
+    "prepared",
+    "started",
+    "provider_attempt",
+    "provider_result",
+    "round_completed",
+    "locking",
+    "auditing",
+    "delivering",
+    "delivered",
+    "blocked",
+)
+_AUTO_METRICS = (
+    *_ERROR,
+    "all_vs_original_mae",
+    "pixel_vs_original_p99",
+    "pixel_vs_original_max",
+    "scene_vs_original_mae",
+    "clean_scene_mae_regression",
+    "static_region_mae_regression",
+    "motion_region_mae_regression",
+    "clean_static_mae_regression",
+    "clean_motion_mae_regression",
+    "motion_ghost_regression",
+    "read_noise_rmse_vs_input_ratio",
+    "output_max_delta",
+    "probe_max_error",
+    "static_min_response",
+    "motion_max_retention",
+    "static_reference_min_response",
+    "moving_patch_min_low_response",
+    "moving_patch_max_retention",
+    "flash_max_response",
+    "coarse_intervention_min_changed_pixels",
+)
+_AUTO_SCENE_METRICS = {
+    "vs_original_mae": "scene_vs_original_mae",
+    "clean_scene_mae_regression": "clean_scene_mae_regression",
+    "static_region_mae_regression": "static_region_mae_regression",
+    "motion_region_mae_regression": "motion_region_mae_regression",
+    "motion_ghost_regression": "motion_ghost_regression",
+}
+_AUTO_PROBE_METRICS = (
+    "output_max_delta",
+    "static_reference_min_response",
+    "moving_patch_min_low_response",
+    "moving_patch_max_retention",
+    "flash_max_response",
+    "coarse_intervention_min_changed_pixels",
+)
+_AUTO_PROBES = (
+    "flat_same",
+    "flat_mild_reference",
+    "motion_low",
+    "motion_high",
+    "flash",
+    "edge_static",
+    "edge_shifted",
+    "ramp_opposite",
+    "texture_static",
+    "texture_mild_reference",
+    "border_and_impulse",
+)
+_STRATEGIES = ("direct", "released", "planner-b", "planner-c", "autonomous")
+_UNREAD = object()
+
+
+def read_autonomy(path, read):
+    try:
+        return read(path / "autonomy.json")
+    except FileNotFoundError:
+        return None
+
+
+def _frozen_asset(raw):
+    if type(raw) is bool:
+        return raw
+    if isinstance(raw, str) and re.fullmatch(r"[a-f0-9]{64}", raw):
+        return True
+    return None
+
+
+def _autonomy_card(raw):
+    card = _obj(raw)
+    if type(card.get("version")) is not int or card["version"] != 1:
+        return None
+    quality = _obj(card.get("quality"))
+    boundaries = _obj(card.get("boundaries"))
+    rules = _obj(card.get("rules"))
+    assets = _obj(card.get("assets"))
+    development = _obj(card.get("development"))
+    resolution = _obj(card.get("resourceResolution"))
+    return {
+        "budget": {
+            key: _position(_obj(card.get("budget")).get(key))
+            for key in ("rounds", "batch", "repeats", "totalSlots")
+        },
+        "mode": _enum(card.get("mode"), ("single", "comparison")),
+        "intent": _enum(card.get("intent"), ("smoke", "exploration")),
+        "selection": _enum(card.get("selection"), ("cheapest", "exact-preferred")),
+        "provider": _enum(
+            _obj(card.get("provider")).get("kind"), ("local", "openai-compatible")
+        ),
+        "costUnit": _enum(
+            card.get("costUnit"),
+            (
+                "adapter-cost-proxy",
+                "weighted_llvm_ir_proxy",
+                "matf_arch_llvm_schedule_proxy_v1",
+            ),
+        ),
+        "candidateScope": _enum(
+            card.get("candidateScope"), ("matf-native-graph", "adapter-native-graph")
+        ),
+        "interface": {
+            key: _position(_obj(card.get("interface")).get(key))
+            for key in ("inputBits", "outputBits", "inputs")
+        }
+        if isinstance(card.get("interface"), dict)
+        else None,
+        "iq": {
+            key: value
+            for key in (
+                "black_level",
+                "input_bits",
+                "gain_numerator",
+                "gain_denominator",
+            )
+            if type(value := _number(_obj(card.get("iq")).get(key))) is int
+        },
+        "kernelParameters": [
+            {"level": level, "t": parameter}
+            for item in map(_obj, _items(card.get("kernelParameters")))
+            if type(level := item.get("level")) is int
+            and 0 <= level <= 3
+            and type(parameter := _number(item.get("t"))) is int
+        ],
+        "allowedLevels": [
+            level
+            for level in _items(card.get("allowedLevels"))
+            if type(level) is int and 0 <= level <= 3
+        ],
+        "resourceResolution": {
+            key: _position(resolution.get(key)) for key in ("width", "height")
+        },
+        "development": {
+            "sampleCount": _position(development.get("sampleCount")),
+            "unit": _enum(development.get("unit"), ("frame_pairs", "samples")),
+        },
+        "groups": [
+            {
+                "id": group_id,
+                "strategy": _enum(group.get("strategy"), _STRATEGIES),
+                "baselineCost": _number(group.get("baselineCost")),
+            }
+            for group in map(_obj, _items(card.get("groups")))
+            if (group_id := _identifier(group.get("id"), _GROUP))
+        ],
+        "quality": {
+            "thresholds": _numbers(quality.get("thresholds"), _ERROR),
+            "numericRules": [
+                {
+                    "key": key,
+                    "value": number,
+                    "direction": _enum(metric.get("direction"), ("min", "max")),
+                }
+                for metric in map(_obj, _items(quality.get("numericRules")))
+                if (key := _enum(metric.get("key"), _AUTO_METRICS))
+                and (number := _number(metric.get("value"))) is not None
+            ],
+        },
+        "assets": {key: _frozen_asset(assets.get(key)) for key in ("iq", "quality")},
+        "boundaries": {
+            "modelMayReceiveCandidateSource": _bool(
+                boundaries.get("modelMayReceiveCandidateSource")
+            ),
+            "development": _enum(
+                boundaries.get("development"), ("development-evidence",)
+            ),
+            "holdout": _enum(boundaries.get("holdout"), ("never-sent",)),
+        },
+        "rules": {
+            "providerAttemptsPerRound": _position(
+                rules.get("providerAttemptsPerRound")
+            ),
+            "retention": _enum(rules.get("retention"), ("verify-or-original",)),
+            "restart": _enum(rules.get("restart"), ("resume-frozen",)),
+        },
+    }
+
+
+def _autonomy_gate(gate):
+    measure = gate.get("measure")
+    if not isinstance(measure, str):
+        return None
+    scope = _enum(gate.get("scope"), (*_SCENES, "probe", "overall"))
+    probe = None
+    parts = measure.split(".")
+    if measure == "read_noise.rmse_vs_input_ratio":
+        metric, scope = "read_noise_rmse_vs_input_ratio", "read_noise"
+    elif len(parts) == 2 and parts[0] in _SCENES:
+        metric, scope = _AUTO_SCENE_METRICS.get(parts[1]), parts[0]
+    elif len(parts) == 2 and parts[0] == "probe":
+        metric, scope = _enum(parts[1], _AUTO_PROBE_METRICS), "probe"
+    elif len(parts) == 3 and parts[0] == "probe" and parts[1] in _AUTO_PROBES:
+        metric, scope, probe = _enum(parts[2], _AUTO_PROBE_METRICS), "probe", parts[1]
+    else:
+        metric = _enum(measure, _AUTO_METRICS)
+    observed = _number(gate.get("observed"))
+    limit = _number(gate.get("limit"))
+    if not metric or observed is None or limit is None:
+        return None
+    direction = _enum(gate.get("direction"), ("min", "max"))
+    return {
+        "metric": metric,
+        "scope": scope,
+        "probe": probe,
+        "observed": observed,
+        "limit": limit,
+        "direction": direction,
+        "margin": _number(observed - limit if direction == "min" else limit - observed)
+        if direction
+        else None,
+    }
+
+
+def _autonomy_decision(value, event_round, attempts):
+    raw = _obj(value)
+    if type(raw.get("version")) is not int or raw["version"] != 1:
+        return None
+    mode = _enum(raw.get("mode"), _AUTO_MODES)
+    if not mode:
+        return None
+    refs = {
+        attempt["id"]
+        for attempt in attempts
+        if attempt["round"] is not None and attempt["round"] < event_round
+    } | {"original"}
+
+    def ref(value):
+        return value if isinstance(value, str) and value in refs else None
+
+    def reasons(values):
+        return list(
+            dict.fromkeys(
+                code
+                for value in _items(values)
+                if (code := _enum(value, _AUTO_DECISION_REASONS))
+            )
+        )
+
+    slots = []
+    for slot in map(_obj, _items(raw.get("slots"))):
+        number = _position(slot.get("slot"))
+        route = _enum(slot.get("mode"), _AUTO_MODES)
+        if number and route:
+            experiment = _obj(slot.get("experiment"))
+            slots.append(
+                {
+                    "slot": number,
+                    "mode": route,
+                    "reference": ref(slot.get("parent_id")),
+                    "reasons": reasons(slot.get("reason_codes")),
+                    "focus": _enum(
+                        experiment.get("focus_component"),
+                        ("logic", "memory", "routing", "traffic"),
+                    ),
+                    "gates": [
+                        detail
+                        for gate in map(
+                            _obj, _items(experiment.get("tightest_development_gates"))
+                        )
+                        if (detail := _autonomy_gate(gate)) is not None
+                    ],
+                }
+            )
+    evidence = _obj(raw.get("evidence"))
+    return {
+        "mode": mode,
+        "reference": ref(raw.get("parent_id")),
+        "reasons": reasons(raw.get("reason_codes")),
+        "evidence": list(
+            dict.fromkeys(
+                reference
+                for value in _items(evidence.get("attempt_ids"))
+                if (reference := ref(value))
+            )
+        ),
+        "frontier": {
+            key: ref(evidence.get(key))
+            for key in ("exact_anchor", "lowest_cost_pass", "lock_candidate")
+        },
+        "slots": slots,
+    }
+
+
+def autonomy_view(raw, groups=()):
+    telemetry = _obj(raw)
+    if type(telemetry.get("version")) is not int or telemetry["version"] != 1:
+        return None
+    execution = _enum(telemetry.get("execution"), _AUTO_STATES)
+    card = _autonomy_card(telemetry.get("taskCard"))
+    if not execution and not card:
+        return None
+    ledger = {group["id"]: group for group in groups}
+    group_ids = set(ledger) | {group["id"] for group in (card or {}).get("groups", [])}
+    events = []
+    last_sequence = 0
+    for raw in map(_obj, _items(telemetry.get("events"))):
+        sequence = _position(raw.get("seq"))
+        kind = _enum(raw.get("kind"), _AUTO_EVENTS)
+        phase = _enum(raw.get("phase"), _AUTO_PHASES)
+        if not sequence or sequence <= last_sequence or not kind:
+            continue
+        last_sequence = sequence
+        group_id = _identifier(raw.get("group"), _GROUP)
+        group_id = group_id if group_id in group_ids else None
+        event_round = _position(raw.get("round"))
+        retry = _position(raw.get("retry"))
+        duration = _number(raw.get("durationMs"))
+        event = {
+            "seq": sequence,
+            "kind": kind,
+            "phase": phase,
+            "group": group_id,
+            "round": event_round,
+            "retry": retry,
+            "disposition": _enum(
+                raw.get("disposition"), ("dispatching", "received", "transport_error")
+            ),
+            "durationMs": duration if duration is not None and duration >= 0 else None,
+        }
+        if kind == "provider_attempt" and group_id in ledger and event_round:
+            decision = _autonomy_decision(
+                _obj(raw.get("plan")).get("autonomy"),
+                event_round,
+                ledger[group_id]["attempts"],
+            )
+            if decision:
+                event["decision"] = decision
+        events.append(event)
+    return {
+        "version": 1,
+        "execution": execution,
+        "reason": _enum(telemetry.get("reason"), _AUTO_REASONS),
+        "card": card,
+        "events": events,
+    }
+
+
+def workflow_case(path, ordinal, *, read=_read, autonomy_record=_UNREAD):
     metadata = read(path / "experiment.json")
     config = _obj(metadata.get("config"))
+    matf = config.get("adapter") == "matf-arch" and metadata.get("task") == "matf-arch"
     phase = metadata.get("phase")
     names = Names(public=False)
     baseline = baseline_graph = None
@@ -920,8 +1303,17 @@ def workflow_case(path, ordinal, *, read=_read):
                 audit["sampleUnit"] = sample_unit
         if baseline is None:
             baseline, baseline_graph = _baseline(state, names)
+            development = _obj(objective.get("development"))
+            sequences = _position(development.get("sequences_per_scene"))
+            scenes = _items(development.get("scenes"))
+            dev_pairs = (
+                len(scenes) * sequences * 2 if matf and scenes and sequences else None
+            )
             quality = _quality(
-                objective, audit["pairs"] if audit else None, sample_unit=sample_unit
+                objective,
+                audit["pairs"] if audit else None,
+                dev_pairs,
+                sample_unit=sample_unit,
             )
         arm = group.get("arm")
         strategy = group.get("strategy")
@@ -932,9 +1324,7 @@ def workflow_case(path, ordinal, *, read=_read):
                     "id": group_id,
                     "arm": arm if arm in ("single", "system", "direct") else "single",
                     "repeat": _number(group.get("repeat")),
-                    "strategy": strategy
-                    if strategy in ("direct", "released", "planner-b", "planner-c")
-                    else None,
+                    "strategy": strategy if strategy in _STRATEGIES else None,
                 },
                 baseline_graph,
                 names,
@@ -945,7 +1335,7 @@ def workflow_case(path, ordinal, *, read=_read):
     if not groups:
         raise ValueError("workflow has no groups")
     intent = config.get("intent")
-    return {
+    result = {
         "id": f"workflow-{ordinal}",
         "title": f"优化工作流 {ordinal}",
         "description": "本地流程记录 · 脱敏导出",
@@ -962,9 +1352,22 @@ def workflow_case(path, ordinal, *, read=_read):
         "budget": _numbers(config.get("budget"), ("rounds", "batch", "repeats")),
         "baseline": baseline,
         "quality": quality,
-        "review": case_review(baseline, quality),
+        "review": case_review(baseline, quality, matf=matf),
         "groups": groups,
     }
+    if autonomy_record is _UNREAD:
+        autonomy_record = read_autonomy(path, read)
+    autonomy = autonomy_view(autonomy_record, groups)
+    if autonomy:
+        result["autonomy"] = autonomy
+        card = autonomy["card"] or {}
+        label = "脚本流程验收" if intent == "smoke" else "自主探索"
+        mode = {"single": "单组", "comparison": "配对"}.get(card.get("mode"))
+        result["title"] = (
+            ("MATF · " if matf else "") + label + (f"（{mode}）" if mode else "")
+        )
+        result["source"] = "自主工作流 · 脱敏导出"
+    return result
 
 
 def dataset(stages=(), runs=(), *, previews=False, full_frame=None):

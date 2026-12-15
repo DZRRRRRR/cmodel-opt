@@ -22,7 +22,7 @@ const outcomes = {
 };
 const fieldLabels = {
   bits:"位宽", signed:"符号", storage:"存储", level:"尺度层级", kind:"算子类型",
-  inputs:"输入端口", t:"时域参数", body:"计算表达式", output:"输出", arithmetic:"表达式中的运算类别"
+  inputs:"输入端口", t:"核参数 t", body:"计算表达式", output:"输出", arithmetic:"表达式中的运算类别"
 };
 const resourceLabels = {
   logic:"逻辑", memory:"存储", routing:"布线", traffic:"读写流量", lanes:"并行通道",
@@ -114,12 +114,15 @@ function validate(payload) {
   return payload;
 }
 
-function useDataset(payload) {
+function useDataset(payload, initialCase, initialGroup) {
   dataset = validate(payload);
   state.feedback = false;
   qualityKey = null;
-  setCaseOptions(dataset.defaultCase || dataset.cases[0].id);
-  useCase(dataset.defaultCase || dataset.cases[0].id, dataset.defaultGroup);
+  const requested = dataset.cases.find(project => project.id === initialCase);
+  const caseId = requested?.id || dataset.defaultCase || dataset.cases[0].id;
+  const groupId = requested ? initialGroup || (caseId === dataset.defaultCase ? dataset.defaultGroup : null) : dataset.defaultGroup;
+  setCaseOptions(caseId);
+  useCase(caseId,groupId);
 }
 
 function setCaseOptions(selected) {
@@ -190,6 +193,7 @@ function render() {
   write("case-description", [armLabel(group), slots, toolVersion].filter(Boolean).join("  /  "));
   write("footer-source", [project.id, project.source, "Studio JSON v" + dataset.version].filter(Boolean).join(" · "));
   write("search-summary", armLabel(group) + " · " + group.attempts.length + " 个候选");
+  renderAutonomy();
   renderReview();
   renderEvolution();
   renderGraph();
@@ -1548,6 +1552,324 @@ function renderEvolutionDetail(node,graph) {
   put("evolution-detail",...[top,element("h3",title),id,summary,evidenceNav,linkDisclosure.childElementCount ? linkDisclosure : null,eventFacts,...facts].filter(Boolean));
 }
 
+const autonomyStates = {
+  prepared:["已冻结启动授权","info"], running:["自主优化运行中","info"],
+  blocked:["流程阻断","warn"], delivered:["交付包已生成","good"]
+};
+const autonomyRoutes = {
+  anchor:"建立或推进精确路径",repair_quality:"修复画质门槛",repair_structure:"修复图结构",
+  pivot:"切换实现路径",innovate:"探索新机制",converge:"收敛到可验证改动"
+};
+const autonomyReasons = {
+  no_lower_cost_exact_anchor:"此前没有降成本且在开发样本上逐位一致的候选",
+  low_cost_narrow_gate_failure:"有较低代理成本的候选，仅少量开发画质门槛未满足",
+  localized_structure_failure:"已有结构失败可定位到局部",
+  repeated_development_gate:"开发数据重复触发同一画质门槛",
+  recent_wasted_slots:"近期出现重复或无效提交",
+  last_available_batch:"这是预算内最后一轮，优先验证已有路径",
+  thin_quality_margin:"已有候选的开发画质余量较窄",
+  unexplored_output_mechanism:"还有未探索的活跃输出机制",
+  protect_sample_exact_frontier:"保护已在开发样本上逐位一致的候选"
+};
+const autonomyBlocks = {
+  provider_retries_exhausted:"已用尽本轮提案调用重试",
+  provider_changed:"提供方与启动时冻结的记录不一致",
+  workflow_failed:"冻结工作流执行失败",
+  delivery_conflict:"已有交付与本次冻结记录冲突",
+  interrupted:"流程中断",
+  guidance_changed:"规划器实现与启动时记录不一致",provider_unavailable:"无法连接启动时指定的提案提供方",
+  request_changed:"本轮请求与已冻结记录不一致",delivery_invalid:"交付包校验不通过"
+};
+const autonomyStrategies = {
+  direct:"直接提案",released:"闭环策略", "planner-b":"规划器 B","planner-c":"规划器 C",autonomous:"自主闭环"
+};
+const autonomyEvents = {
+  prepared:"冻结启动授权",started:"启动自动优化",provider_attempt:"发起提案调用",provider_result:"提案调用返回",
+  round_completed:"完成开发评测",locking:"按规则锁定候选",auditing:"执行独立留出",
+  delivering:"生成实验交付包",delivered:"交付包已生成",blocked:"流程阻断"
+};
+const autonomyMeasurements = {
+  mae:"平均绝对误差",p99:"P99",max:"最大绝对误差",
+  all_vs_original_mae:"全体像素平均绝对误差",pixel_vs_original_p99:"像素误差 P99",pixel_vs_original_max:"像素最大误差",
+  scene_vs_original_mae:"分场景平均绝对误差",clean_scene_mae_regression:"干净参考场景误差回归",
+  static_region_mae_regression:"静态区域误差回归",motion_region_mae_regression:"运动区域误差回归",
+  motion_ghost_regression:"拖影误差回归",read_noise_rmse_vs_input_ratio:"读噪相对输入 RMSE 比值",
+  output_max_delta:"输出最大变化",probe_max_error:"探针最大误差",static_min_response:"静态响应下限",motion_max_retention:"运动残留上限",
+  clean_static_mae_regression:"干净参考静态误差回归",clean_motion_mae_regression:"干净参考运动误差回归",static_reference_min_response:"静态参考响应下限",
+  moving_patch_min_low_response:"低运动局部响应下限",moving_patch_max_retention:"运动残留上限",
+  flash_max_response:"闪光响应上限",coarse_intervention_min_changed_pixels:"粗层干预的最少变化像素"
+};
+const autonomyProbes = {
+  flat_same:"相同平场",flat_mild_reference:"参考帧轻微偏离",motion_low:"低运动",motion_high:"高运动",
+  flash:"闪光",edge_static:"静态边缘",edge_shifted:"平移边缘",ramp_opposite:"反向渐变",
+  texture_static:"静态纹理",texture_mild_reference:"纹理参考轻微偏离",border_and_impulse:"边界与脉冲"
+};
+
+function autonomyLabel(map,key) {
+  return typeof key === "string" && Object.hasOwn(map,key) ? map[key] : null;
+}
+
+function autoCount(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+function autonomySnapshot(project) {
+  const data = record(project.autonomy);
+  return data.version === 1 && (autonomyLabel(autonomyStates,data.execution) || data.card) ? data : null;
+}
+
+function autoAction(data,events) {
+  const last = events.at(-1);
+  if (data.execution === "blocked") return autonomyLabel(autonomyBlocks,data.reason) || "阻断原因未提供";
+  if (data.execution === "delivered") return "查看锁定版本、独立留出与保留记录";
+  if (data.execution === "prepared") return "等待任务启动";
+  if (data.execution !== "running") return "下一步未提供";
+  return (last && ({
+    provider_attempt:"等待本轮提案",
+    provider_result:last.disposition === "transport_error" ? "按冻结规则重试或阻断" : "编译并进行开发评测",
+    round_completed:"按开发结果和剩余预算自动安排下一轮或锁定",
+    locking:"按锁定版本启动独立留出",
+    auditing:"按留出结果保留方案或回退",
+    delivering:"等待实验交付包写入"
+  })[last.kind]) || "推进下一项已授权操作";
+}
+
+function autoLimits(card) {
+  const budget = record(card.budget);
+  const rounds = autoCount(budget.rounds);
+  const perRound = autoCount(budget.batch);
+  const quality = record(card.quality);
+  const thresholds = record(quality.thresholds);
+  const hasCore = errors.some(([key]) => finite(thresholds[key]));
+  const boundaries = record(card.boundaries);
+  const rules = record(card.rules);
+  const providers = {local:"本地命令", "openai-compatible":"OpenAI 兼容提供方"};
+  const units = {"adapter-cost-proxy":"适配器资源代理",weighted_llvm_ir_proxy:"加权 LLVM IR 代理",matf_arch_llvm_schedule_proxy_v1:"MATF 调度资源代理"};
+  const retries = autoCount(rules.providerAttemptsPerRound);
+  const frozenIq = record(card.iq);
+  const interfaceSpec = record(card.interface);
+  const iqValues = [
+    autoCount(frozenIq.input_bits) ? "输入 " + frozenIq.input_bits + " bit" : null,
+    autoCount(frozenIq.black_level) != null ? "黑电平 " + frozenIq.black_level : null,
+    autoCount(frozenIq.gain_numerator) != null && autoCount(frozenIq.gain_denominator) ?
+      "增益 " + frozenIq.gain_numerator + "/" + frozenIq.gain_denominator : null
+  ].filter(Boolean).join(" · ");
+  const io = [
+    autoCount(interfaceSpec.inputs) ? interfaceSpec.inputs + " 路输入" : null,
+    autoCount(interfaceSpec.inputBits) ? "输入 " + interfaceSpec.inputBits + " bit" : null,
+    autoCount(interfaceSpec.outputBits) ? "输出 " + interfaceSpec.outputBits + " bit" : null
+  ].filter(Boolean).join(" · ");
+  const sizes = record(card.resourceResolution);
+  const resolution = autoCount(sizes.width) && autoCount(sizes.height) ?
+    fmt(sizes.width,0) + " × " + fmt(sizes.height,0) : null;
+  const development = record(card.development);
+  const unit = autonomyLabel({frame_pairs:"对帧",samples:"个样本"},development.unit);
+  const layers = array(card.allowedLevels).filter(value => autoCount(value) !== null).map(value => "L" + value);
+  const parameters = array(card.kernelParameters).filter(item =>
+    autoCount(item?.level) !== null && Number.isSafeInteger(item?.t)).map(item => "L" + item.level + " · t = " + item.t);
+  const factRows = [
+    ["试验方式",autonomyLabel({single:"单策略",comparison:"等预算配对"},card.mode)],
+    ["提案提供方",autonomyLabel(providers,card.provider)],
+    ["评估单位",autonomyLabel(units,card.costUnit)],
+    ...(resolution ? [["资源评估规格",resolution]] : []),
+    ["可提案范围",autonomyLabel({"matf-native-graph":"MATF 原生算法图","adapter-native-graph":"适配器原生算法图"},card.candidateScope)],
+    ...(io ? [["冻结接口",io]] : []),
+    ...(layers.length ? [["可用尺度",layers.join("、")]] : []),
+    ...(parameters.length ? [["原版核参数 t",parameters.join(" / ")]] : []),
+    ["每组预算",rounds != null && perRound != null ? rounds + " 轮 × " + perRound + " 槽" : null],
+    ["锁定规则",autonomyLabel({cheapest:"开发达标中代理成本最低","exact-preferred":"优先开发样本逐位一致"},card.selection)],
+    ["质量阈值",hasCore ? errors.map(([key,label]) => label + " " + fmt(thresholds[key],4)).join(" / ") : null],
+    ...(autoCount(development.sampleCount) ? [["开发集范围",pairText(development.sampleCount,unit)]] : []),
+    ["IQ 与质量资产",card.assets?.iq === true && card.assets?.quality === true ? ["已冻结",iqValues].filter(Boolean).join(" · ") : null],
+    ["提供方可见",boundaries.development === "development-evidence" ?
+      "开发证据" + (boundaries.modelMayReceiveCandidateSource === true ? "及授权候选源码" : boundaries.modelMayReceiveCandidateSource === false ? "，候选源码受限" : "，源码授权未提供") : null],
+    ["独立留出",boundaries.holdout === "never-sent" ? "不发送给提案提供方" : null],
+    ["后续处置",rules.retention === "verify-or-original" ? "验收满足规则则保留，否则回退原版" : null],
+    ["调用与恢复",[retries ? "每轮最多 " + retries + " 次调用" : null,rules.restart === "resume-frozen" ? "按冻结边界恢复" : null].filter(Boolean).join(" · ")]
+  ];
+  const gates = array(quality.numericRules).filter(item => finite(item?.value) &&
+    autonomyLabel(autonomyMeasurements,item.key) && !["mae","p99","max"].includes(item.key));
+  const content = [factSheet(factRows)];
+  if (gates.length) content.push(disclosure("查看冻结的分项画质约束",factSheet(gates.map(gate =>
+    [autonomyMeasurements[gate.key],(gate.direction === "min" ? "≥ " : gate.direction === "max" ? "≤ " : "") + fmt(gate.value,4)]))));
+  return content;
+}
+
+function autoCandidateLink(id, group = state.group) {
+  const valid = id === "original" || group.attempts.some(item => item.id === id);
+  if (!valid) return document.createTextNode(unknown);
+  const control = element("button",versionLabel(id),"auto-candidate-link");
+  control.type = "button";
+  control.onclick = () => {
+    if (group !== state.group) useGroup(group.id);
+    useAttempt(id);
+    byId("candidate-review").scrollIntoView({block:"start"});
+  };
+  return control;
+}
+
+function autoEvidenceRow(id,group) {
+  const baseline = id === "original";
+  const attempt = baseline ? state.project.baseline : group.attempts.find(item => item.id === id);
+  if (!attempt) return null;
+  const body = element("div",null,"auto-evidence-row");
+  const parts = [
+    baseline ? "开发基线" : developmentStatus(attempt),
+    !baseline && actualParent(attempt,group) ? "实际父图 " + versionLabel(actualParent(attempt,group)) : null,
+    finite(attempt.cost) ? "资源代理 " + fmt(attempt.cost,0) : null,
+    Object.values(record(attempt.error)).some(finite) ? "误差（MAE / P99 / 最大）" + measurementText(attempt.error) : null,
+  ];
+  const failure = array(attempt.gates)[0];
+  if (failure) {
+    const metric = autonomyLabel(autonomyMeasurements,failure.measure);
+    if (metric) parts.push(metric + " " + fmt(failure.observed,4) + "／阈值 " + fmt(failure.limit,4));
+  }
+  body.append(autoCandidateLink(id,group),element("span",parts.filter(Boolean).join(" · ")));
+  return body;
+}
+
+function autoRound(group,round,events,expanded) {
+  const planned = events.filter(event => autonomyLabel(autonomyRoutes,event.decision?.mode)).at(-1)?.decision;
+  const responses = events.filter(event => event.kind === "provider_result");
+  const final = events.some(event => event.kind === "round_completed");
+  const submissions = group.attempts.filter(item => item.round === round);
+  const passing = submissions.filter(item => item.passes === true).length;
+  const summary = final ? ("开发评测结束 · " + submissions.length + " 个槽位 / " + passing + " 个画质达标") :
+    responses.at(-1)?.disposition === "transport_error" ? "提案调用失败" : "本轮执行中";
+  const node = element("details",null,"auto-round");
+  node.dataset.round = round;
+  node.open = expanded;
+  const head = element("summary");
+  head.append(element("strong","第 " + round + " 轮"),element("span",autonomyLabel(autonomyRoutes,planned?.mode) || (group.strategy === "direct" ? "直接提案" : "路线未提供")),element("small",summary));
+  node.append(head);
+  const detail = element("div",null,"auto-round-detail");
+  if (planned) {
+    const why = array(planned.reasons).map(code => autonomyLabel(autonomyReasons,code)).filter(Boolean);
+    detail.append(factSheet([
+      ["决策原因",why.length ? why.join("。") : null],
+      ["规划参考",planned.reference ? autoCandidateLink(planned.reference,group) : null]
+    ]));
+    const refs = [...new Set([...array(planned.evidence),planned.reference].filter(Boolean))];
+    const evidence = refs.map(id => autoEvidenceRow(id,group)).filter(Boolean);
+    if (evidence.length) detail.append(element("h4","作出决策前的开发证据"),...evidence);
+    const front = record(planned.frontier);
+    const verified = [["当前精确参照",front.exact_anchor],["开发最低合格成本候选",front.lowest_cost_pass],["当时的锁定建议",front.lock_candidate]];
+    const frontRows = verified.filter(([,id]) => id).map(([label,id]) => [label,autoCandidateLink(id,group)]);
+    if (frontRows.length) detail.append(factSheet(frontRows));
+    const slots = array(planned.slots).filter(slot => autoCount(slot?.slot) && autonomyLabel(autonomyRoutes,slot.mode));
+    const slotFacts = slots.map(slot => {
+      const cited = array(slot.gates).filter(gate => finite(gate?.observed) && finite(gate.limit) && autonomyLabel(autonomyMeasurements,gate.metric));
+      const gateText = cited.map(gate => {
+        const scope = autonomyLabel(autonomyProbes,gate.probe) || autonomyLabel(sceneLabels,gate.scope) || (gate.scope === "probe" ? "探针" : null);
+        const rule = gate.direction === "min" ? "≥ " : gate.direction === "max" ? "≤ " : "";
+        const slack = finite(gate.margin) ? "，余量 " + fmt(gate.margin,4) : "";
+        return (scope ? scope + " · " : "") + autonomyMeasurements[gate.metric] + " " + fmt(gate.observed,4) + "（门槛 " + rule + fmt(gate.limit,4) + slack + "）";
+      }).join("、");
+      const description = [
+        autonomyRoutes[slot.mode], autonomyLabel(metricNames,slot.focus),
+        slot.reference && "参考 " + versionLabel(slot.reference),
+        gateText && "开发门槛 " + gateText
+      ].filter(Boolean).join(" · ");
+      return ["规划槽 " + slot.slot,description];
+    });
+    if (slotFacts.length) detail.append(disclosure("查看逐槽规划及引用门槛",factSheet(slotFacts)));
+  }
+  if (submissions.length) detail.append(element("h4","本轮实际提交与评测"),...submissions.map(item => autoEvidenceRow(item.id,group)).filter(Boolean));
+  const durations = responses.map(event => event.durationMs).filter(value => finite(value) && value >= 0);
+  if (durations.length) detail.append(element("p","记录的提案调用耗时合计 " + fmt(durations.reduce((sum,value) => sum + value,0),0) + " ms","review-provenance"));
+  if (!detail.childElementCount) detail.append(note("本轮没有已导出的结构化路线或开发结果。"));
+  node.append(detail);
+  return node;
+}
+
+function renderAutonomy() {
+  const {project,group} = state;
+  const panel = byId("autonomy");
+  const data = autonomySnapshot(project);
+  panel.hidden = !data;
+  byId("autonomy-link").hidden = !data;
+  if (!data) {
+    put("autonomy-body");
+    return;
+  }
+  const [title,tone] = autonomyLabel(autonomyStates,data.execution) || ["执行状态未提供",""];
+  const card = record(data.card);
+  const events = array(data.events).filter(event => autonomyLabel(autonomyEvents,event?.kind));
+  const budget = record(card.budget);
+  const total = autoCount(budget.totalSlots);
+  const used = project.groups.reduce((sum,item) => sum + item.attempts.length,0);
+  const dispatched = events.filter(event => event.kind === "provider_attempt").length;
+  const audit = group.audit;
+  const terminal = element("div",null,"auto-run-result");
+  terminal.append(factSheet([
+    ["当前策略",autonomyLabel(autonomyStrategies,array(card.groups).find(row => row?.id === group.id)?.strategy) || autonomyLabel(autonomyStrategies,group.strategy)],
+    ["锁定版本",group.locked ? autoCandidateLink(group.locked) : null],
+    ["独立留出",group.locked ? holdoutStatus({group,id:group.locked,holdout:audit}) : "待锁定"],
+    ["已测留出样本",audit?.pairs != null ? pairText(audit.pairs,audit.sampleUnit || project.quality?.sampleUnit) : null],
+    ["实验保留",group.retained ? autoCandidateLink(group.retained) : null]
+  ]));
+  const summary = element("div",null,"auto-run-summary");
+  const heading = element("div",null,"auto-run-status");
+  heading.setAttribute("role","status");
+  const smoke = project.intent === "smoke" || card.intent === "smoke";
+  heading.append(stageTag(title,tone),element("p",autoAction(data,events)));
+  if (smoke) heading.append(element("small","脚本流程验收 · 使用预写提案"));
+  const counts = element("div",null,"auto-run-budget");
+  counts.append(element("strong",total !== null ? fmt(used,0) + " / " + fmt(total,0) + " 个候选槽" : fmt(used,0) + " 个已记录候选槽"));
+  if (total !== null && total >= used && total > 0) {
+    const progress = element("progress");
+    progress.max = total;
+    progress.value = used;
+    progress.setAttribute("aria-label","候选槽位消耗");
+    counts.append(progress,element("small","剩余 " + fmt(total-used,0) + " 个槽 · 含失败尝试"));
+  } else counts.append(element("small","剩余槽位未提供"));
+  const calls = element("div",null,"auto-run-calls");
+  calls.append(element("strong",events.length ? "提案调用 " + fmt(dispatched,0) + " 次" : "提案调用未提供"),
+    element("small","调用与候选槽位独立计数"));
+  summary.append(heading,counts,calls);
+
+  const milestones = element("ol",null,"auto-run-stages");
+  milestones.setAttribute("aria-label","自主流程进度");
+  const completedPhases = new Set(events.map(event => event.phase));
+  const currentPhase = events.at(-1)?.phase;
+  for (const [phase,label] of [["prepare","冻结"],["search","开发评测"],["lock","锁定"],["audit","独立留出"],["delivery","交付"]]) {
+    const seen = completedPhases.has(phase);
+    const current = phase === currentPhase && data.execution !== "delivered";
+    const item = element("li",null,"auto-run-stage");
+    item.append(element("span",label),element("small",current ? data.execution === "blocked" ? "阻断" : data.execution === "prepared" ? "已记录" : "当前阶段" : seen ? "已记录" : "待执行"));
+    if (current) item.setAttribute("aria-current","step");
+    milestones.append(item);
+  }
+
+  const columns = element("div",null,"auto-run-columns");
+  const frozen = element("section",null,"auto-run-frozen");
+  frozen.append(element("h3","启动前的冻结边界"),element("p","启动后按冻结规则执行，流程内没有人工签核步骤。","review-provenance"));
+  if (data.card) frozen.append(...autoLimits(card));
+  else frozen.append(note("启动任务卡未提供。"));
+
+  const history = element("section",null,"auto-run-history");
+  history.append(element("h3","逐轮决策与结果"));
+  const groupTotal = autoCount(budget.rounds) * autoCount(budget.batch);
+  if (groupTotal > 0 && group.attempts.length <= groupTotal) {
+    history.append(element("p",armLabel(group) + " · 已用 " + group.attempts.length + " / " + groupTotal + " 个候选槽","review-provenance"));
+  }
+  const byRound = new Map();
+  for (const event of events) {
+    if (event.group !== group.id || !autoCount(event.round)) continue;
+    if (!byRound.has(event.round)) byRound.set(event.round,[]);
+    byRound.get(event.round).push(event);
+  }
+  const selected = [project.id,group.id].join("/");
+  const prior = panel.dataset.selection === selected ? new Map([...panel.querySelectorAll(".auto-round")].map(item => [Number(item.dataset.round),item.open])) : new Map();
+  panel.dataset.selection = selected;
+  const rounds = [...byRound.keys()].sort((a,b)=>b-a);
+  if (!rounds.length) history.append(note("当前组尚无逐轮记录。"));
+  else history.append(...rounds.map((round,index) => autoRound(group,round,byRound.get(round),prior.get(round) ?? index === 0)));
+  if (data.execution === "delivered" || data.execution === "blocked" || group.locked || audit) history.append(terminal);
+  columns.append(frozen,history);
+  put("autonomy-body",summary,milestones,columns);
+}
+
 const watch = {enabled:false, paused:false, timer:null, request:null, etag:null};
 
 function refreshDataset(payload) {
@@ -1594,6 +1916,13 @@ function watchStatus(status) {
   write("watch-status",status);
 }
 
+function activeWatchStatus() {
+  const execution = autonomySnapshot(state.project)?.execution;
+  if (execution === "blocked") return "实时追踪 · 流程阻断";
+  if (execution === "delivered") return "实时追踪 · 交付包已生成";
+  return watch.complete ? "实时追踪 · 已有验收结果" : "实时追踪中";
+}
+
 function scheduleWatch() {
   if (watch.enabled && !watch.paused) watch.timer = setTimeout(pollWatch,2000);
 }
@@ -1615,7 +1944,7 @@ async function pollWatch() {
       watch.etag = response.headers.get("ETag");
       watch.complete = payload.complete ?? Boolean(state.group.audit);
     }
-    watchStatus(watch.complete ? "实时追踪 · 已有验收结果" : "实时追踪中");
+    watchStatus(activeWatchStatus());
   } catch {
     if (watch.request === request) watchStatus("连接中断 · 正在重试");
   } finally {
@@ -1653,7 +1982,7 @@ function startWatch(complete) {
       watchStatus("追踪已暂停");
     }
   };
-  watchStatus(watch.complete ? "实时追踪 · 已有验收结果" : "实时追踪中");
+  watchStatus(activeWatchStatus());
   scheduleWatch();
 }
 
@@ -1749,7 +2078,8 @@ function bindEvents() {
 bindEvents();
 try {
   const embedded = JSON.parse(byId("studio-data").textContent);
-  useDataset(embedded);
+  const params = new URLSearchParams(location.search);
+  useDataset(embedded,params.get("case"),params.get("group"));
   const anchor = document.getElementById(location.hash.slice(1));
   if (anchor?.matches("main section, #resources")) requestAnimationFrame(() => anchor.scrollIntoView({block:"start",behavior:"instant"}));
   if (embedded.live === true && location.protocol === "http:" && location.hostname === "127.0.0.1") startWatch(embedded.complete);

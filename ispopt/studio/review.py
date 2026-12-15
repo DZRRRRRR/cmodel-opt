@@ -125,6 +125,12 @@ def case_review(baseline, quality, *, matf=False):
     hotspots.sort(
         key=lambda item: item["metrics"].get("replicated_bits", 0), reverse=True
     )
+    reference = {}
+    if matf:
+        reference = dict(_MATF_REFERENCE)
+        reference["outputs"] = [
+            {**port, "id": output} for port in reference["outputs"] if output
+        ]
     return {
         "version": VERSION,
         "module": "本地工作流",
@@ -166,7 +172,7 @@ def case_review(baseline, quality, *, matf=False):
             },
             "synthetic": True if matf else None,
         },
-        **(_MATF_REFERENCE if matf else {}),
+        **reference,
     }
 
 

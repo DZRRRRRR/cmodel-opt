@@ -1,38 +1,38 @@
 flowchart TB
-    init["init · 建立运行<br/>测原版 · 固定门槛和轮次／槽位 · 承诺留出种子"]
-    plan["ask / run · 固定本轮请求<br/>按原图、父图和开发证据安排槽位"]
-    model["生成并提交提案<br/>自动 run 或手动 ask → tell"]
-    provider["自动提供方失败<br/>保留请求 · 有限次数重试或手动提交"]
-    reserve["接收批次并预留槽位<br/>完整图或相对父图编辑 · 规范化、验图、去重"]
-    invalid["缺项／无效／重复<br/>记入账本并占用槽位"]
-    eval["MATF 开发评测<br/>编译与执行 · 资源、误差、探针"]
-    recover["评测中断<br/>使用 resume / run 继续已接收批次"]
-    results["写入开发证据<br/>记录候选谱系、失败门槛与反例<br/>评测异常也消耗槽位"]
-    routes["为下一轮准备证据<br/>精确前沿／质量–成本前沿 · 低成本近失修复 · 反复失败则换路"]
-    budget{"还有轮次？"}
-    lock["lock · 锁定唯一版本<br/>优先精确或最低成本 · 无合格改进则选原版"]
-    audit{"audit · 独立留出通过？"}
-    retain["保留锁定项"]
-    fallback["回退原版"]
-    report["report · 汇总交付与验收记录"]
+    prepare["一次确认后启动 · prepare / auto<br/>冻结基线、门槛、预算、提供方和留出承诺"]
+    request["选下一组并固定本轮请求<br/>按已完成轮次轮转，只读取本组开发证据"]
+    model["模型判断路线并生成候选<br/>从源码图、实测门槛和反例选择新构、修复、换路或收敛<br/>direct 用中立反馈；system 另有实验分配"]
+    intake["接收批次，逐槽应用完整图或 edits<br/>规范化、验图和去重"]
+    eval["生成并编译 C，执行开发验证<br/>检查画质门、探针与资源计量"]
+    record["落账并消耗相应槽位<br/>记录实测读数、失败门槛、反例与谱系"]
+    budget{"各组都完成预算？"}
+    retry["传输失败 · 同一请求最多尝试 3 次<br/>耗尽则标记阻断"]
+    invalid["缺项、无效或重复<br/>记录失败并占槽"]
+    resume["中断后以 auto RUN 恢复<br/>核对冻结身份，从账本阶段继续<br/>沿用已接收批次与已落盘验收"]
+    lock["统一锁定 · 每组一个版本<br/>精确优先或最低合格成本；无合格改进保留原版"]
+    audit{"隔离盲验<br/>核对承诺后一次性验收"}
+    retain["保留锁定版本"]
+    fallback["回退原版并记录原因"]
+    delivery["脱敏交付 · Studio 只读<br/>报告、任务卡、证据与内容校验"]
 
-    init --> plan --> model
-    model -->|自动失败| provider -->|复用同一请求| model
-    model -->|收到批次| reserve
-    reserve -->|缺项／无效／重复| invalid --> results
-    reserve -->|有效新图| eval --> results
-    eval -.->|中断| recover -.-> eval
-    results --> routes --> budget
-    budget -->|有| plan
-    budget -->|耗尽或显式提前停止| lock --> audit
-    audit -->|通过| retain --> report
-    audit -->|失败或中断| fallback --> report
+    prepare --> request --> model -->|收到批次| intake
+    model -.->|传输失败| retry
+    retry -.->|仍可重试| model
+    intake -->|有效新图| eval --> record
+    intake --> invalid --> record
+    eval -.->|进程中断| resume
+    resume -.->|继续已接收批次| eval
+    record --> budget
+    budget -->|否，继续轮转| request
+    budget -->|是| lock --> audit
+    audit -->|通过| retain --> delivery
+    audit -->|失败或中断| fallback --> delivery
 
-    classDef tool fill:#edf5ff,stroke:#94b4de,color:#192842
-    classDef outside fill:#fbf0ff,stroke:#bb92cd,color:#192842
-    classDef exception fill:#fff4e6,stroke:#c9a16a,color:#392940
-    classDef release fill:#e9f7f2,stroke:#81b9a8,color:#192842
-    class init,plan,reserve,eval,results,routes,budget tool
-    class model outside
-    class provider,invalid,recover,fallback exception
-    class lock,audit,retain,report release
+    classDef tool fill:#edf5ff,stroke:#84a7cc,color:#152943
+    classDef model fill:#f4effb,stroke:#ad96c8,color:#32244e
+    classDef exception fill:#fff6e9,stroke:#c7a171,color:#644120
+    classDef release fill:#ecf8f3,stroke:#80b2a2,color:#164538
+    class prepare,request,intake,eval,record,budget tool
+    class model model
+    class retry,invalid,resume,fallback exception
+    class lock,audit,retain,delivery release
