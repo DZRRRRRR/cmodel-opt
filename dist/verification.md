@@ -1,17 +1,22 @@
-# ISP 自主优化流程发布包验收
+# ISP 自主优化工作流 2.0.0 发布验收
 
-2026-12-15。从独立临时目录解压本次 ZIP，清除 `PYTHONPATH` 后执行软件验收。环境为 macOS、Python 3.14.3、NumPy 2.4.2、pycparser 3.0 和 Node.js 24.18.0。
+2026-12-15，在 macOS 上用 Python 3.14.3、Node.js 24.18.0 和 jsonschema 4.26.0 验收发布包。压缩包从冻结的源文件构建，并在新的临时目录解包后执行软件夹具。
 
-| 制品 | 结果 |
+| 发布制品 | 结果 |
 | --- | --- |
-| [ispopt-workflow.zip](ispopt-workflow.zip) | 137 个文件，1,397,651 字节。CRC 和 SHA-256 通过。两次独立构建的 ZIP 和校验文件逐字节一致。 |
-| [ispopt-workflow.zip.sha256](ispopt-workflow.zip.sha256) | `736104f0d040c1df73d5878fb2e3b1b86a0e1f7e3fe33fb15cc810c3eb1e723b` |
+| [ispopt-workflow.zip](ispopt-workflow.zip) | 192 个普通文件，1,822,854 字节 |
+| [ispopt-workflow.zip.sha256](ispopt-workflow.zip.sha256) | `cf4d35ae566e66e538bf1d798ff4938e24baf5989ee936c874127adf28188fae` |
+| 可重复构建、路径与解包 | 3 项通过。两次本机构建的 ZIP 与旁置校验文件逐字节一致。最终制品的 SHA-256、CRC、成员集合和解压后每个成员的字节均通过检查。 |
+| 干净解包后的 Python 软件测试 | 23 个测试模块，179 项通过，2 项跳过。两项分别依赖未随包提供的私有开发账本和审计图像归档。 |
+| Node.js 画质与输入解析 | 10 项通过，0 项跳过。离线 Studio 的证据交互和 JSON Schema 检查计入 Python 测试。 |
+| macOS 原生 Seatbelt | 三项通过。覆盖私有文件和主机回环访问阻断、严格沙箱从准备到核验的完整流程、试点门禁的正向流程。 |
 
-包内 Markdown 的相对文件链接均可解析。按包内资源清单、模板和已嵌入的脱敏数据重建 Studio HTML，结果与包内及工作区字节一致。主 HTML 和三张截图均与工作区文件一致。历史结果目录只收录 A/B/C 汇总报告。离线页面的历史图像限于 24×24 中心裁切，自主案例不含原始像素。白名单与扫描排除私有路径、凭据、运行账本、私有留出种子和候选源码。
+包内保留已独立校验的九文件 [封存软件夹具](../examples/workflow/verified-delivery/report.md)。它的 `SHA256SUMS` 可信摘要为 `cdf4190d7e35cf7800e33cf26bc8a56415891b822f1e28d36110432696b7b5dd`。发行检查核对固定清单、摘要、公开字段和封存 Studio 的嵌入数据。普通核验通过，要求工程试点资格返回退出码 3。包内空证据晋级矩阵返回阻塞与退出码 1。
 
-- 解压目录的自主编排夹具 10 项、Studio 自主证据夹具 5 项、Node 画质数学与 PGM 解析 10 项全部通过。
-- Guidance 测试 7 项通过，历史开发账本只读回放 1 项因私有归档未随包提供而跳过。
-- `python3 -m ispopt.workflow prepare --help` 和 `python3 -m ispopt.workflow auto --help` 均通过。
-- 仓库的包完整性测试 1 项通过，覆盖冻结依赖哈希、白名单、相对链接、页面资源和可重复构建。
+```sh
+python3 -m scripts.check_workflow_release --check-committed dist/ispopt-workflow.zip
+python3 -m unittest discover -s tests -p test_package_workflow.py -v
+python3 -m scripts.check_workflow_release --archive dist/ispopt-workflow.zip --require-native-sandbox
+```
 
-本次发布验收未运行点算子 smoke、MATF 初始化、候选编译、模型调用、硬件评测或真实独立留出。包内单组报告是此前的功能实测。配对按项目优先级停止，未形成有效策略对照。
+本次运行使用固定提案、标准库适配器和合成软件指标。实际 ISP 算法搜索、点核或 MATF 候选编译、真实独立留出、模型调用及 RTL 或物理实现均超出本次软件验收范围。Linux 和其他 Python 版本的实际执行结果由 CI 矩阵提供。

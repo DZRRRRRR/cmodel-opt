@@ -8,6 +8,14 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
+VERIFIED_SAMPLE = "examples/workflow/verified-delivery"
+VERIFIED_SAMPLE_SHA256 = (
+    "cdf4190d7e35cf7800e33cf26bc8a56415891b822f1e28d36110432696b7b5dd"
+)
+VERIFIED_SAMPLE_FILES = (
+    "SHA256SUMS delivery.json nodes.json report.md studio.html studio.json "
+    "summary.json task-card.json task-card.md"
+)
 FILES = {
     "": "requirements.txt",
     "benchmark": "__init__.py resource.py",
@@ -27,22 +35,26 @@ FILES = {
     "benchmark/results/explore_ab": "report.md",
     "docs": (
         "area-interface.md autonomous-workflow.md autonomy-comparison.md autonomy-validation.md "
-        "exploration-loop.md exploration-strategy.md industrial-review-astra.md "
-        "studio.md workflow.md workflow-adapter.md"
+        "exploration-loop.md exploration-strategy.md industrial-acceptance.md "
+        "industrial-review-astra.md hypothesis.md isolation.md learning.md operations.md "
+        "production-workflow.md promotion.md semantics.md studio.md verification.md workflow.md workflow-adapter.md"
     ),
+    "docs/contracts": "delivery-v2.schema.json nodes-v1.schema.json",
     "docs/diagrams": (
         "exploration-architecture.mmd exploration-architecture.svg "
         "exploration-flow.mmd exploration-flow.svg"
     ),
     "docs/studio": (
         "acceptance.md engineering-review.md evolution.schema.json review.schema.json index.html "
-        "autonomy.png preview.png quality.png"
+        "workflow-v2.html autonomy.png preview.png quality.png"
     ),
     "examples/workflow": (
         "adapter.py adaptive_provider.py area.py auto-smoke.sh comparison.json dev.json "
         "fake_provider.py holdout.py iq.json matf-arch.json matf-autonomous.json original.c "
-        "project.json quality.json smoke.sh studio-smoke.sh train.json"
+        "operator-knowledge.json project.json promotion-matrix.json quality.json sample_identity.py "
+        "smoke.sh studio-smoke.sh train.json"
     ),
+    VERIFIED_SAMPLE: VERIFIED_SAMPLE_FILES,
     "ispopt": (
         "__init__.py evaluation.py intcode.py kernel.py lab.py planner.py "
         "reference.h source_task.py"
@@ -54,20 +66,27 @@ FILES = {
     "ispopt/studio": "__init__.py __main__.py data.py evolution.py review.py watch.py",
     "ispopt/studio/web": (
         "app.js assets.json index.html quality-input.js quality-math.js "
-        "quality-viewer.js quality.css styles.css"
+        "quality-viewer.js quality.css run-evidence.css run-evidence.js styles.css"
     ),
     "ispopt/workflow": (
-        "__init__.py __main__.py CONTRACT.md acceptance.py area.py autonomous.py cli.py "
-        "experiment.py guidance.py project.py review.py"
+        "__init__.py __main__.py CONTRACT.md acceptance.py area.py assurance.py autonomous.py cli.py "
+        "experiment.py guidance.py hypothesis.py learning.py model_context.py operations.py project.py promotion.py provenance.py "
+        "review.py runtime.py semantics.py verification.py worker.py worker_entry.py"
     ),
+    "scripts": "check_workflow_release.py package_workflow.py",
     "tests": (
         "studio_quality_input.test.js studio_quality_math.test.js "
         "test_explore_cli.py test_explore_engine.py test_explore_matf_feedback.py "
         "test_explore_planner.py test_explore_planner_b.py test_explore_planner_c.py "
-        "test_explore_provider.py test_explore_report.py test_studio_autonomy.py test_studio_data.py "
-        "test_studio_watch.py test_workflow.py test_workflow_adapter.py test_workflow_area.py "
-        "test_workflow_autonomous.py test_workflow_guidance.py "
-        "test_workflow_portability.py test_workflow_review.py"
+        "test_explore_provider.py test_explore_report.py test_package_workflow.py "
+        "test_studio_autonomy.py test_studio_data.py test_studio_evidence.py test_studio_watch.py "
+        "test_workflow.py test_workflow_adapter.py test_workflow_area.py test_workflow_autonomous.py "
+        "test_workflow_assurance.py test_workflow_guidance.py test_workflow_hypothesis.py "
+        "test_workflow_isolated_delivery.py test_workflow_learning.py test_workflow_model_context.py "
+        "test_workflow_operations.py test_workflow_portability.py "
+        "test_workflow_promotion.py test_workflow_provenance.py test_workflow_review.py "
+        "test_workflow_runtime.py test_workflow_sample_identity.py test_workflow_semantics.py "
+        "test_workflow_verification.py test_workflow_worker.py"
     ),
 }
 SENSITIVE = re.compile(
@@ -81,27 +100,41 @@ HISTORICAL_LINK = (
 )
 BUNDLE_README = """# ISP 优化工作流
 
-在解压后的 ispopt-workflow 目录中使用 macOS 或 Linux、Python 3.10+ 和支持
-C++17 的 Clang。自带的交互示例可以直接在浏览器离线打开，无需 Python 或联网。
-[MATF 交互示例](docs/studio/index.html) · [工作台使用说明](docs/studio.md)
+在解压后的 ispopt-workflow 目录中使用 macOS 或 Linux 和 Python 3.10+。
+运行内置点核或 MATF 评估器时需要支持 C++17 的 Clang。自带的交互示例可以直接在浏览器离线打开。
+[MATF 交互示例](docs/studio/index.html) · [V2 交付证据夹具](docs/studio/workflow-v2.html) · [工作台使用说明](docs/studio.md)
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
-python3 -m ispopt.workflow prepare --help
-python3 -m ispopt.workflow auto --help
+python3 -m ispopt.workflow --version
+python3 -m ispopt.workflow --help
 ```
 
-新的探索任务由 **prepare** 冻结项目并生成任务卡，人工确认后由 **auto** 继续同一运行。
-配置模型提供方和要评估的项目后，按自主优化指南运行。需要无外部 API 的流程演示时，
+新的探索任务可由 **scaffold** 建立模板，**doctor** 检查接入和静态配置，**prepare** 冻结项目并生成任务卡。
+确认任务卡后由 **auto** 继续同一运行，运行中用 **inspect** 查看保存的进度和阻断，交付后用 **verify** 校验证据。
+配置模型提供方和要评估的项目后，按生产接入手册运行。需要无外部 API 的流程演示时，
 可用 **bash examples/workflow/auto-smoke.sh .runs/auto-demo**，该夹具使用预写提案。
 完成后打开 **.runs/auto-demo-delivery/studio.html**，或导入同目录的 **studio.json**。
 归档示例的历史合成图像节选已嵌入静态页面。
 
+也可以直接校验 [已封存的原生沙箱软件夹具](examples/workflow/verified-delivery/report.md)。
+命令只读取随包证据，使用本发行记录中的 SHA256SUMS 摘要。
+
+```sh
+python3 -m ispopt.workflow verify examples/workflow/verified-delivery \\
+  --expected-sha256 cdf4190d7e35cf7800e33cf26bc8a56415891b822f1e28d36110432696b7b5dd
+```
+
+封存的 [Studio 页面](examples/workflow/verified-delivery/studio.html) 保留交付时的历史字节。
+
 运行中也可用 **python3 -m ispopt.studio.watch .runs/auto-demo** 启动本机只读
 工作台，打开命令打印的网址查看保存后的账本变化。
 
+- [生产接入手册](docs/production-workflow.md) · [工业验收](docs/industrial-acceptance.md)
+- [项目接入和运行](docs/operations.md) · [评估器隔离](docs/isolation.md)
+- [交付校验](docs/verification.md) · [开发轨迹回放](docs/learning.md) · [策略晋级](docs/promotion.md)
 - [自主优化指南](docs/autonomous-workflow.md) · [单组功能实测](docs/autonomy-validation.md)
 - [配对预注册](docs/autonomy-comparison.md)。本次配对已停止，未形成有效对照。
 - [完整流程与 MATF 清单](docs/workflow.md)
@@ -116,7 +149,8 @@ python3 -m ispopt.workflow auto --help
 - [工业化审查](docs/industrial-review-astra.md) · [工作台工程审查](docs/studio/engineering-review.md)
 - [工作台验收](docs/studio/acceptance.md)
 
-评审文档同时记录现状和待实现项。Node.js 可运行包内离线画质测试。
+用 `python3 -m scripts.check_workflow_release` 执行纯软件验收，包含可重复打包、干净目录解压、
+协议护栏、离线工作台和发布证据夹具。Node.js 也可单独运行包内离线画质测试。
 
 ```sh
 node --test tests/studio_quality_math.test.js tests/studio_quality_input.test.js
@@ -165,7 +199,9 @@ def build(output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "dist/ispopt-workflow.zip")
+    parser.add_argument(
+        "--output", type=Path, default=ROOT / "dist/ispopt-workflow.zip"
+    )
     args = parser.parse_args()
     if args.output.suffix != ".zip":
         parser.error("--output must end in .zip")
