@@ -6,6 +6,8 @@ from math import isfinite
 from ispopt.explore.planner import _components, _cost, _exact, _passes
 from ispopt.explore.planner import _resource_delta
 
+from .learning import development_memory, operator_contracts
+
 
 TASKS = {
     "anchor": "Find a lower-cost sample-exact anchor. Derive equality over legal input and IQ ranges before claiming it, and test arithmetic and boundary extremes.",
@@ -362,9 +364,11 @@ def enrich_request(request):
         "budget and selection. Study declared paths and measured interventions separately; "
         "a connected port does not by itself prove signal influence. Explain the original "
         "mechanism, your new mechanism, predicted component savings, preserved invariants, "
-        "and a specific falsifier using development evidence. Avoid previously tried "
-        "mechanisms and equivalent siblings; extra slots on the same route require distinct "
-        "hypotheses. You may redesign the entire graph or use supported edits. Never use "
+        "and a specific falsifier using development evidence. Use plan.development_memory "
+        "to recognize repeated failures, exact duplicates and previously measured trade-offs. "
+        "For a revisit, name the changed mechanism or the discriminating evidence. Treat "
+        "operator contracts according to their scope. Extra slots on the same route require "
+        "distinct hypotheses. You may redesign the entire graph or use supported edits. Never use "
         "unknown or unseen measurements as evidence. Return exactly the requested number "
         "of proposals in response_schema order."
     )
@@ -373,7 +377,20 @@ def enrich_request(request):
         planner_instructions = plan.get("instructions", "")
     if planner_instructions:
         instructions = planner_instructions + "\n\n" + instructions
-    return {
-        **request,
-        "plan": {**plan, "autonomy": autonomy, "model_instructions": instructions},
+    enhanced = {
+        **plan,
+        "autonomy": autonomy,
+        "model_instructions": instructions,
+        "development_memory": development_memory(context),
     }
+    contracts = operator_contracts(context)
+    if contracts is not None:
+        enhanced["operator_contracts"] = contracts
+    if "operator_contracts" in context["objective"]:
+        objective = {
+            key: value
+            for key, value in context["objective"].items()
+            if key != "operator_contracts"
+        }
+        context = {**context, "objective": objective}
+    return {**request, "plan": enhanced, "context": context}

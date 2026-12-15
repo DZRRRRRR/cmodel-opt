@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "point_black_gain_clip",
+      "revision": 1,
+      "nodes": ["point"],
+      "scope": "Original point-kernel fixture and its frozen IQ",
+      "ports": [
+        "p[0] is the current unsigned 10-bit sample.",
+        "t is the IQ black level."
+      ],
+      "invariants": [
+        "Clamp the black-subtracted value to zero before gain and rounding.",
+        "Clip the output to the declared 10-bit range."
+      ],
+      "evidence": [
+        "examples/workflow/original.c",
+        "examples/workflow/adapter.py",
+        "examples/workflow/iq.json"
+      ],
+      "limits": [
+        "Original fixture only. The IQ constants and rounding behavior are task-specific.",
+        "The point stage is stateless and has no neighborhood ports."
+      ]
+    }
+  ]
+}

@@ -50,6 +50,13 @@ class DirectEngine(Engine):
             **request,
             "context": {
                 **common,
+                # Reusable operator cards are system guidance. The neutral
+                # arm still sees the same executable objective and gates.
+                "objective": {
+                    k: v
+                    for k, v in common["objective"].items()
+                    if k != "operator_contracts"
+                },
                 "baseline": _visible(common["baseline"], graph=True),
                 "parents": [_visible(row, graph=True) for row in parents],
                 "history": [_visible(row) for row in history[-MAX_HISTORY_CONTEXT:]],
@@ -86,6 +93,10 @@ class Experiment:
         self.directory = Path(directory).resolve()
         self.manifest = self.directory / "experiment.json"
 
+    def _load_adapter(self, project, *, trust_plugin):
+        """Allow the autonomous runner to put the adapter in a bounded worker."""
+        return project.load_adapter(trust_plugin=trust_plugin)
+
     def init(self, project_file, *, trust_plugin=False):
         self.directory.parent.mkdir(parents=True, exist_ok=True)
         # Serialize concurrent initialization without ever deleting a preexisting run.
@@ -101,7 +112,7 @@ class Experiment:
         hashes = project.frozen()
         groups = project.groups()
         plans = {group["strategy"]: planner(group["strategy"]) for group in groups}
-        adapter = CachedBaseline(project.load_adapter(trust_plugin=trust_plugin))
+        adapter = CachedBaseline(self._load_adapter(project, trust_plugin=trust_plugin))
         seed = str(secrets.randbits(128))
         commitment = commit_seed(seed)
         config = project.config
@@ -166,7 +177,7 @@ class Experiment:
             != metadata["protocol_hash"]
         ):
             raise ValueError("protocol identity changed")
-        adapter = project.load_adapter(trust_plugin=True)
+        adapter = self._load_adapter(project, trust_plugin=True)
         return {
             group["id"]: self._engine(group, adapter) for group in metadata["groups"]
         }

@@ -109,6 +109,7 @@ class LocalProvider:
 
     def propose(self, request):
         raw = _encode_json(request)
+        self.usage = {"requestBytes": len(raw)}
         with tempfile.TemporaryFile() as stdin:
             stdin.write(raw)
             stdin.seek(0)
@@ -123,7 +124,9 @@ class LocalProvider:
             except (OSError, ValueError) as exc:
                 raise ProviderError("could not start local provider command") from exc
             try:
-                return _proposal(_local_stdout(child, self.timeout))
+                response = _local_stdout(child, self.timeout)
+                self.usage["responseBytes"] = len(response)
+                return _proposal(response)
             except OSError as exc:
                 raise ProviderError("could not read local provider response") from exc
             finally:
@@ -166,6 +169,7 @@ class OpenAICompatibleProvider:
                 "response_format": {"type": "json_object"},
             }
         )
+        self.usage = {"requestBytes": len(data)}
         req = urllib.request.Request(
             self.url,
             data=data,
@@ -177,7 +181,9 @@ class OpenAICompatibleProvider:
         )
         try:
             with self.opener.open(req, timeout=self.timeout) as response:
-                result = _parse_json(response.read(MAX_JSON_BYTES + 1))
+                response_bytes = response.read(MAX_JSON_BYTES + 1)
+                self.usage["responseBytes"] = len(response_bytes)
+                result = _parse_json(response_bytes)
         except urllib.error.HTTPError as exc:
             with exc:
                 raise ProviderError(
@@ -191,6 +197,15 @@ class OpenAICompatibleProvider:
             raise ProviderError("model response contains no message content") from exc
         if not isinstance(content, str):
             raise ProviderError("model message content must be a JSON string")
+        usage = result.get("usage")
+        if isinstance(usage, dict):
+            for name, field in (
+                ("inputTokens", "prompt_tokens"),
+                ("outputTokens", "completion_tokens"),
+            ):
+                value = usage.get(field)
+                if type(value) is int and 0 <= value <= 2**53 - 1:
+                    self.usage[name] = value
         return _proposal(content)
 
 
