@@ -20,4 +20,8 @@ python3 -m unittest discover -s tests -p test_package_workflow.py -v
 python3 -m scripts.check_workflow_release --archive dist/ispopt-workflow.zip --require-native-sandbox
 ```
 
-本次运行使用固定提案、标准库适配器和合成软件指标。实际 ISP 算法搜索、点核或 MATF 候选编译、真实独立留出、模型调用及 RTL 或物理实现均超出本次软件验收范围。Linux 和其他 Python 版本的实际执行结果由 CI 矩阵提供。
+## 跨平台复核
+
+[GitHub 双平台发布检查](https://github.com/DZRRRRRR/cmodel-opt/actions/runs/49592301904)在 Ubuntu / Python 3.10 和 macOS / Python 3.12 上分别核对了已提交归档、重新构建并解压验收。两个平台都得到上表的 192 个文件及相同的 ZIP 摘要。两端的三项原生隔离测试均实际执行并通过，分别使用 Linux bubblewrap 和 macOS Seatbelt。两个平台都只跳过了上述私有归档测试。发布作业在两个平台均要求原生隔离测试通过，后端不可用会使检查失败。
+
+本次运行使用固定提案、标准库适配器和合成软件指标。实际 ISP 算法搜索、点核或 MATF 候选编译、真实独立留出、模型调用及 RTL 或物理实现均超出本次软件验收范围。

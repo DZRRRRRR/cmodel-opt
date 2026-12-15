@@ -45,9 +45,5 @@ jobs:
           python -m pip check
       - name: Check that the checked-in ZIP matches the release sources
         run: python -m scripts.check_workflow_release --check-committed dist/ispopt-workflow.zip
-      - name: Verify offline protocol fixtures and deterministic package
-        if: runner.os == 'Linux'
-        run: python -m scripts.check_workflow_release
       - name: Require the native sandbox and verify the deterministic package
-        if: runner.os == 'macOS'
         run: python -m scripts.check_workflow_release --require-native-sandbox
