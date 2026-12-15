@@ -1,0 +1,185 @@
+{
+  "assets": {
+    "iq": "6b0b190a13b8ef02acba8b0fe2d8a571f086fd3fd0d59717828db33953de6e78",
+    "quality": "acef2c15bcd349db900dffece73e1256e881c4416fc1f2d3a494640183490d9a"
+  },
+  "assurance": {
+    "developmentSamples": 6,
+    "holdoutSamples": 4,
+    "maxRelativeCostUncertainty": 0.1,
+    "regressions": [
+      {
+        "caseHash": "6666666666666666666666666666666666666666666666666666666666666666",
+        "limit": 1,
+        "metric": "p99"
+      }
+    ],
+    "requireDesign": true,
+    "sampleUnit": "samples",
+    "version": 1
+  },
+  "baselineChecks": {
+    "costUncertainty": {
+      "method": "sensitivity",
+      "relative": 0.04
+    },
+    "failed": [],
+    "observed": {
+      "6666666666666666666666666666666666666666666666666666666666666666": 0
+    },
+    "sampleCount": 6,
+    "sampleUnit": "samples",
+    "withinCostRisk": true
+  },
+  "boundaries": {
+    "development": "development-evidence",
+    "holdout": "never-sent",
+    "modelMayReceiveCandidateSource": true
+  },
+  "budget": {
+    "batch": 1,
+    "repeats": 1,
+    "rounds": 1,
+    "totalSlots": 1
+  },
+  "candidateScope": "adapter-native-graph",
+  "costUnit": "weighted_llvm_ir_proxy",
+  "executionPolicy": {
+    "mode": "sandbox",
+    "timeoutSeconds": 8
+  },
+  "groups": [
+    {
+      "arm": "single",
+      "baselineCost": 100,
+      "id": "single-01",
+      "repeat": 1,
+      "strategy": "released"
+    }
+  ],
+  "identity": {
+    "baselineEvidenceHash": "2baa477ff94766e6467fbe9867739ef574031b860aecb18ba38ed68069d21462",
+    "baselineHash": "61608b7510a137b9a2e9709e3b9b3caebf12f6f5a840c9a45cd4fec58a481d9b",
+    "dependenciesHash": "07f58b929f3fee1e12469658a3acd17ad6a0d1f9a489c6662fc2430f0d0b21f4",
+    "evaluatorHash": "c48d8d0ccb0d4a871d61eca47b6123fd93b387b4fbdd31b6544db56b1b1f18dd",
+    "holdoutCommitment": "c655a607d3b22544a44e1a08e710af952738ef79d5fd489b46e74752adf747f0",
+    "objectiveHash": "3aaa7546e6474957a7ffae0cf41a0c4c0cffa3797e0c9a6ab2f99edc4fc0dcbd",
+    "sources": {
+      "area_tool": "6105b933017e9dd5897cd15d85ad74f69b7f8a9bfa728829bb5de159e2b8e02a",
+      "development": "875b9380866e9d56e7110b0ee310962c16d9d4ae103f829d62bdffd2cbe7c61d",
+      "holdout": "d3567d90b37bf161ba9e847b739665f02f30b5fd694cbf2ae2dbefb85789e127",
+      "iq": "6b0b190a13b8ef02acba8b0fe2d8a571f086fd3fd0d59717828db33953de6e78",
+      "original": "0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5",
+      "quality": "acef2c15bcd349db900dffece73e1256e881c4416fc1f2d3a494640183490d9a",
+      "train": "116f54c41d0405dbb10e7b04ebc31e262a5b8c85c1233fcf36eaee344d91ae58"
+    },
+    "strategyHash": "9c311d05df02da994483a804ef6436c6dd08e1231f508e2dc18119bc7a212681",
+    "workerHash": "357a54368d64606d222401a743a5ff9c3546de2dcc91a254ca7698584d115b4d"
+  },
+  "intent": "smoke",
+  "interface": null,
+  "iq": {},
+  "mode": "single",
+  "protocolHash": "68f98f1fcb07bd44d2588094d9bac9e75ae91d7b2345ece28842d0435a2f2737",
+  "provider": {
+    "fingerprint": "131ac398645e85d4cdf9ae1a54e9b811cd91d9a5e8a725635ced95a016c89dd5",
+    "kind": "local"
+  },
+  "qualification": null,
+  "quality": {
+    "numericRules": [
+      {
+        "direction": "max",
+        "key": "mae",
+        "value": 1
+      },
+      {
+        "direction": "max",
+        "key": "max",
+        "value": 3
+      },
+      {
+        "direction": "max",
+        "key": "p99",
+        "value": 2
+      }
+    ],
+    "thresholds": {
+      "mae": 1,
+      "max": 3,
+      "p99": 2
+    }
+  },
+  "rules": {
+    "providerAttemptsPerRound": 3,
+    "restart": "resume-frozen",
+    "retention": "verify-or-original"
+  },
+  "selection": "exact-preferred",
+  "semantics": {
+    "contracts": {
+      "boundary": "unspecified",
+      "rounding": "unspecified",
+      "saturation": "unspecified",
+      "state": "unspecified"
+    },
+    "formats": {
+      "bitWidths": [],
+      "explicitSignedNodes": 0,
+      "explicitUnsignedNodes": 0,
+      "nodeKinds": {
+        "point": 1
+      },
+      "storageKinds": {
+        "unspecified": 1
+      }
+    },
+    "hotspots": {
+      "componentProxy": {
+        "logic": 100
+      },
+      "largestComponent": "logic",
+      "maxStageLogicPerLane": null,
+      "maxStageReadPortsPerLane": null,
+      "peakReplicatedCacheBits": null
+    },
+    "limitations": [
+      "equivalence_unproven",
+      "rtl_and_physical_area_unmeasured",
+      "source_reads_are_lexical",
+      "reachability_uses_declared_edges",
+      "physical_consumers_unavailable",
+      "boundary_contract_unspecified",
+      "state_contract_unspecified",
+      "rounding_contract_unspecified",
+      "saturation_contract_unspecified"
+    ],
+    "reads": {
+      "declaredCoordinatePorts": 0,
+      "declaredSourcePorts": 0,
+      "dynamicIndexSites": 0,
+      "lexicallyAnalyzedNodes": 1,
+      "literalIndexReferences": 1,
+      "physicalConsumerEdges": null,
+      "physicalEvidence": "unavailable",
+      "physicalStageCount": null,
+      "unresolvedSourcePorts": 0
+    },
+    "representation": "point_kernel",
+    "resolution": {
+      "basis": "unavailable",
+      "conflict": false,
+      "height": null,
+      "width": null
+    },
+    "structureHash": "496c9d6dc2911749ccb7ad926eeb9c8e16102385aa8f400cb46125dd973653f9",
+    "topology": {
+      "activeNodeCount": 1,
+      "bypassedNodeCount": 0,
+      "inputFrameCount": null,
+      "nodeCount": 1
+    },
+    "version": 1
+  },
+  "version": 1
+}

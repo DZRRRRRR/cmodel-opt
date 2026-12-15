@@ -578,10 +578,12 @@ function sources(node) {
 }
 
 function graphLayout(graph) {
-  const nodes = array(graph?.nodes).filter(node => typeof node?.id === "string").slice(0, 100);
+  const declaredNodes = array(graph?.nodes).filter(node => typeof node?.id === "string");
+  const nodes = declaredNodes.slice(0, 100);
   if (!nodes.length) return null;
-  const ids = new Set(nodes.map(node => node.id));
-  const externals = [...new Set(nodes.flatMap(sources).filter(source => !ids.has(source)))].slice(0, 30);
+  const ids = new Set(declaredNodes.map(node => node.id));
+  const externalIds = Array.isArray(graph?.externalInputs) ? graph.externalInputs : nodes.flatMap(sources);
+  const externals = [...new Set(externalIds.filter(source => typeof source === "string" && !ids.has(source)))].slice(0, 30);
   const all = [...externals.map(id => ({id, external:true})), ...nodes];
   const ranks = new Map(externals.map(id => [id,0]));
   const visited = new Set();

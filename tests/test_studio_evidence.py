@@ -1,12 +1,16 @@
 """Exercise the offline evidence panel with synthetic records and no browser service."""
 
+from copy import deepcopy
+import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import unittest
 
 
-_ASSET = Path(__file__).resolve().parents[1] / "ispopt/studio/web/run-evidence.js"
+_ROOT = Path(__file__).resolve().parents[1]
+_ASSET = _ROOT / "ispopt/studio/web/run-evidence.js"
 _BROWSER_FIXTURE = r"""
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -23,6 +27,7 @@ class Element {
   }
   set textContent(value) { this.content = String(value); }
   get textContent() { return this.content + this.children.map(node => node.textContent).join(" "); }
+  get childElementCount() { return this.children.length; }
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
   setAttribute(key,value) { this.attrs[key] = String(value); }
@@ -105,6 +110,88 @@ const cycle = structuredClone(project);
 cycle.evidence.nodes[0].parentArtifacts.push({nodeId:"accept",hash:digest3});
 assert.throws(() => viewer.validate(cycle));
 
+const enriched = structuredClone(project);
+const assurance = {
+  version:1,developmentSamples:4,holdoutSamples:6,sampleUnit:"samples",
+  maxRelativeCostUncertainty:.1,regressions:[{caseHash:digest,metric:"max",limit:4}]
+};
+enriched.evidence.assurance = assurance;
+enriched.evidence.semantics = {
+  version:1,representation:"declared_dag",topology:{nodeCount:8,activeNodeCount:7,bypassedNodeCount:1},
+  hotspots:{largestComponent:"memory",componentProxy:{memory:200},peakReplicatedCacheBits:320},
+  reads:{physicalEvidence:"llvm_schedule_proxy"},resolution:{width:1920,height:1080},
+  limitations:["equivalence_unproven","rtl_and_physical_area_unmeasured"],
+};
+enriched.evidence.frontiers = {"system-01":{final:{
+  lanes:{
+    sample_exact:{passing_count:3,frontier_count:1,cohorts:[{axes:["proxy.total","error.mae"],members:["c001"]}]},
+    bounded_quality:{passing_count:0,frontier_count:0,cohorts:[]},
+  },
+  lock_routes:{cheapest:{selected:"original",ties_before_id:[]},
+               exact_preferred:{selected:"c001",ties_before_id:["c001"]}}
+}}};
+enriched.evidence.readiness = {version:1,ready:false,checks:[
+  {id:"real_project",passed:false},{id:"sample_contract",passed:true}
+]};
+Object.assign(enriched.evidence.trace.slots[0],{
+  design:{
+    version:1,scope:"development_actual_parent",structure_family:"cache",
+    expected_delta:{total:-20,memory:-18},observed_delta:{total:-14,memory:null},
+    falsifier:{metric:"total_delta",op:"gt",threshold:-20},
+    falsifier_result:{status:"falsified",observed:-14},
+    preserved_invariants:["interface","quality_limits"],path_hashes:[digest2],
+  },
+  checks:{sampleCount:4,sampleUnit:"samples",observed:{[digest]:3},failed:[],
+          costUncertainty:{method:"sensitivity",relative:.07},withinCostRisk:true},
+  historicalGates:{previouslyFailed:3,passed:1,failed:1,unmeasured:1},
+});
+viewer.render({project:enriched,group,attempt:candidate});
+assert.match(body.textContent,/预测变化.*开发观测变化.*总代价代理 -20 -14/);
+assert.match(body.textContent,/存储代理 -18 未记录/);
+assert.match(body.textContent,/总代价代理变化 > -20.*已反证/);
+assert.match(body.textContent,/实测开发覆盖 4 个样本/);
+assert.match(body.textContent,/相对成本不确定度 7%/);
+assert.match(body.textContent,/此次未测 1 项/);
+assert.match(body.textContent,/声明计算 DAG.*总节点 8.*可达节点 7.*代理分项最大 存储代理/);
+assert.match(body.textContent,/全预算非支配集.*开发通过 3 项 · 非支配 1 项/);
+assert.match(body.textContent,/总代价代理、MAE.*c001/);
+assert.match(body.textContent,/两条规则的锁定项 不同/);
+assert.match(body.textContent,/工程接入前置条件 · 有 1 项缺口.*真实项目 缺口.*样本合同 已满足/);
+
+const paired = structuredClone(project);
+paired.groups.push({...group,id:"direct-01"});
+paired.evidence.nodes.push({
+  stage:"N10",nodeId:"direct-lock",status:"passed",group:"direct-01",candidateId:"c001",
+  artifacts:{hash:"9".repeat(64)},parentArtifacts:[{nodeId:"spec",hash:digest}]
+});
+paired.evidence.nodes[2].parentArtifacts.push({nodeId:"direct-lock",hash:"9".repeat(64)});
+assert.equal(viewer.validate(paired),true);
+const pairedView = {
+  project:paired,group:paired.groups[0],attempt:candidate,
+  onGroup(id) {
+    this.group = paired.groups.find(item => item.id === id);
+    viewer.render(this);
+  },
+};
+viewer.render(pairedView);
+byText("独立验收").click();
+assert.match(body.textContent,/监督器开启登记.*监督器结果登记/);
+byText("N10 · direct-lock").click();
+assert.equal(pairedView.group.id,"direct-01");
+assert.equal(body.querySelectorAll("button").find(node => node.dataset.evidenceFocus === "direct-lock")?.focused,true);
+
+const app = fs.readFileSync(process.argv[2],"utf8");
+vm.runInContext(app.slice(0,app.lastIndexOf("\nbindEvents();")),runtime);
+const graphLayout = vm.runInContext("graphLayout",runtime);
+const layout = graphLayout({
+  externalInputs:["input/1","input/2"],
+  nodes:[{id:"n1",inputs:["input/1"]},{id:"n2",inputs:[{source:"n1"}]}],
+  output:"n2"
+});
+assert.equal(layout.points.get("input/2").rank,0);
+assert.equal(layout.points.get("n1").rank,1);
+assert.equal(layout.points.get("n2").rank,2);
+
 assert.equal(viewer.validate({groups:[group]}),false);
 viewer.render({project:{groups:[group]},group});
 assert.equal(panel.hidden,true);
@@ -117,9 +204,70 @@ class StudioRunEvidenceTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js is unavailable")
     def test_nodes_follow_recorded_artifacts_and_keep_unmeasured_fields_unknown(self):
         subprocess.run(
-            ["node", "-e", _BROWSER_FIXTURE, str(_ASSET)],
+            [
+                "node",
+                "-e",
+                _BROWSER_FIXTURE,
+                str(_ASSET),
+                str(_ASSET.with_name("app.js")),
+            ],
             check=True,
             capture_output=True,
             text=True,
             timeout=10,
         )
+
+    def test_published_v2_evidence_matches_its_json_schemas(self):
+        try:
+            from jsonschema import Draft202012Validator
+        except ImportError:
+            self.skipTest("Optional jsonschema dependency is unavailable")
+
+        page = (_ROOT / "docs/studio/workflow-v2.html").read_text(encoding="utf-8")
+        embedded = re.search(
+            r'<script type="application/json" id="studio-data">(.*?)</script>',
+            page,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(embedded)
+        evidence = json.loads(embedded[1])["cases"][0]["evidence"]
+        delivery = {
+            "version": 2,
+            "id": evidence["runId"],
+            "protocolHash": evidence["protocolHash"],
+            "runtimeHash": evidence["runtimeHash"],
+        }
+
+        def validator(name, instance):
+            schema = json.loads(
+                (_ROOT / "docs/contracts" / f"{name}.schema.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            Draft202012Validator.check_schema(schema)
+            checked = Draft202012Validator(schema)
+            checked.validate(instance)
+            return checked
+
+        envelope = validator("delivery-v2", delivery)
+        self.assertFalse(envelope.is_valid({**delivery, "unexpected": None}))
+        self.assertFalse(envelope.is_valid({**delivery, "runtimeHash": "unrecorded"}))
+
+        nodes = validator("nodes-v1", evidence)
+        damaged = deepcopy(evidence)
+        failed = next(row for row in damaged["nodes"] if row["stage"] == "N11")
+        failed["failureClass"] = "unrecognized_anonymous_failure"
+        self.assertFalse(nodes.is_valid(damaged))
+
+        damaged = deepcopy(evidence)
+        damaged["nodes"][0]["artifacts"]["unexpected"] = None
+        self.assertFalse(nodes.is_valid(damaged))
+
+        damaged = deepcopy(evidence)
+        artifact = next(
+            row["artifacts"] for row in damaged["nodes"] if row["stage"] == "N11"
+        )
+        next(row for row in damaged["nodes"] if row["stage"] == "N0")["artifacts"] = (
+            artifact
+        )
+        self.assertFalse(nodes.is_valid(damaged))

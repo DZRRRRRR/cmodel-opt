@@ -47,6 +47,8 @@
 .evidence-node-detail > .evidence-link-button, .evidence-node-detail h5 { margin-top: .75rem; }
 .evidence-parents { display: grid; gap: .4rem; padding-left: 1.25rem; margin: 0 0 .6rem; }
 .evidence-parents code { display: block; overflow-wrap: anywhere; }
+.evidence-cohorts { display: grid; gap: .5rem; padding-left: 1.25rem; }
+.evidence-cohort-members { display: flex; flex-wrap: wrap; gap: .25rem .7rem; }
 .evidence-disclosure { margin-top: .5rem; border-top: 1px solid var(--border,#d3dbd9); padding-top: .55rem; }
 .evidence-disclosure summary { cursor: pointer; font-weight: 600; }
 .evidence-costs > .evidence-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }

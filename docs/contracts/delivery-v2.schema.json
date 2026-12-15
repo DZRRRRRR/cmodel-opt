@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ISP optimization autonomous delivery v2",
+  "description": "Identity of the delivery. Each payload is bound through SHA256SUMS. Verify its outer digest against an independent trusted source.",
+  "type": "object",
+  "properties": {
+    "version": {"const":2},
+    "id": {"type":"string","pattern":"^[0-9a-f]{48}$"},
+    "protocolHash": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "runtimeHash": {"type":"string","pattern":"^[0-9a-f]{64}$"}
+  },
+  "required": ["version","id","protocolHash","runtimeHash"],
+  "additionalProperties": false
+}

@@ -1,0 +1,1187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ISP optimization public workflow evidence v1",
+  "description": "Public N0–N11 trace of an autonomous delivery v2. Structural validation is supplemented by workflow verify, which checks graph references, hashes, budgets, measurements, locks, outcomes and agreement across files.",
+  "type": "object",
+  "properties": {
+    "version": {"const":1},
+    "runId": {"$ref":"#/$defs/runId"},
+    "protocolHash": {"$ref":"#/$defs/digest"},
+    "runtimeHash": {"$ref":"#/$defs/digest"},
+    "identity": {"$ref":"#/$defs/identity"},
+    "executionPolicy": {"$ref":"#/$defs/executionPolicy"},
+    "semantics": {"$ref":"#/$defs/semantics"},
+    "assurance": {"anyOf":[{"$ref":"#/$defs/assurance"},{"type":"null"}]},
+    "readiness": {"$ref":"#/$defs/readiness"},
+    "frontiers": {
+      "type": "object",
+      "propertyNames": {"$ref":"#/$defs/group"},
+      "additionalProperties": {"$ref":"#/$defs/archive"},
+      "minProperties": 1,
+      "maxProperties": 20
+    },
+    "trace": {"$ref":"#/$defs/trace"},
+    "nodes": {"type":"array","items":{"$ref":"#/$defs/node"},"minItems":12}
+  },
+  "required": [
+    "version",
+    "runId",
+    "protocolHash",
+    "runtimeHash",
+    "identity",
+    "executionPolicy",
+    "semantics",
+    "assurance",
+    "readiness",
+    "frontiers",
+    "trace",
+    "nodes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "digest": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "runId": {"type":"string","pattern":"^[0-9a-f]{48}$"},
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{6}Z$",
+      "format": "date-time"
+    },
+    "count": {"type":"integer","minimum":0,"maximum":9007199254740991},
+    "positive": {"type":"integer","minimum":1,"maximum":9007199254740991},
+    "amount": {"type":"number","minimum":0,"maximum":9007199254740991},
+    "delta": {"type":"number","minimum":-9007199254740991,"maximum":9007199254740991},
+    "group": {"type":"string","pattern":"^(single|direct|system)-(0[1-9]|10)$"},
+    "candidate": {"type":"string","pattern":"^c[0-9]{3}$"},
+    "versionId": {"type":"string","pattern":"^(original|c[0-9]{3})$"},
+    "nodeId": {"type":"string","pattern":"^N([0-9]|10|11)/[a-z0-9_/-]+$"},
+    "stage": {"enum":["N0","N1","N2","N3","N4","N5","N6","N7","N8","N9","N10","N11"]},
+    "round": {"type":"integer","minimum":1,"maximum":20},
+    "sampleUnit": {"enum":["samples","frame_pairs"]},
+    "selection": {"enum":["exact-preferred","cheapest"]},
+    "costUnit": {"enum":["adapter-cost-proxy","weighted_llvm_ir_proxy","matf_arch_llvm_schedule_proxy_v1"]},
+    "category": {"enum":["exact","bounded","quality_failed","invalid","duplicate","error"]},
+    "identity": {
+      "type": "object",
+      "properties": {
+        "sources": {
+          "type": "object",
+          "properties": {
+            "original": {"$ref":"#/$defs/digest"},
+            "iq": {"$ref":"#/$defs/digest"},
+            "train": {"$ref":"#/$defs/digest"},
+            "development": {"$ref":"#/$defs/digest"},
+            "holdout": {"$ref":"#/$defs/digest"},
+            "quality": {"$ref":"#/$defs/digest"},
+            "area_tool": {"$ref":"#/$defs/digest"}
+          },
+          "required": ["original","iq","train","development","holdout","quality","area_tool"],
+          "additionalProperties": false
+        },
+        "dependenciesHash": {"$ref":"#/$defs/digest"},
+        "baselineHash": {"$ref":"#/$defs/digest"},
+        "baselineEvidenceHash": {"$ref":"#/$defs/digest"},
+        "objectiveHash": {"$ref":"#/$defs/digest"},
+        "evaluatorHash": {"$ref":"#/$defs/digest"},
+        "strategyHash": {"$ref":"#/$defs/digest"},
+        "workerHash": {"$ref":"#/$defs/digest"},
+        "holdoutCommitment": {"$ref":"#/$defs/digest"}
+      },
+      "required": [
+        "sources",
+        "dependenciesHash",
+        "baselineHash",
+        "baselineEvidenceHash",
+        "objectiveHash",
+        "evaluatorHash",
+        "strategyHash",
+        "workerHash",
+        "holdoutCommitment"
+      ],
+      "additionalProperties": false
+    },
+    "executionPolicy": {
+      "type": "object",
+      "properties": {"mode":{"enum":["process","sandbox"]},"timeoutSeconds":{"type":"integer","minimum":1,"maximum":3600}},
+      "required": ["mode","timeoutSeconds"],
+      "additionalProperties": false
+    },
+    "components": {
+      "type": "object",
+      "properties": {
+        "logic": {"$ref":"#/$defs/amount"},
+        "memory": {"$ref":"#/$defs/amount"},
+        "routing": {"$ref":"#/$defs/amount"},
+        "traffic": {"$ref":"#/$defs/amount"}
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "measurement": {
+      "type": "object",
+      "properties": {
+        "passes": {"type":"boolean"},
+        "exact": {"type":"boolean"},
+        "cost": {"type":"number","exclusiveMinimum":0,"maximum":9007199254740991},
+        "error": {
+          "type": "object",
+          "properties": {"mae":{"$ref":"#/$defs/amount"},"p99":{"$ref":"#/$defs/amount"},"max":{"$ref":"#/$defs/amount"}},
+          "required": ["mae","p99","max"],
+          "additionalProperties": false
+        },
+        "resources": {"$ref":"#/$defs/components"}
+      },
+      "required": ["passes","exact","cost","error","resources"],
+      "additionalProperties": false
+    },
+    "uncertainty": {
+      "type": "object",
+      "properties": {"method":{"enum":["sensitivity","calibration","upper_bound"]},"relative":{"$ref":"#/$defs/amount"}},
+      "required": ["method","relative"],
+      "additionalProperties": false
+    },
+    "assurance": {
+      "type": "object",
+      "properties": {
+        "version": {"const":1},
+        "developmentSamples": {"$ref":"#/$defs/positive"},
+        "holdoutSamples": {"$ref":"#/$defs/positive"},
+        "sampleUnit": {"$ref":"#/$defs/sampleUnit"},
+        "requireDesign": {"type":"boolean"},
+        "regressions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "caseHash": {"$ref":"#/$defs/digest"},
+              "metric": {"enum":["mae","p99","max"]},
+              "limit": {"$ref":"#/$defs/amount"}
+            },
+            "required": ["caseHash","metric","limit"],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 128,
+          "uniqueItems": true
+        },
+        "maxRelativeCostUncertainty": {"anyOf":[{"type":"number","minimum":0,"maximum":1},{"type":"null"}]}
+      },
+      "required": [
+        "version",
+        "developmentSamples",
+        "holdoutSamples",
+        "sampleUnit",
+        "requireDesign",
+        "regressions",
+        "maxRelativeCostUncertainty"
+      ],
+      "additionalProperties": false
+    },
+    "checks": {
+      "type": "object",
+      "properties": {
+        "sampleCount": {"$ref":"#/$defs/positive"},
+        "sampleUnit": {"$ref":"#/$defs/sampleUnit"},
+        "observed": {
+          "type": "object",
+          "propertyNames": {"$ref":"#/$defs/digest"},
+          "additionalProperties": {"$ref":"#/$defs/amount"},
+          "minProperties": 0,
+          "maxProperties": 128
+        },
+        "failed": {"type":"array","items":{"$ref":"#/$defs/digest"},"minItems":0,"maxItems":128,"uniqueItems":true},
+        "costUncertainty": {"anyOf":[{"$ref":"#/$defs/uncertainty"},{"type":"null"}]},
+        "withinCostRisk": {"anyOf":[{"type":"boolean"},{"type":"null"}]}
+      },
+      "required": ["sampleCount","sampleUnit","observed","failed","costUncertainty","withinCostRisk"],
+      "additionalProperties": false
+    },
+    "readiness": {
+      "type": "object",
+      "properties": {
+        "version": {"const":1},
+        "ready": {"type":"boolean"},
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "enum": [
+                  "real_project",
+                  "isolated_evaluator",
+                  "restricted_provider",
+                  "distinct_splits",
+                  "independent_holdout",
+                  "sample_contract",
+                  "numeric_quality_limits",
+                  "operator_semantics",
+                  "structured_design",
+                  "required_regressions",
+                  "proxy_breakdown",
+                  "cost_risk_bound"
+                ]
+              },
+              "passed": {"type":"boolean"}
+            },
+            "required": ["id","passed"],
+            "additionalProperties": false
+          },
+          "minItems": 12,
+          "maxItems": 12,
+          "uniqueItems": true
+        }
+      },
+      "required": ["version","ready","checks"],
+      "additionalProperties": false
+    },
+    "semantics": {
+      "type": "object",
+      "properties": {
+        "version": {"const":1},
+        "representation": {"enum":["declared_dag","point_kernel","native_opaque"]},
+        "structureHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "topology": {
+          "type": "object",
+          "properties": {
+            "nodeCount": {"anyOf":[{"type":"integer","minimum":0,"maximum":256},{"type":"null"}]},
+            "activeNodeCount": {"anyOf":[{"type":"integer","minimum":0,"maximum":256},{"type":"null"}]},
+            "bypassedNodeCount": {"anyOf":[{"type":"integer","minimum":0,"maximum":256},{"type":"null"}]},
+            "inputFrameCount": {"anyOf":[{"type":"integer","minimum":0,"maximum":128},{"type":"null"}]}
+          },
+          "required": ["nodeCount","activeNodeCount","bypassedNodeCount","inputFrameCount"],
+          "additionalProperties": false
+        },
+        "formats": {
+          "type": "object",
+          "properties": {
+            "nodeKinds": {
+              "type": "object",
+              "propertyNames": {"enum":["map","scalar","sum","point","unspecified"]},
+              "additionalProperties": {"type":"integer","minimum":1,"maximum":256},
+              "minProperties": 0
+            },
+            "storageKinds": {
+              "type": "object",
+              "propertyNames": {"enum":["frame","line","inline","unspecified"]},
+              "additionalProperties": {"type":"integer","minimum":1,"maximum":256},
+              "minProperties": 0
+            },
+            "bitWidths": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "bits": {"type":"integer","minimum":1,"maximum":128},
+                  "nodes": {"type":"integer","minimum":1,"maximum":256}
+                },
+                "required": ["bits","nodes"],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 128,
+              "uniqueItems": true
+            },
+            "explicitSignedNodes": {"type":"integer","minimum":0,"maximum":256},
+            "explicitUnsignedNodes": {"type":"integer","minimum":0,"maximum":256}
+          },
+          "required": ["nodeKinds","storageKinds","bitWidths","explicitSignedNodes","explicitUnsignedNodes"],
+          "additionalProperties": false
+        },
+        "contracts": {
+          "type": "object",
+          "properties": {
+            "boundary": {"enum":["declared","unspecified"]},
+            "state": {"enum":["declared","unspecified"]},
+            "rounding": {"enum":["declared","unspecified"]},
+            "saturation": {"enum":["declared","unspecified"]}
+          },
+          "required": ["boundary","state","rounding","saturation"],
+          "additionalProperties": false
+        },
+        "reads": {
+          "type": "object",
+          "properties": {
+            "declaredSourcePorts": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+            "declaredCoordinatePorts": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+            "unresolvedSourcePorts": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+            "lexicallyAnalyzedNodes": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+            "literalIndexReferences": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+            "dynamicIndexSites": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+            "physicalStageCount": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+            "physicalConsumerEdges": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+            "physicalEvidence": {"enum":["llvm_schedule_proxy","unavailable"]}
+          },
+          "required": [
+            "declaredSourcePorts",
+            "declaredCoordinatePorts",
+            "unresolvedSourcePorts",
+            "lexicallyAnalyzedNodes",
+            "literalIndexReferences",
+            "dynamicIndexSites",
+            "physicalStageCount",
+            "physicalConsumerEdges",
+            "physicalEvidence"
+          ],
+          "additionalProperties": false
+        },
+        "hotspots": {
+          "type": "object",
+          "properties": {
+            "componentProxy": {
+              "type": "object",
+              "properties": {
+                "logic": {"$ref":"#/$defs/amount"},
+                "memory": {"$ref":"#/$defs/amount"},
+                "routing": {"$ref":"#/$defs/amount"},
+                "traffic": {"$ref":"#/$defs/amount"},
+                "boundary_interface": {"$ref":"#/$defs/amount"}
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "largestComponent": {"anyOf":[{"enum":["logic","memory","routing","traffic","boundary_interface"]},{"type":"null"}]},
+            "maxStageLogicPerLane": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+            "maxStageReadPortsPerLane": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+            "peakReplicatedCacheBits": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]}
+          },
+          "required": [
+            "componentProxy",
+            "largestComponent",
+            "maxStageLogicPerLane",
+            "maxStageReadPortsPerLane",
+            "peakReplicatedCacheBits"
+          ],
+          "additionalProperties": false
+        },
+        "resolution": {
+          "type": "object",
+          "properties": {
+            "width": {"anyOf":[{"type":"integer","minimum":1,"maximum":1000000},{"type":"null"}]},
+            "height": {"anyOf":[{"type":"integer","minimum":1,"maximum":1000000},{"type":"null"}]},
+            "basis": {"enum":["unavailable","proxy_configuration","proxy_measurement","qualification_declaration"]},
+            "conflict": {"type":"boolean"}
+          },
+          "required": ["width","height","basis","conflict"],
+          "additionalProperties": false
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "equivalence_unproven",
+              "rtl_and_physical_area_unmeasured",
+              "unsupported_native_graph",
+              "source_reads_are_lexical",
+              "reachability_uses_declared_edges",
+              "physical_consumers_unavailable",
+              "physical_consumers_from_schedule_proxy",
+              "boundary_contract_unspecified",
+              "state_contract_unspecified",
+              "rounding_contract_unspecified",
+              "saturation_contract_unspecified"
+            ]
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "version",
+        "representation",
+        "structureHash",
+        "topology",
+        "formats",
+        "contracts",
+        "reads",
+        "hotspots",
+        "resolution",
+        "limitations"
+      ],
+      "additionalProperties": false
+    },
+    "design": {
+      "type": "object",
+      "properties": {
+        "version": {"const":1},
+        "structure_family": {
+          "enum": [
+            "cache",
+            "fusion",
+            "arithmetic",
+            "precision",
+            "representation",
+            "sampling",
+            "temporal",
+            "topology",
+            "recomputation",
+            "other"
+          ]
+        },
+        "expected_delta": {
+          "type": "object",
+          "properties": {
+            "logic": {"anyOf":[{"$ref":"#/$defs/delta"},{"type":"null"}]},
+            "memory": {"anyOf":[{"$ref":"#/$defs/delta"},{"type":"null"}]},
+            "traffic": {"anyOf":[{"$ref":"#/$defs/delta"},{"type":"null"}]},
+            "total": {"$ref":"#/$defs/delta"}
+          },
+          "required": ["logic","memory","traffic","total"],
+          "additionalProperties": false
+        },
+        "preserved_invariants": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "interface",
+              "iq",
+              "border",
+              "phase",
+              "rounding",
+              "signedness",
+              "saturation",
+              "temporal_state",
+              "causality",
+              "sample_exact",
+              "quality_limits",
+              "latency",
+              "throughput",
+              "resource_budget",
+              "other"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "falsifier": {
+          "type": "object",
+          "properties": {
+            "metric": {
+              "enum": [
+                "logic_delta",
+                "memory_delta",
+                "traffic_delta",
+                "total_delta",
+                "mae",
+                "p99",
+                "max",
+                "passes",
+                "exact"
+              ]
+            },
+            "op": {"enum":["lt","le","gt","ge","eq","ne"]},
+            "threshold": {"$ref":"#/$defs/delta"}
+          },
+          "required": ["metric","op","threshold"],
+          "additionalProperties": false
+        },
+        "design_hash": {"$ref":"#/$defs/digest"},
+        "path_hashes": {"type":"array","items":{"$ref":"#/$defs/digest"},"minItems":0,"maxItems":4,"uniqueItems":true},
+        "observed_delta": {
+          "type": "object",
+          "properties": {
+            "logic": {"anyOf":[{"$ref":"#/$defs/delta"},{"type":"null"}]},
+            "memory": {"anyOf":[{"$ref":"#/$defs/delta"},{"type":"null"}]},
+            "traffic": {"anyOf":[{"$ref":"#/$defs/delta"},{"type":"null"}]},
+            "total": {"anyOf":[{"$ref":"#/$defs/delta"},{"type":"null"}]}
+          },
+          "required": ["logic","memory","traffic","total"],
+          "additionalProperties": false
+        },
+        "falsifier_result": {
+          "type": "object",
+          "properties": {
+            "observed": {"anyOf":[{"$ref":"#/$defs/delta"},{"type":"null"}]},
+            "status": {"enum":["falsified","not_falsified","unmeasured"]}
+          },
+          "required": ["observed","status"],
+          "additionalProperties": false
+        },
+        "scope": {"const":"development_actual_parent"}
+      },
+      "required": [
+        "version",
+        "structure_family",
+        "expected_delta",
+        "preserved_invariants",
+        "falsifier",
+        "design_hash",
+        "path_hashes",
+        "observed_delta",
+        "falsifier_result",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "historicalGates": {
+      "type": "object",
+      "properties": {
+        "previouslyFailed": {"$ref":"#/$defs/count"},
+        "passed": {"$ref":"#/$defs/count"},
+        "failed": {"$ref":"#/$defs/count"},
+        "unmeasured": {"$ref":"#/$defs/count"}
+      },
+      "required": ["previouslyFailed","passed","failed","unmeasured"],
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "operation": {"enum":["normalize","evaluate"]},
+        "attempt": {"type":"integer","minimum":1,"maximum":2},
+        "startedAt": {"$ref":"#/$defs/time"},
+        "endedAt": {"$ref":"#/$defs/time"},
+        "elapsedMs": {"$ref":"#/$defs/count"},
+        "outcome": {"enum":["completed","infra_error","adapter_error","invalid","invalid_measurement"]}
+      },
+      "required": ["operation","attempt","startedAt","endedAt","elapsedMs","outcome"],
+      "additionalProperties": false
+    },
+    "call": {
+      "type": "object",
+      "properties": {
+        "group": {"$ref":"#/$defs/group"},
+        "round": {"$ref":"#/$defs/round"},
+        "retry": {"type":"integer","minimum":1,"maximum":3},
+        "disposition": {"enum":["received","transport_error","interrupted"]},
+        "requestHash": {"$ref":"#/$defs/digest"},
+        "responseHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "startedAt": {"$ref":"#/$defs/time"},
+        "endedAt": {"anyOf":[{"$ref":"#/$defs/time"},{"type":"null"}]},
+        "durationMs": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "requestBytes": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "responseBytes": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "inputTokens": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "outputTokens": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]}
+      },
+      "required": [
+        "group",
+        "round",
+        "retry",
+        "disposition",
+        "requestHash",
+        "responseHash",
+        "startedAt",
+        "endedAt",
+        "durationMs",
+        "requestBytes",
+        "responseBytes",
+        "inputTokens",
+        "outputTokens"
+      ],
+      "additionalProperties": false
+    },
+    "slot": {
+      "type": "object",
+      "properties": {
+        "group": {"$ref":"#/$defs/group"},
+        "id": {"$ref":"#/$defs/candidate"},
+        "parent": {"anyOf":[{"$ref":"#/$defs/versionId"},{"type":"null"}]},
+        "graphHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "structureHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "proposalHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "hypothesisHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "deltaHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "measurementHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "probeHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "startedAt": {"anyOf":[{"$ref":"#/$defs/time"},{"type":"null"}]},
+        "endedAt": {"anyOf":[{"$ref":"#/$defs/time"},{"type":"null"}]},
+        "elapsedMs": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "compileMs": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "failureClass": {
+          "anyOf": [
+            {
+              "enum": [
+                "invalid",
+                "infra_error",
+                "invalid_measurement",
+                "evaluation_error",
+                "compile_error",
+                "duplicate",
+                "quality_failed"
+              ]
+            },
+            {"type":"null"}
+          ]
+        },
+        "probeStatus": {"enum":["passed","failed","unknown"]},
+        "steps": {"type":"array","items":{"$ref":"#/$defs/step"},"minItems":0,"maxItems":4},
+        "checks": {"anyOf":[{"$ref":"#/$defs/checks"},{"type":"null"}]},
+        "design": {"anyOf":[{"$ref":"#/$defs/design"},{"type":"null"}]},
+        "historicalGates": {"anyOf":[{"$ref":"#/$defs/historicalGates"},{"type":"null"}]},
+        "gateOutcomes": {
+          "type": "object",
+          "propertyNames": {"$ref":"#/$defs/digest"},
+          "additionalProperties": {"type":"boolean"},
+          "minProperties": 0
+        },
+        "probeReadings": {
+          "type": "object",
+          "propertyNames": {"$ref":"#/$defs/digest"},
+          "additionalProperties": {"$ref":"#/$defs/delta"},
+          "minProperties": 1,
+          "maxProperties": 256
+        }
+      },
+      "required": [
+        "group",
+        "id",
+        "parent",
+        "graphHash",
+        "structureHash",
+        "proposalHash",
+        "hypothesisHash",
+        "deltaHash",
+        "measurementHash",
+        "probeHash",
+        "startedAt",
+        "endedAt",
+        "elapsedMs",
+        "compileMs",
+        "failureClass",
+        "probeStatus",
+        "steps",
+        "checks",
+        "design",
+        "historicalGates",
+        "gateOutcomes"
+      ],
+      "additionalProperties": false
+    },
+    "audit": {
+      "type": "object",
+      "properties": {
+        "group": {"$ref":"#/$defs/group"},
+        "startedAt": {"$ref":"#/$defs/time"},
+        "endedAt": {"$ref":"#/$defs/time"},
+        "evidenceHash": {"$ref":"#/$defs/digest"},
+        "sampleSetHash": {"$ref":"#/$defs/digest"}
+      },
+      "required": ["group","startedAt","endedAt","evidenceHash"],
+      "additionalProperties": false
+    },
+    "trace": {
+      "type": "object",
+      "properties": {
+        "preparedFrom": {"$ref":"#/$defs/time"},
+        "preparedAt": {"$ref":"#/$defs/time"},
+        "lockingAt": {"$ref":"#/$defs/time"},
+        "lockedAt": {"anyOf":[{"$ref":"#/$defs/time"},{"type":"null"}]},
+        "calls": {"type":"array","items":{"$ref":"#/$defs/call"},"minItems":1,"maxItems":1200},
+        "slots": {"type":"array","items":{"$ref":"#/$defs/slot"},"minItems":1,"maxItems":3200},
+        "audit": {"type":"array","items":{"$ref":"#/$defs/audit"},"minItems":1,"maxItems":20}
+      },
+      "required": ["preparedFrom","preparedAt","lockingAt","lockedAt","calls","slots","audit"],
+      "additionalProperties": false
+    },
+    "axis": {
+      "enum": [
+        "proxy.total",
+        "proxy.logic",
+        "proxy.memory",
+        "proxy.routing",
+        "proxy.traffic",
+        "error.mae",
+        "error.p99",
+        "error.max"
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "properties": {
+        "round": {"$ref":"#/$defs/round"},
+        "category": {"$ref":"#/$defs/category"},
+        "lane": {"anyOf":[{"enum":["sample_exact","bounded_quality"]},{"type":"null"}]},
+        "eligible": {"type":"boolean"},
+        "measured": {
+          "type": "object",
+          "propertyNames": {"$ref":"#/$defs/axis"},
+          "additionalProperties": {"$ref":"#/$defs/amount"},
+          "minProperties": 0
+        },
+        "missing_axes": {"type":"array","items":{"$ref":"#/$defs/axis"},"minItems":0,"uniqueItems":true}
+      },
+      "required": ["round","category","lane","eligible","measured","missing_axes"],
+      "additionalProperties": false
+    },
+    "lane": {
+      "type": "object",
+      "properties": {
+        "passing_count": {"$ref":"#/$defs/count"},
+        "frontier_count": {"$ref":"#/$defs/count"},
+        "cohorts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "axes": {"type":"array","items":{"$ref":"#/$defs/axis"},"minItems":1,"maxItems":8,"uniqueItems":true},
+              "members": {
+                "type": "array",
+                "items": {"$ref":"#/$defs/candidate"},
+                "minItems": 1,
+                "maxItems": 160,
+                "uniqueItems": true
+              }
+            },
+            "required": ["axes","members"],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 160
+        }
+      },
+      "required": ["passing_count","frontier_count","cohorts"],
+      "additionalProperties": false
+    },
+    "route": {
+      "type": "object",
+      "properties": {
+        "selected": {"$ref":"#/$defs/versionId"},
+        "ties_before_id": {"type":"array","items":{"$ref":"#/$defs/candidate"},"minItems":0,"maxItems":160,"uniqueItems":true}
+      },
+      "required": ["selected","ties_before_id"],
+      "additionalProperties": false
+    },
+    "snapshot": {
+      "type": "object",
+      "properties": {
+        "round": {"$ref":"#/$defs/round"},
+        "attempts_seen": {"$ref":"#/$defs/positive"},
+        "lanes": {
+          "type": "object",
+          "properties": {"sample_exact":{"$ref":"#/$defs/lane"},"bounded_quality":{"$ref":"#/$defs/lane"}},
+          "required": ["sample_exact","bounded_quality"],
+          "additionalProperties": false
+        },
+        "lock_routes": {
+          "type": "object",
+          "properties": {"cheapest":{"$ref":"#/$defs/route"},"exact_preferred":{"$ref":"#/$defs/route"}},
+          "required": ["cheapest","exact_preferred"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["round","attempts_seen","lanes","lock_routes"],
+      "additionalProperties": false
+    },
+    "archive": {
+      "type": "object",
+      "properties": {
+        "version": {"const":1},
+        "scope": {"const":"complete_group_development"},
+        "basis": {"const":"minimize_each_recorded_axis_within_equal_axis_sets"},
+        "budget": {
+          "type": "object",
+          "properties": {"rounds":{"$ref":"#/$defs/round"},"batch":{"type":"integer","minimum":1,"maximum":8}},
+          "required": ["rounds","batch"],
+          "additionalProperties": false
+        },
+        "observations": {
+          "type": "object",
+          "propertyNames": {"$ref":"#/$defs/candidate"},
+          "additionalProperties": {"$ref":"#/$defs/observation"},
+          "minProperties": 1,
+          "maxProperties": 160
+        },
+        "rounds": {"type":"array","items":{"$ref":"#/$defs/snapshot"},"minItems":1,"maxItems":20},
+        "final": {"$ref":"#/$defs/snapshot"}
+      },
+      "required": ["version","scope","basis","budget","observations","rounds","final"],
+      "additionalProperties": false
+    },
+    "N0Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "cardHash": {"$ref":"#/$defs/digest"},
+        "selection": {"$ref":"#/$defs/selection"},
+        "slots": {"$ref":"#/$defs/positive"}
+      },
+      "required": ["hash","cardHash","selection","slots"],
+      "additionalProperties": false
+    },
+    "N1Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "graphHash": {"$ref":"#/$defs/digest"},
+        "measurementHash": {"$ref":"#/$defs/digest"},
+        "cost": {"$ref":"#/$defs/amount"},
+        "reproductions": {"enum":[1,2]},
+        "checks": {"anyOf":[{"$ref":"#/$defs/checks"},{"type":"null"}]},
+        "scope": {"const":"development"},
+        "formalProof": {"type":"null"}
+      },
+      "required": ["hash","graphHash","measurementHash","cost","reproductions","checks","scope","formalProof"],
+      "additionalProperties": false
+    },
+    "N2Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "objectiveHash": {"$ref":"#/$defs/digest"},
+        "scope": {"enum":["adapter-native-graph","matf-native-graph"]},
+        "originalHash": {"$ref":"#/$defs/digest"},
+        "genericSourceLowering": {"type":"null"},
+        "structureHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "profileHash": {"$ref":"#/$defs/digest"}
+      },
+      "required": ["hash","objectiveHash","scope","originalHash","genericSourceLowering","structureHash","profileHash"],
+      "additionalProperties": false
+    },
+    "N3Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "unit": {"$ref":"#/$defs/costUnit"},
+        "sourceHash": {"$ref":"#/$defs/digest"},
+        "components": {"$ref":"#/$defs/components"},
+        "costUncertainty": {"anyOf":[{"$ref":"#/$defs/uncertainty"},{"type":"null"}]},
+        "hardware": {"const":"unrecorded"}
+      },
+      "required": ["hash","unit","sourceHash","components","costUncertainty","hardware"],
+      "additionalProperties": false
+    },
+    "N4Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "requestHash": {"$ref":"#/$defs/digest"},
+        "responseHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "attempt": {"type":"integer","minimum":1,"maximum":3},
+        "round": {"$ref":"#/$defs/round"},
+        "durationMs": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "inputTokens": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "outputTokens": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]}
+      },
+      "required": ["hash","requestHash","responseHash","attempt","round","durationMs","inputTokens","outputTokens"],
+      "additionalProperties": false
+    },
+    "N5Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "parent": {"anyOf":[{"$ref":"#/$defs/versionId"},{"type":"null"}]},
+        "graphHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "proposalHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "attempts": {"type":"array","items":{"$ref":"#/$defs/step"},"minItems":0,"maxItems":2}
+      },
+      "required": ["hash","parent","graphHash","proposalHash","attempts"],
+      "additionalProperties": false
+    },
+    "N6Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "split": {"const":"fixed_probes"},
+        "probeHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "scope": {"anyOf":[{"const":"sampled"},{"type":"null"}]},
+        "formalProof": {"type":"null"}
+      },
+      "required": ["hash","split","probeHash","scope","formalProof"],
+      "additionalProperties": false
+    },
+    "N7Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "split": {"const":"development"},
+        "measurementHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "reading": {"anyOf":[{"$ref":"#/$defs/measurement"},{"type":"null"}]},
+        "checks": {"anyOf":[{"$ref":"#/$defs/checks"},{"type":"null"}]},
+        "historicalGates": {"anyOf":[{"$ref":"#/$defs/historicalGates"},{"type":"null"}]},
+        "gateOutcomesHash": {"$ref":"#/$defs/digest"},
+        "attempts": {"type":"array","items":{"$ref":"#/$defs/step"},"minItems":0,"maxItems":2},
+        "compileMs": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "unit": {"$ref":"#/$defs/costUnit"}
+      },
+      "required": [
+        "hash",
+        "split",
+        "measurementHash",
+        "reading",
+        "checks",
+        "historicalGates",
+        "gateOutcomesHash",
+        "attempts",
+        "compileMs",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "N8Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "eligible": {"type":"boolean"},
+        "category": {"$ref":"#/$defs/category"},
+        "baselineCost": {"$ref":"#/$defs/amount"},
+        "selection": {"$ref":"#/$defs/selection"},
+        "snapshotHash": {"$ref":"#/$defs/digest"}
+      },
+      "required": ["hash","eligible","category","baselineCost","selection","snapshotHash"],
+      "additionalProperties": false
+    },
+    "N9Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "parent": {"anyOf":[{"$ref":"#/$defs/versionId"},{"type":"null"}]},
+        "deltaHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "structureHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "hypothesisHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "design": {"anyOf":[{"$ref":"#/$defs/design"},{"type":"null"}]},
+        "measurementHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "reviewHash": {"$ref":"#/$defs/digest"}
+      },
+      "required": ["hash","parent","deltaHash","structureHash","hypothesisHash","design","measurementHash","reviewHash"],
+      "additionalProperties": false
+    },
+    "N10Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "id": {"$ref":"#/$defs/versionId"},
+        "lockedHash": {"$ref":"#/$defs/digest"},
+        "cost": {"$ref":"#/$defs/amount"},
+        "requireExact": {"type":"boolean"},
+        "allSlotsComplete": {"const":true},
+        "frontierHash": {"$ref":"#/$defs/digest"}
+      },
+      "required": ["hash","id","lockedHash","cost","requireExact","allSlotsComplete","frontierHash"],
+      "additionalProperties": false
+    },
+    "N11Artifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "split": {"const":"holdout"},
+        "evidenceHash": {"$ref":"#/$defs/digest"},
+        "commitment": {"$ref":"#/$defs/digest"},
+        "lockedHash": {"$ref":"#/$defs/digest"},
+        "outcome": {"enum":["passed","failed","execution_error","interrupted","unverified"]},
+        "retained": {"$ref":"#/$defs/versionId"},
+        "retainedHash": {"$ref":"#/$defs/digest"},
+        "fallback": {"type":"boolean"},
+        "releaseState": {"enum":["holdout_qualified","smoke","unqualified"]},
+        "sampleCount": {"anyOf":[{"$ref":"#/$defs/positive"},{"type":"null"}]},
+        "sampleUnit": {"$ref":"#/$defs/sampleUnit"},
+        "effectiveCost": {"anyOf":[{"$ref":"#/$defs/amount"},{"type":"null"}]},
+        "hardware": {"const":"unrecorded"},
+        "sampleSetHash": {"$ref":"#/$defs/digest"}
+      },
+      "required": [
+        "hash",
+        "split",
+        "evidenceHash",
+        "commitment",
+        "lockedHash",
+        "outcome",
+        "retained",
+        "retainedHash",
+        "fallback",
+        "releaseState",
+        "sampleCount",
+        "sampleUnit",
+        "effectiveCost",
+        "hardware"
+      ],
+      "additionalProperties": false
+    },
+    "node": {
+      "type": "object",
+      "properties": {
+        "runId": {"$ref":"#/$defs/runId"},
+        "nodeId": {"$ref":"#/$defs/nodeId"},
+        "stage": {"$ref":"#/$defs/stage"},
+        "group": {"anyOf":[{"$ref":"#/$defs/group"},{"type":"null"}]},
+        "candidateId": {"anyOf":[{"$ref":"#/$defs/versionId"},{"type":"null"}]},
+        "owner": {"enum":["controller","provider","project","evaluator"]},
+        "toolIdentity": {
+          "type": "object",
+          "properties": {
+            "id": {"enum":["ispopt.workflow","adapter","local","openai-compatible"]},
+            "version": {"$ref":"#/$defs/digest"},
+            "configHash": {"$ref":"#/$defs/digest"}
+          },
+          "required": ["id","version","configHash"],
+          "additionalProperties": false
+        },
+        "parentArtifacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"nodeId":{"$ref":"#/$defs/nodeId"},"hash":{"$ref":"#/$defs/digest"}},
+            "required": ["nodeId","hash"],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "inputHashes": {"type":"array","items":{"$ref":"#/$defs/digest"},"minItems":1},
+        "status": {"enum":["passed","blocked","failed"]},
+        "startedAt": {"anyOf":[{"$ref":"#/$defs/time"},{"type":"null"}]},
+        "endedAt": {"anyOf":[{"$ref":"#/$defs/time"},{"type":"null"}]},
+        "failureClass": {
+          "anyOf": [
+            {
+              "enum": [
+                "invalid",
+                "infra_error",
+                "invalid_measurement",
+                "evaluation_error",
+                "compile_error",
+                "duplicate",
+                "quality_failed",
+                "not_measured",
+                "missing_breakdown",
+                "transport_error",
+                "interrupted",
+                "no_valid_graph",
+                "not_cheaper",
+                "audit_execution_failed",
+                "audit_interrupted",
+                "cost_mismatch",
+                "exact_required",
+                "retained_original",
+                "inconsistent_exact",
+                "incomplete_evidence"
+              ]
+            },
+            {"type":"null"}
+          ]
+        },
+        "artifacts": {"type":"object"}
+      },
+      "required": [
+        "runId",
+        "nodeId",
+        "stage",
+        "group",
+        "candidateId",
+        "owner",
+        "toolIdentity",
+        "parentArtifacts",
+        "inputHashes",
+        "status",
+        "startedAt",
+        "endedAt",
+        "failureClass",
+        "artifacts"
+      ],
+      "additionalProperties": false,
+      "if": {"properties":{"status":{"const":"passed"}}},
+      "then": {"properties":{"failureClass":{"type":"null"}}},
+      "else": {"properties":{"failureClass":{"type":"string"}}},
+      "oneOf": [
+        {
+          "properties": {
+            "stage": {"const":"N0"},
+            "owner": {"const":"project"},
+            "group": {"type":"null"},
+            "candidateId": {"type":"null"},
+            "artifacts": {"$ref":"#/$defs/N0Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N1"},
+            "owner": {"const":"evaluator"},
+            "group": {"type":"null"},
+            "candidateId": {"type":"null"},
+            "artifacts": {"$ref":"#/$defs/N1Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N2"},
+            "owner": {"const":"evaluator"},
+            "group": {"type":"null"},
+            "candidateId": {"type":"null"},
+            "artifacts": {"$ref":"#/$defs/N2Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N3"},
+            "owner": {"const":"evaluator"},
+            "group": {"type":"null"},
+            "candidateId": {"type":"null"},
+            "artifacts": {"$ref":"#/$defs/N3Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N4"},
+            "owner": {"const":"provider"},
+            "group": {"$ref":"#/$defs/group"},
+            "candidateId": {"type":"null"},
+            "artifacts": {"$ref":"#/$defs/N4Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N5"},
+            "owner": {"const":"evaluator"},
+            "group": {"$ref":"#/$defs/group"},
+            "candidateId": {"$ref":"#/$defs/candidate"},
+            "artifacts": {"$ref":"#/$defs/N5Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N6"},
+            "owner": {"const":"evaluator"},
+            "group": {"$ref":"#/$defs/group"},
+            "candidateId": {"$ref":"#/$defs/candidate"},
+            "artifacts": {"$ref":"#/$defs/N6Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N7"},
+            "owner": {"const":"evaluator"},
+            "group": {"$ref":"#/$defs/group"},
+            "candidateId": {"$ref":"#/$defs/candidate"},
+            "artifacts": {"$ref":"#/$defs/N7Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N8"},
+            "owner": {"const":"controller"},
+            "group": {"$ref":"#/$defs/group"},
+            "candidateId": {"$ref":"#/$defs/candidate"},
+            "artifacts": {"$ref":"#/$defs/N8Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N9"},
+            "owner": {"const":"controller"},
+            "group": {"$ref":"#/$defs/group"},
+            "candidateId": {"$ref":"#/$defs/candidate"},
+            "artifacts": {"$ref":"#/$defs/N9Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N10"},
+            "owner": {"const":"controller"},
+            "group": {"$ref":"#/$defs/group"},
+            "candidateId": {"$ref":"#/$defs/versionId"},
+            "artifacts": {"$ref":"#/$defs/N10Artifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N11"},
+            "owner": {"const":"evaluator"},
+            "group": {"$ref":"#/$defs/group"},
+            "candidateId": {"$ref":"#/$defs/versionId"},
+            "artifacts": {"$ref":"#/$defs/N11Artifacts"}
+          }
+        }
+      ]
+    }
+  }
+}

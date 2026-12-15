@@ -202,7 +202,7 @@ def _node_resources(evaluation, key):
     )
 
 
-def _graph(raw, evaluation, names):
+def _graph(raw, evaluation, names, *, objective=None):
     raw = _obj(raw)
     nodes = _items(raw.get("nodes"))
     if not nodes:
@@ -210,7 +210,17 @@ def _graph(raw, evaluation, names):
     rendered = []
     seen = {}
     bodies = {}
-    sources = {"current": "current", "reference": "reference"}
+    declared = _obj(_obj(objective).get("graph")).get("input_frames")
+    legacy_inputs = ("current", "reference")
+    if isinstance(declared, list):
+        sources = {
+            value: value if value in legacy_inputs else f"input/{index}"
+            for index, value in enumerate(declared, 1)
+            if isinstance(value, str) and value
+        }
+    else:
+        sources = {value: value for value in legacy_inputs}
+    external = list(sources.values())
     for index, row in enumerate(nodes, 1):
         row = _obj(row)
         name = row.get("id")
@@ -219,8 +229,8 @@ def _graph(raw, evaluation, names):
         seen[name] = seen.get(name, 0) + 1
         node_id = names.node((name, seen[name]))
         inputs = []
-        for port in _items(row.get("inputs")):
-            port = _obj(port)
+        for value in _items(row.get("inputs")):
+            port = {"source": value} if isinstance(value, str) else _obj(value)
             source = port.get("source")
             if isinstance(source, str):
                 # Order matters. For a repeated name, the latest earlier node is the
@@ -255,6 +265,7 @@ def _graph(raw, evaluation, names):
     return {
         "output": sources.get(output) if isinstance(output, str) else None,
         "nodes": rendered,
+        **({"externalInputs": external} if isinstance(declared, list) else {}),
     }, bodies
 
 
@@ -374,7 +385,9 @@ def _metrics(evaluation, names):
 def _baseline(state, names):
     raw = _obj(state.get("baseline"))
     evaluation = raw.get("evaluation")
-    graph = _graph(raw.get("graph"), evaluation, names)
+    graph = _graph(
+        raw.get("graph"), evaluation, names, objective=state.get("objective")
+    )
     return {**_metrics(evaluation, names), "graph": graph[0]}, graph
 
 
@@ -476,7 +489,12 @@ def _group(state, group, baseline_graph, names, audit, baseline):
                 and earlier[parent] < round_number
             )
         )
-        graph = _graph(row.get("graph"), row.get("evaluation"), names)
+        graph = _graph(
+            row.get("graph"),
+            row.get("evaluation"),
+            names,
+            objective=state.get("objective"),
+        )
         attempt = {
             "id": key,
             "parent": parent,

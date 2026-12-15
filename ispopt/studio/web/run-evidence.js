@@ -23,6 +23,30 @@ const StudioRunEvidence = (() => {
     runId:"运行 ID", protocolHash:"协议摘要", runtimeHash:"运行时摘要", evaluatorHash:"评估器摘要",
     baselineHash:"基线摘要", strategyHash:"策略摘要", objectiveHash:"目标摘要", workerHash:"执行器摘要"
   };
+  const costTerms = {
+    logic:"逻辑代理",memory:"存储代理",routing:"布线代理",traffic:"访存代理",
+    total:"总代价代理",boundary_interface:"边界接口"
+  };
+  const families = {
+    cache:"缓存组织", fusion:"算子融合", arithmetic:"计算式", precision:"精度",
+    representation:"数据表示", sampling:"采样", temporal:"时序",
+    topology:"图拓扑", recomputation:"重算", other:"其他"
+  };
+  const invariants = {
+    interface:"接口",iq:"IQ",border:"边界",phase:"相位",rounding:"舍入",
+    signedness:"符号",saturation:"饱和",temporal_state:"时域状态",causality:"因果性",
+    sample_exact:"样本逐位一致",quality_limits:"画质门槛",latency:"延迟",
+    throughput:"吞吐",resource_budget:"资源预算",other:"其他"
+  };
+  const qualityTerms = {
+    mae:"MAE",p99:"P99",max:"最大误差",passes:"开发门槛",exact:"逐位一致"
+  };
+  const pilotChecks = {
+    real_project:"真实项目",isolated_evaluator:"评估器隔离",restricted_provider:"提案提供方受控",
+    distinct_splits:"数据划分分离",independent_holdout:"独立留出",sample_contract:"样本合同",
+    numeric_quality_limits:"数值画质门槛",operator_semantics:"算子语义约束",structured_design:"结构化设计",
+    required_regressions:"冻结的回归项",proxy_breakdown:"代理资源分项",cost_risk_bound:"成本风险上限"
+  };
   const selections = new Map();
   const unavailable = "未记录";
 
@@ -70,6 +94,12 @@ const StudioRunEvidence = (() => {
     return finite(value) ? number(value,unit) : null;
   }
 
+  function signed(value) {
+    return Number.isFinite(value)
+      ? (value > 0 ? "+" : "") + value.toLocaleString("zh-CN",{maximumFractionDigits:4})
+      : unavailable;
+  }
+
   function failure(value) {
     return known(failures,value) ?? identifier(value);
   }
@@ -113,6 +143,33 @@ const StudioRunEvidence = (() => {
     const panel = el("section",null,className);
     panel.append(el("h3",title));
     return panel;
+  }
+
+  function table(headers,data) {
+    const sheet = el("table",null,"evidence-table");
+    const heading = el("tr");
+    for (const title of headers) {
+      const column = el("th",title);
+      column.scope = "col";
+      heading.append(column);
+    }
+    const head = el("thead");
+    head.append(heading);
+    const body = el("tbody");
+    for (const values of data) {
+      const row = el("tr");
+      for (const value of values) {
+        const cell = el("td");
+        if (value instanceof Node) cell.append(value);
+        else cell.textContent = value;
+        row.append(cell);
+      }
+      body.append(row);
+    }
+    sheet.append(head,body);
+    const scroll = el("div",null,"evidence-table-scroll");
+    scroll.append(sheet);
+    return scroll;
   }
 
   function aggregate(items, field, unit = "") {
@@ -175,31 +232,13 @@ const StudioRunEvidence = (() => {
       ["候选累计编译耗时",aggregate(slots,"compileMs"," ms")]
     ]));
     if (calls.length) {
-      const table = el("table",null,"evidence-table");
       const headers = ["轮次","调用","结果","耗时","请求 / 响应","输入 / 输出 token"];
-      const heading = el("tr");
-      for (const title of headers) {
-        const column = el("th",title);
-        column.scope = "col";
-        heading.append(column);
-      }
-      const head = el("thead");
-      head.append(heading);
-      const body = el("tbody");
-      for (const call of calls) {
-        const row = el("tr");
-        const values = [
+      const data = calls.map(call => [
           number(call.round),number(call.retry),known(dispositions,call.disposition) ?? unavailable,
           number(call.durationMs," ms"), [number(call.requestBytes," B"),number(call.responseBytes," B")].join(" / "),
           [number(call.inputTokens),number(call.outputTokens)].join(" / ")
-        ];
-        row.append(...values.map(value => el("td",value)));
-        body.append(row);
-      }
-      table.append(head,body);
-      const scroll = el("div",null,"evidence-table-scroll");
-      scroll.append(table);
-      panel.append(detail("查看逐次模型调用",scroll));
+      ]);
+      panel.append(detail("查看逐次模型调用",table(headers,data)));
     }
     return panel;
   }
@@ -270,6 +309,9 @@ const StudioRunEvidence = (() => {
         } else if (context.project.groups.some(item => item.id === targetGroup)) {
           selections.set(scopeKey(evidence,targetGroup),{stage:parent.stage,nodeId:parent.nodeId});
           context.onGroup(targetGroup);
+          const body = document.getElementById("run-evidence-body");
+          Array.from(body.querySelectorAll("button"))
+            .find(item => item.dataset.evidenceFocus === parent.nodeId)?.focus({preventScroll:true});
         }
       };
       flow.append(list,nodePanel(selected,byId,context,goToParent));
@@ -330,11 +372,14 @@ const StudioRunEvidence = (() => {
       ["执行者",identifier(node.owner)],
       ["执行工具",[identifier(tool.id),identifier(tool.version)].filter(Boolean).join(" · ") || null],
       ["工具配置摘要",code(digest(tool.configHash))],
-      ["开始",time(node.startedAt)],
-      ["结束",time(node.endedAt)],
+      [node.stage === "N11" ? "监督器开启登记" : "开始",time(node.startedAt)],
+      [node.stage === "N11" ? "监督器结果登记" : "结束",time(node.endedAt)],
       ...(node.status !== "passed" || node.failureClass ? [["原因",failure(node.failureClass)]] : []),
       ...artifactFacts(node.stage,data)
     ]));
+    if (node.stage === "N11") {
+      panel.append(el("p","登记区间可能包含流程中断、恢复和产物写入。"));
+    }
     if (node.group === context.group.id && context.group.attempts.some(item => item.id === node.candidateId)) {
       panel.append(button("查看候选 " + node.candidateId,() => context.onCandidate(node.candidateId),"evidence-link-button"));
     }
@@ -389,6 +434,228 @@ const StudioRunEvidence = (() => {
       ].filter(Boolean).join(" · ")));
     }
     return detail(title,fields,el("h5","已记录的执行步骤"),list);
+  }
+
+  function designPanel(slot) {
+    const design = object(slot?.design);
+    if (design.version !== 1 || design.scope !== "development_actual_parent" ||
+        !known(families,design.structure_family)) return null;
+    const panel = section("机制预测与开发观测","evidence-design");
+    const expected = object(design.expected_delta);
+    const observed = object(design.observed_delta);
+    const terms = ["total","logic","memory","traffic"].filter(term =>
+      Number.isFinite(expected[term]) || Number.isFinite(observed[term])
+    );
+    panel.append(el("p","变化量以实际父项为基准。负值表示代理成本下降。"));
+    panel.append(table(
+      ["资源项","预测变化","开发观测变化"],
+      terms.map(term => [costTerms[term],signed(expected[term]),signed(observed[term])])
+    ));
+    const falsifier = object(design.falsifier);
+    const result = object(design.falsifier_result);
+    const operation = known({lt:"<",le:"≤",gt:">",ge:"≥",eq:"=",ne:"≠"},falsifier.op);
+    const deltaTerm = typeof falsifier.metric === "string" && falsifier.metric.endsWith("_delta")
+      ? known(costTerms,falsifier.metric.slice(0,-6)) : null;
+    const metric = known(qualityTerms,falsifier.metric) ?? (deltaTerm ? deltaTerm + "变化" : null);
+    const threshold = Number.isFinite(falsifier.threshold)
+      ? falsifier.threshold.toLocaleString("zh-CN",{maximumFractionDigits:4}) : null;
+    const verdict = known({
+      falsified:"已反证",not_falsified:"在已测开发样本中未反证",unmeasured:"条件未测量"
+    },result.status);
+    panel.append(facts([
+      ["结构机制",families[design.structure_family]],
+      ["反证条件",metric && operation && threshold != null ? `${metric} ${operation} ${threshold}` : null],
+      ["条件观测",Number.isFinite(result.observed) ? signed(result.observed) : null],
+      ["反证状态",verdict],
+    ]));
+    const invariancePlan = Array.isArray(design.preserved_invariants)
+      ? design.preserved_invariants.map(key => known(invariants,key)).filter(Boolean) : [];
+    const pathHashes = Array.isArray(design.path_hashes) ? design.path_hashes.filter(digest) : [];
+    panel.append(detail("查看假设与受影响路径摘要",facts([
+      ["计划保持",invariancePlan.join("、") || null],
+      ["假设摘要",code(digest(design.design_hash))],
+      ...pathHashes.map((value,index) => [`路径 ${index + 1}`,code(value)])
+    ])));
+    return panel;
+  }
+
+  function assurancePanel(slot, controls, baselineChecks) {
+    const checks = object(slot?.checks ?? (slot ? null : baselineChecks));
+    const history = object(slot?.historicalGates);
+    if (!Object.keys(checks).length && !Object.keys(history).length && controls.version !== 1) return null;
+    const panel = section("开发回归与成本不确定度","evidence-assurance");
+    const checkUnit = checks.sampleUnit ?? controls.sampleUnit;
+    const unit = checkUnit === "frame_pairs" ? " 对帧" : checkUnit === "samples" ? " 个样本" : "";
+    const risk = object(checks.costUncertainty);
+    const methods = {sensitivity:"敏感性",calibration:"校准",upper_bound:"上界"};
+    const within = value => value === true ? "满足上限" : value === false ? "超过上限" : null;
+    const riskValue = value => measurement(finite(value) ? value * 100 : null,"%");
+    panel.append(facts([
+      ["冻结开发覆盖",measurement(controls.developmentSamples,unit)],
+      ["实测开发覆盖",measurement(checks.sampleCount,unit)],
+      ["相对成本不确定度",riskValue(risk.relative)],
+      ["不确定度方法",known(methods,risk.method)],
+      ["冻结不确定度上限",riskValue(controls.maxRelativeCostUncertainty)],
+      ["成本判断",within(checks.withinCostRisk)],
+    ]));
+    if (Object.keys(history).length) {
+      panel.append(el("h4","既往失败门槛的开发复测"));
+      panel.append(facts([
+        ["先前失败",measurement(history.previouslyFailed," 项")],
+        ["此次通过",measurement(history.passed," 项")],
+        ["此次仍失败",measurement(history.failed," 项")],
+        ["此次未测",measurement(history.unmeasured," 项")],
+      ]));
+    }
+    const cases = rows(controls.regressions).filter(item => digest(item.caseHash));
+    if (cases.length) {
+      const readings = object(checks.observed);
+      const failed = new Set(Array.isArray(checks.failed) ? checks.failed : []);
+      const metrics = cases.map(item => {
+        const value = readings[item.caseHash];
+        return [
+          code(item.caseHash),known(qualityTerms,item.metric) ?? unavailable,number(item.limit),
+          number(value),finite(value) ? (failed.has(item.caseHash) ? "未通过" : "通过") : unavailable,
+        ];
+      });
+      panel.append(detail("查看冻结的局部回归项",table(["样本摘要","度量","上限","实测","状态"],metrics)));
+    }
+    return panel;
+  }
+
+  function semanticPanel(profile) {
+    if (profile.version !== 1) return null;
+    const representation = known({
+      declared_dag:"声明计算 DAG",point_kernel:"逐点内核",native_opaque:"仅有适配器原生表示"
+    },profile.representation);
+    const topology = object(profile.topology);
+    const reads = object(profile.reads);
+    const formats = object(profile.formats);
+    const contracts = object(profile.contracts);
+    const hotspots = object(profile.hotspots);
+    const resolution = object(profile.resolution);
+    const contractLabels = {boundary:"边界",state:"状态",rounding:"舍入",saturation:"饱和"};
+    const declared = {declared:"已声明",unspecified:"未声明"};
+    const limitations = {
+      equivalence_unproven:"等价性尚未证明",rtl_and_physical_area_unmeasured:"RTL 和物理面积未测量",
+      unsupported_native_graph:"原生表示暂未解析",source_reads_are_lexical:"源码读取为词法统计",
+      reachability_uses_declared_edges:"可达性根据声明的边计算",
+      physical_consumers_unavailable:"物理读取关系未提供",
+      physical_consumers_from_schedule_proxy:"读取关系来自调度代理",
+      boundary_contract_unspecified:"边界契约未声明",state_contract_unspecified:"状态契约未声明",
+      rounding_contract_unspecified:"舍入契约未声明",saturation_contract_unspecified:"饱和契约未声明"
+    };
+    const notes = Array.isArray(profile.limitations)
+      ? profile.limitations.map(item => known(limitations,item)).filter(Boolean) : [];
+    const components = Object.entries(object(hotspots.componentProxy)).filter(([key,value]) =>
+      known(costTerms,key) && finite(value)
+    ).map(([key,value]) => [costTerms[key],number(value)]);
+    const bits = rows(formats.bitWidths).filter(item => finite(item.bits) && finite(item.nodes))
+      .map(item => `${item.bits} 位 × ${item.nodes} 节点`);
+    return detail("查看基线语义、结构与资源热点",facts([
+      ["结构表示",representation],["总节点",measurement(topology.nodeCount)],
+      ["可达节点",measurement(topology.activeNodeCount)],
+      ["绕过节点",measurement(topology.bypassedNodeCount)],
+      ["输入帧",measurement(topology.inputFrameCount)],
+      ["节点位宽",bits.join("、") || null],
+      ["源码下标引用",measurement(reads.literalIndexReferences)],
+      ["动态下标位置",measurement(reads.dynamicIndexSites)],
+      ["未解析端口",measurement(reads.unresolvedSourcePorts)],
+      ...Object.entries(contractLabels).map(([key,label]) => [label,known(declared,contracts[key])]),
+      ["代理分项最大",known(costTerms,hotspots.largestComponent)],...components,
+      ["调度读取证据",known({llvm_schedule_proxy:"LLVM 调度代理",unavailable:"未提供"},reads.physicalEvidence)],
+      ["单并行通道峰值读取端口",measurement(hotspots.maxStageReadPortsPerLane)],
+      ["单并行通道峰值逻辑代理",measurement(hotspots.maxStageLogicPerLane)],
+      ["峰值复制缓存代理",measurement(hotspots.peakReplicatedCacheBits," bit")],
+      ["代理画幅",finite(resolution.width) && finite(resolution.height)
+        ? `${resolution.width} × ${resolution.height}${resolution.conflict ? "（记录规格冲突）" : ""}` : null],
+      ["画幅依据",known({
+        proxy_configuration:"代理配置",proxy_measurement:"代理测量",
+        qualification_declaration:"合格范围声明",unavailable:"未提供"
+      },resolution.basis)],
+      ["证据范围",notes.join("。") || null],
+      ["结构摘要",code(digest(profile.structureHash))]
+    ]));
+  }
+
+  function candidateControl(context, id) {
+    return id === "original" || context.group.attempts.some(item => item.id === id)
+      ? button(id === "original" ? "原版" : id,() => context.onCandidate(id),"evidence-link-button")
+      : null;
+  }
+
+  function axisLabel(axis) {
+    if (typeof axis !== "string") return null;
+    const [type,key] = axis.split(".");
+    if (type === "proxy") return known(costTerms,key);
+    if (type === "error") return known(qualityTerms,key);
+    return null;
+  }
+
+  function frontierPanel(evidence,context) {
+    const entry = object(object(evidence.frontiers)[context.group.id]);
+    const final = object(entry.final);
+    const lanes = object(final.lanes);
+    if (!lanes.sample_exact || !lanes.bounded_quality) return null;
+    const panel = section("全预算非支配集","evidence-frontiers");
+    panel.append(el("p","同轨候选按相同的指标集合比较。"));
+    for (const [key,label] of [["sample_exact","样本逐位一致轨"],["bounded_quality","画质有界轨"]]) {
+      const lane = object(lanes[key]);
+      panel.append(facts([[label,
+        `开发通过 ${number(lane.passing_count)} 项 · 非支配 ${number(lane.frontier_count)} 项`
+      ]]));
+      const groups = rows(lane.cohorts);
+      if (groups.length) {
+        const comparison = el("ul",null,"evidence-cohorts");
+        for (const cohort of groups) {
+          const members = Array.isArray(cohort.members)
+            ? cohort.members.map(id => candidateControl(context,id)).filter(Boolean) : [];
+          if (!members.length) continue;
+          const axes = Array.isArray(cohort.axes) ? cohort.axes.map(axisLabel).filter(Boolean) : [];
+          const row = el("li");
+          const candidates = el("div",null,"evidence-cohort-members");
+          candidates.append(...members);
+          row.append(el("strong",axes.join("、") || "指标未记录"),candidates);
+          comparison.append(row);
+        }
+        if (comparison.childElementCount) {
+          panel.append(detail("查看" + label + "的非支配候选",comparison));
+        }
+      }
+    }
+    const routes = object(final.lock_routes);
+    const cheapest = object(routes.cheapest);
+    const exact = object(routes.exact_preferred);
+    const actualPolicy = known({"cheapest":"最低成本","exact-preferred":"样本精确优先"},context.project.selection);
+    const choices = [["最低成本规则",cheapest],["样本精确优先规则",exact]];
+    const rowsByPolicy = [["本次冻结规则",actualPolicy],["实际锁定",candidateControl(context,context.group.locked)]];
+    for (const [name,route] of choices) {
+      rowsByPolicy.push([name,candidateControl(context,route.selected)]);
+      const ties = Array.isArray(route.ties_before_id)
+        ? route.ties_before_id.map(id => candidateControl(context,id)).filter(Boolean) : [];
+      if (ties.length > 1) {
+        const group = el("div",null,"evidence-cohort-members");
+        group.append(...ties);
+        rowsByPolicy.push([name + "排序并列",group]);
+      }
+    }
+    if (typeof cheapest.selected === "string" && typeof exact.selected === "string") {
+      rowsByPolicy.push(["两条规则的锁定项",cheapest.selected === exact.selected ? "相同" : "不同"]);
+    }
+    panel.append(detail("查看实际锁定与两条规则的选择",facts(rowsByPolicy)));
+    return panel;
+  }
+
+  function readinessPanel(readiness) {
+    if (readiness.version !== 1 || typeof readiness.ready !== "boolean") return null;
+    const checks = rows(readiness.checks)
+      .filter(item => known(pilotChecks,item.id) && typeof item.passed === "boolean");
+    if (!checks.length) return null;
+    const entries = checks.map(item => [pilotChecks[item.id],item.passed ? "已满足" : "缺口"]);
+    const missing = checks.filter(item => !item.passed).length;
+    const disposition = readiness.ready ? "已满足" : `有 ${missing} 项缺口`;
+    return detail("工程接入前置条件 · " + disposition,
+      el("p","接入条件只覆盖这次流程的工程证据。硬件验证在独立记录中评估。"),facts(entries));
   }
 
   function validate(project) {
@@ -451,6 +718,13 @@ const StudioRunEvidence = (() => {
     const calls = rows(trace.calls).filter(item => item.group === group.id);
     const slots = rows(trace.slots).filter(item => item.group === group.id);
     const selectedSlot = slots.find(slot => slot.id === attempt?.id);
+    const baselineNode = rows(evidence.nodes).find(node => node.stage === "N1");
+    const checks = object(baselineNode?.artifacts).checks;
+    const semantic = semanticPanel(object(evidence.semantics));
+    const prediction = designPanel(selectedSlot);
+    const assurance = assurancePanel(selectedSlot,object(evidence.assurance),attempt ? null : checks);
+    const frontier = frontierPanel(evidence,context);
+    const readiness = readinessPanel(object(evidence.readiness));
     const policy = object(evidence.executionPolicy);
     const identity = object(evidence.identity);
     const identityRows = Object.entries(identityFields).map(([key,label]) =>
@@ -468,9 +742,10 @@ const StudioRunEvidence = (() => {
     drawNodes(context,evidence,workflow);
     body.replaceChildren(
       evaluationPanel(project,group,attempt,selectedSlot),
+      ...[prediction,assurance,frontier].filter(Boolean),
       workflow,
       tracePanel(calls,slots),
-      ...[slotPanel(context,selectedSlot),frozen].filter(Boolean)
+      ...[slotPanel(context,selectedSlot),semantic,readiness,frozen].filter(Boolean)
     );
   }
 

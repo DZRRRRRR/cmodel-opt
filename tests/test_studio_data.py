@@ -9,6 +9,7 @@ from pathlib import Path
 from ispopt.studio.__main__ import html_document
 from ispopt.studio.data import Names, _audit, _diff, _graph, available_archives, dataset
 from ispopt.studio.evolution import validate_evolution
+from ispopt.studio.review import case_review
 
 
 def _put(path, value):
@@ -173,6 +174,49 @@ class StudioDataTests(unittest.TestCase):
         self.assertEqual(diff["modified"], ["repeat", "out"])
         self.assertEqual(candidate[0]["nodes"][0]["diff"][-1]["after"], "表达式已修改")
         self.assertNotIn("patched", json.dumps(candidate[0]))
+
+    def test_graph_projects_declared_anonymous_inputs_and_string_ports(self):
+        objective = {"graph": {"input_frames": ["private_camera", "private_optional"]}}
+        names = Names(public=False)
+        original, _ = _graph(
+            {
+                "nodes": [
+                    {"id": "a", "inputs": ["private_camera"]},
+                    {"id": "b", "inputs": [{"source": "a", "dx": -1}]},
+                ],
+                "output": "b",
+            },
+            {},
+            names,
+            objective=objective,
+        )
+        candidate, _ = _graph(
+            {
+                "nodes": [
+                    {"id": "a", "inputs": [{"source": "private_camera"}]},
+                    {"id": "b", "inputs": ["a", "private_optional"]},
+                ],
+                "output": "b",
+            },
+            {},
+            names,
+            objective=objective,
+        )
+        self.assertEqual(original["externalInputs"], ["input/1", "input/2"])
+        self.assertEqual(candidate["externalInputs"], original["externalInputs"])
+        self.assertEqual(original["nodes"][0]["inputs"], [{"source": "input/1"}])
+        self.assertEqual(original["nodes"][1]["inputs"], [{"source": "n1", "dx": -1}])
+        self.assertEqual(
+            candidate["nodes"][1]["inputs"], [{"source": "n1"}, {"source": "input/2"}]
+        )
+        public = case_review(
+            {"graph": original},
+            {"developmentPairs": None, "auditPairs": None, "sampleUnit": "个样本"},
+        )
+        self.assertEqual(
+            [port["id"] for port in public["inputs"]], original["externalInputs"]
+        )
+        self.assertNotIn("private_camera", json.dumps([original, candidate, public]))
 
     def test_private_workflow_hides_partial_audit_raw_names_and_algorithm(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -483,7 +527,8 @@ class StudioDataTests(unittest.TestCase):
 
             unrelated = deepcopy(evolution)
             unrelated["edges"] = [
-                edge for edge in unrelated["edges"]
+                edge
+                for edge in unrelated["edges"]
                 if (edge["source"], edge["target"]) != ("c001", "c004")
             ]
             validate_evolution(unrelated)

@@ -1,0 +1,108 @@
+{
+  "format": 1,
+  "mode": "single",
+  "intent": "smoke",
+  "adapter": "local",
+  "selection": "exact-preferred",
+  "phase": "audited",
+  "protocol_hash": "68f98f1fcb07bd44d2588094d9bac9e75ae91d7b2345ece28842d0435a2f2737",
+  "budget": {
+    "rounds": 1,
+    "batch": 1,
+    "repeats": 1
+  },
+  "groups": [
+    {
+      "id": "single-01",
+      "arm": "single",
+      "repeat": 1,
+      "strategy": "released",
+      "baseline_cost": 100,
+      "baseline_resources": {
+        "logic": 100
+      },
+      "completed_rounds": 1,
+      "attempted": 1,
+      "passed_quality": 1,
+      "eligible": 1,
+      "first_eligible": "c001",
+      "zero_error_best": {
+        "id": "c001",
+        "cost": 80
+      },
+      "zero_error_count": 1,
+      "outcomes": {
+        "exact": 1
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "best": {
+            "id": "c001",
+            "cost": 80
+          },
+          "incumbent": {
+            "id": "c001",
+            "cost": 80
+          }
+        }
+      ],
+      "attempts": [
+        {
+          "id": "c001",
+          "round": 1,
+          "slot": 1,
+          "category": "exact",
+          "evaluation": {
+            "passes": true,
+            "exact": true,
+            "cost": 80,
+            "error": {
+              "mae": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "resources": {
+              "logic": 80
+            }
+          },
+          "eligible": true,
+          "failure_kind": null
+        }
+      ],
+      "recommendations": [
+        "review_independent_failure"
+      ],
+      "lock": {
+        "id": "c001",
+        "hash": "690b1d80b55e577a6b727946af35d0b8584705e85f6e358c9fe2cade141a8a84",
+        "cost": 80,
+        "require_exact": true
+      },
+      "acceptance": {
+        "status": "complete",
+        "outcome": "failed",
+        "reason_code": "quality_failed",
+        "retained": "original",
+        "cost": 100,
+        "saving_pct": 0.0,
+        "sample_count": 4,
+        "sample_unit": "samples",
+        "seed_commitment": "c655a607d3b22544a44e1a08e710af952738ef79d5fd489b46e74752adf747f0",
+        "evaluation": {
+          "passes": false,
+          "exact": false,
+          "cost": 80,
+          "error": {
+            "mae": 2,
+            "p99": 3,
+            "max": 4
+          },
+          "resources": {}
+        },
+        "fallback": true
+      }
+    }
+  ],
+  "comparison": null
+}

@@ -112,9 +112,10 @@ def case_review(baseline, quality, *, matf=False):
         scales.append(
             {"level": level, "inputs": list(links), "outputs": outputs, "nodes": ids}
         )
+    external = list(dict.fromkeys([*graph.get("externalInputs", ()), *consumers]))
     inputs = [
         {"id": source, "description": None, "bitDepth": None}
-        for source in consumers
+        for source in external
         if source not in by_id
     ]
     hotspots = [
