@@ -1,6 +1,6 @@
 # ISP 自主优化工作流 2.0.0 发布验收
 
-2026-12-15，在 macOS 上用 Python 3.14.3、Node.js 24.18.0 和 jsonschema 4.26.0 验收发布包。压缩包从冻结的源文件构建，并在新的临时目录解包后执行软件夹具。
+2026-12-15，在 macOS 上用 Python 3.14.3、Node.js 24.18.0 和 jsonschema 4.26.0 验收发布包。压缩包从冻结的源文件构建，并在新的临时目录解包后执行软件夹具。完整测试还需要 [requirements.txt](../requirements.txt) 中的 NumPy 和 pycparser，用于读取及校验原始图。仅复核已封存交付时，`ispopt.workflow verify` 只需 Python 标准库。
 
 | 发布制品 | 结果 |
 | --- | --- |
@@ -14,6 +14,7 @@
 包内保留已独立校验的九文件 [封存软件夹具](../examples/workflow/verified-delivery/report.md)。它的 `SHA256SUMS` 可信摘要为 `cdf4190d7e35cf7800e33cf26bc8a56415891b822f1e28d36110432696b7b5dd`。发行检查核对固定清单、摘要、公开字段和封存 Studio 的嵌入数据。普通核验通过，要求工程试点资格返回退出码 3。包内空证据晋级矩阵返回阻塞与退出码 1。
 
 ```sh
+python3 -m pip install -r requirements.txt 'jsonschema>=4,<5'
 python3 -m scripts.check_workflow_release --check-committed dist/ispopt-workflow.zip
 python3 -m unittest discover -s tests -p test_package_workflow.py -v
 python3 -m scripts.check_workflow_release --archive dist/ispopt-workflow.zip --require-native-sandbox

@@ -39,8 +39,10 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends bubblewrap
-      - name: Install the schema test dependency
-        run: python -m pip install 'jsonschema>=4,<5'
+      - name: Install the project and schema test dependencies
+        run: |
+          python -m pip install -r requirements.txt 'jsonschema>=4,<5'
+          python -m pip check
       - name: Check that the checked-in ZIP matches the release sources
         run: python -m scripts.check_workflow_release --check-committed dist/ispopt-workflow.zip
       - name: Verify offline protocol fixtures and deterministic package
