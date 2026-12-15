@@ -16,6 +16,7 @@ from time import monotonic
 
 from ispopt.explore.decode import decode_batch
 from ispopt.explore.engine import (
+    EvaluationBlocked,
     PROVIDER_FAILURE_LIMIT,
     atomic_write,
     fingerprint,
@@ -26,11 +27,15 @@ from ispopt.explore.provider import get_provider
 from .runtime import (
     ManagedExperiment,
     EvidenceError,
+    probe_observations,
     quality_limits,
     utc_now,
     validate_lineage,
 )
 from .project import Project, digest
+from . import assurance
+from .semantics import semantic_profile, validate_profile
+from .worker import WorkerError
 
 VERSION = 1
 JOURNAL_REVISION = 3
@@ -53,6 +58,10 @@ RUNTIME = (
     "runtime.py",
     "worker.py",
     "learning.py",
+    "hypothesis.py",
+    "assurance.py",
+    "model_context.py",
+    "semantics.py",
     "provenance.py",
     "verification.py",
     "review.py",
@@ -96,9 +105,17 @@ GATE_KEYS = frozenset(
 
 
 class Blocked(ValueError):
-    def __init__(self, code):
+    def __init__(self, code, *, missing=None):
         self.code = code
+        self.missing = missing
         super().__init__(code)
+
+
+def _admit(card):
+    readiness = assurance.readiness(card)
+    if not readiness["ready"]:
+        missing = [check["id"] for check in readiness["checks"] if not check["passed"]]
+        raise Blocked("pilot_requirements_unmet", missing=missing)
 
 
 @contextmanager
@@ -180,6 +197,11 @@ def _frozen_identity(meta, first, runtime):
                 {k: v for k, v in sources.items() if k.startswith("planner:")},
                 runtime["guidance.py"],
                 runtime["learning.py"],
+                runtime["semantics.py"],
+                runtime["hypothesis.py"],
+                runtime["assurance.py"],
+                runtime["model_context.py"],
+                runtime["runtime.py"],
             ]
         ),
         "workerHash": runtime["workerIdentity"],
@@ -259,10 +281,15 @@ def _task_card(run, manifest, identity, runtime, policy):
                 }
             )
     thresholds = quality_limits(objective)
+    baseline = first["baseline"]
+    controls = assurance.contract(objective)
+    semantics = semantic_profile(baseline["graph"], objective, baseline["evaluation"])
+    validate_profile(semantics)
     qualification = qualification_profile(objective)
     if "qualification" in objective and qualification is None:
         raise Blocked("invalid_qualification")
     model = objective.get("cost_model")
+    probes = objective.get("external_probe_limits", {})
     unit = model.get("unit") if isinstance(model, dict) else None
     if unit not in ("matf_arch_llvm_schedule_proxy_v1", "weighted_llvm_ir_proxy"):
         unit = "adapter-cost-proxy"
@@ -275,6 +302,20 @@ def _task_card(run, manifest, identity, runtime, policy):
         "provider": identity,
         "identity": _frozen_identity(manifest, first, runtime),
         "qualification": qualification,
+        "assurance": controls,
+        **(
+            {
+                "fixedProbes": assurance.freeze_probes(
+                    probes, probe_observations(baseline["evaluation"])
+                )
+            }
+            if probes
+            else {}
+        ),
+        "baselineChecks": assurance.development_checks(
+            baseline["evaluation"], controls
+        ),
+        "semantics": semantics,
         "executionPolicy": policy,
         "budget": {
             **config["budget"],
@@ -352,7 +393,7 @@ class Journal:
         self.event(kind, phase)
 
 
-def _prepare(run, project_path, provider_kind, trust, delivery, policy):
+def _prepare(run, project_path, provider_kind, trust, delivery, policy, require_pilot):
     started = utc_now()
     if run.exists() or run.is_symlink():
         raise Blocked("run_conflict")
@@ -384,6 +425,8 @@ def _prepare(run, project_path, provider_kind, trust, delivery, policy):
             },
         )
         journal.state["freezeHash"] = _freeze_hash(journal.state)
+        if require_pilot:
+            _admit(journal.state["taskCard"])
         journal.transition("prepared", "prepared", "prepare")
         if run.exists() or run.is_symlink():
             raise Blocked("run_conflict")
@@ -620,8 +663,15 @@ def _verify_round_origins(run, journal, metadata):
                 or _round_evidence(ledger, number) != seal
             ):
                 raise Blocked("measurement_changed")
+        audit_path = run / "groups" / key / "audit.json"
+        begun = any(
+            event["kind"] == "audit_group" and event["group"] == key for event in events
+        )
+        if (ledger.get("audit") is not None or audit_path.exists()) and (
+            not begun or metadata["phase"] not in ("auditing", "audited")
+        ):
+            raise Blocked("audit_changed")
         if key in audited:
-            audit_path = run / "groups" / key / "audit.json"
             if (
                 fingerprint(ledger["audit"]) != audited[key]
                 or not audit_path.is_file()
@@ -869,6 +919,45 @@ def _card_markdown(card):
                 "A sample-exact result concerns the measured inputs only. Physical area and RTL remain unverified.",
             ]
         )
+        controls = card["assurance"]
+        if controls:
+            lines.extend(
+                [
+                    "",
+                    "## Frozen regression and coverage gates",
+                    "",
+                    f"Development {controls['developmentSamples']} and independent acceptance "
+                    f"{controls['holdoutSamples']} {controls['sampleUnit']}.",
+                    f"Required regression cases {len(controls['regressions'])}. "
+                    f"Structured design required {controls['requireDesign']}.",
+                    f"Relative cost uncertainty limit {controls['maxRelativeCostUncertainty']}."
+                    if controls["maxRelativeCostUncertainty"] is not None
+                    else "No numerical uncertainty cap is configured.",
+                ]
+            )
+        semantics = card["semantics"]
+        readiness = assurance.readiness(card)
+        lines.extend(
+            [
+                "",
+                "## Software pilot admission",
+                "",
+                *[
+                    f"- {'Met' if item['passed'] else 'Missing'} · {item['id']}"
+                    for item in readiness["checks"]
+                ],
+            ]
+        )
+        lines.extend(
+            [
+                "",
+                "## Baseline scope",
+                "",
+                f"Representation {semantics['representation']}. "
+                f"Physical read evidence {semantics['reads']['physicalEvidence']}.",
+                *[f"- {item}" for item in semantics["limitations"]],
+            ]
+        )
     return "\n".join(lines) + "\n"
 
 
@@ -881,7 +970,10 @@ def execute(
     prepare_only=False,
     isolation=None,
     worker_timeout=None,
+    require_pilot=False,
 ):
+    if Path(run).is_symlink():
+        raise Blocked("run_conflict")
     run = Path(run).resolve()
     delivery = run.with_name(run.name + "-delivery")
     with _exclusive(run):
@@ -895,10 +987,14 @@ def execute(
                 isolation or "process",
                 180 if worker_timeout is None else worker_timeout,
             )
-            _prepare(run, project, provider_kind, trust, delivery, policy)
+            _prepare(
+                run, project, provider_kind, trust, delivery, policy, require_pilot
+            )
         journal = Journal(run, read_json(path))
         metadata = _validate_prepared(run, journal, project, provider_kind, delivery)
         state = journal.state
+        if require_pilot:
+            _admit(state["taskCard"])
         policy = state["taskCard"].get("executionPolicy", {})
         if (isolation is not None and isolation != policy.get("mode")) or (
             worker_timeout is not None
@@ -979,6 +1075,12 @@ def execute(
         except Blocked as error:
             journal.transition("blocked", "blocked", stage, error.code)
             raise
+        except WorkerError as error:
+            journal.transition("blocked", "blocked", stage, error.code)
+            raise Blocked(error.code) from None
+        except EvaluationBlocked:
+            journal.transition("blocked", "blocked", stage, "frozen_inputs_changed")
+            raise Blocked("frozen_inputs_changed") from None
         except Exception:
             journal.transition("blocked", "blocked", stage, "workflow_failed")
             raise Blocked("workflow_failed") from None
@@ -998,6 +1100,11 @@ def main(command, argv):
         required=command == "prepare",
     )
     parser.add_argument("--trust-local-adapter", action="store_true")
+    parser.add_argument(
+        "--require-pilot",
+        action="store_true",
+        help="refuse dispatch when the frozen software pilot gates are incomplete",
+    )
     parser.add_argument(
         "--isolation",
         choices=("process", "sandbox"),
@@ -1020,10 +1127,18 @@ def main(command, argv):
             prepare_only=command == "prepare",
             isolation=args.isolation,
             worker_timeout=args.worker_timeout,
+            require_pilot=args.require_pilot,
         )
-    except Blocked as error:
+    except (Blocked, WorkerError) as error:
+        failure = {"execution": "blocked", "reason": error.code}
+        if getattr(error, "missing", None):
+            failure["missing"] = error.missing
+        print(json.dumps(failure), file=sys.stderr)
+        return 2
+    except EvaluationBlocked:
         print(
-            json.dumps({"execution": "blocked", "reason": error.code}), file=sys.stderr
+            json.dumps({"execution": "blocked", "reason": "frozen_inputs_changed"}),
+            file=sys.stderr,
         )
         return 2
     except (OSError, ValueError, TypeError, KeyError, ImportError):

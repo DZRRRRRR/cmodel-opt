@@ -85,6 +85,24 @@ def request(*history, slots=2, remaining=4, selection="cheapest"):
     }
 
 
+def design_trial(row, number, family, *, observed, expected, falsified):
+    return {
+        **row,
+        "round": number,
+        "designEvidence": {
+            "version": 1,
+            "scope": "development_actual_parent",
+            "structure_family": family,
+            "expected_delta": {"total": expected},
+            "observed_delta": {"total": observed},
+            "falsifier_result": {
+                "status": "falsified" if falsified else "not_falsified"
+            },
+            "private_text": "PRIVATE_RAW_HYPOTHESIS",
+        },
+    }
+
+
 class GuidanceTests(unittest.TestCase):
     def plan(self, request_data):
         before = deepcopy(request_data)
@@ -117,6 +135,203 @@ class GuidanceTests(unittest.TestCase):
         self.assertEqual(smooth["sources"], ["current"])
         self.assertEqual(smooth["consumers"], ["mix"])
         self.assertEqual(mix["sources"], ["smooth", "reference"])
+
+    def test_one_prior_design_and_repeated_siblings_do_not_rotate(self):
+        first = design_trial(
+            measured("c001", 106, "exact"),
+            1,
+            "cache",
+            observed=6,
+            expected=-14,
+            falsified=True,
+        )
+        future = design_trial(
+            measured("c002", 70, "exact"),
+            2,
+            "cache",
+            observed=-30,
+            expected=-20,
+            falsified=False,
+        )
+        data = request(first, future)
+        data["context"]["round"] = 2
+        result = self.plan(data)
+        self.assertEqual(result["evidence"]["lock_candidate"], "original")
+        self.assertEqual(
+            result["family_coverage"]["families"]["cache"],
+            {
+                "attempted": 1,
+                "measured": 1,
+                "passed": 1,
+                "contributions": 0,
+                "falsified": 1,
+                "direction_errors": 1,
+            },
+        )
+        self.assertTrue(
+            all("direction" not in slot["experiment"] for slot in result["slots"])
+        )
+        sibling = design_trial(
+            measured("c002", 108, "exact"),
+            1,
+            "cache",
+            observed=8,
+            expected=-11,
+            falsified=True,
+        )
+        data = request(first, sibling)
+        data["context"]["round"] = 2
+        result = self.plan(data)
+        self.assertEqual(result["family_coverage"]["recent_stalled_families"], [])
+        self.assertEqual(result["family_coverage"]["recent_stalled_edit_patterns"], 0)
+
+    def test_repeated_stalled_family_allocates_distinct_measurable_exploration_without_moving_anchor(
+        self,
+    ):
+        first = design_trial(
+            measured("c001", 78, "quality_failed", gate=17),
+            1,
+            "cache",
+            observed=-22,
+            expected=-40,
+            falsified=True,
+        )
+        second = design_trial(
+            measured("c002", 108, "quality_failed", gate=18),
+            2,
+            "cache",
+            observed=8,
+            expected=-12,
+            falsified=True,
+        )
+        data = request(first, second, slots=3, remaining=6, selection="exact-preferred")
+        data["context"]["round"] = 3
+        data["plan"]["evidence"] = {
+            "baseline_measurements": {
+                "id": "original",
+                "resource_hotspots": {
+                    "caches": [{"node": "mix", "replicated_bits": 50}],
+                    "stages": [{"node": "smooth", "weighted_logic_per_lane": 20}],
+                },
+            }
+        }
+        result = self.plan(data)
+        self.assertEqual(
+            result["family_coverage"]["recent_stalled_families"], ["cache"]
+        )
+        self.assertEqual(result["family_coverage"]["families"]["cache"]["falsified"], 2)
+        self.assertEqual(
+            result["family_coverage"]["families"]["cache"]["direction_errors"], 1
+        )
+        pivot, innovate, anchor = result["slots"]
+        self.assertEqual(
+            [slot["mode"] for slot in result["slots"]], ["pivot", "innovate", "anchor"]
+        )
+        self.assertEqual(anchor["parent_id"], "original")
+        self.assertNotIn("direction", anchor["experiment"])
+        directions = [slot["experiment"]["direction"] for slot in (pivot, innovate)]
+        self.assertEqual(directions[0]["focus_basis"], "measured_resource_hotspot")
+        self.assertEqual(len({direction["family_hint"] for direction in directions}), 2)
+        self.assertNotIn(
+            "cache", {direction["family_hint"] for direction in directions}
+        )
+        self.assertEqual(len({direction["focus_node"] for direction in directions}), 2)
+        for direction in directions:
+            self.assertIn(direction["focus_node"], {"smooth", "mix"})
+            self.assertEqual(
+                direction["falsifier"],
+                {
+                    "metric": direction["focus_component"] + "_delta",
+                    "op": "ge",
+                    "threshold": 0,
+                },
+            )
+        self.assertNotIn("PRIVATE_RAW_HYPOTHESIS", json.dumps(result))
+
+    def test_rotation_keeps_a_narrow_quality_repair_on_its_failed_parent(self):
+        first = design_trial(
+            measured("c001", 81, "quality_failed", gate=17),
+            1,
+            "cache",
+            observed=-19,
+            expected=-30,
+            falsified=True,
+        )
+        narrow = design_trial(
+            measured("c002", 76, "quality_failed", gate=11),
+            2,
+            "cache",
+            observed=-24,
+            expected=-30,
+            falsified=True,
+        )
+        data = request(first, narrow, slots=3, remaining=6, selection="exact-preferred")
+        data["context"]["round"] = 3
+        result = self.plan(data)
+        repair = result["slots"][0]
+        self.assertEqual(
+            (repair["mode"], repair["parent_id"]), ("repair_quality", "c002")
+        )
+        self.assertNotIn("direction", repair["experiment"])
+        self.assertTrue(
+            all(
+                "direction" in slot["experiment"]
+                for slot in result["slots"][1:]
+                if slot["mode"] in ("innovate", "pivot")
+            )
+        )
+
+    def test_equivalent_edits_trigger_diversity_across_different_labels_and_success_resets_rotation(
+        self,
+    ):
+        first = design_trial(
+            measured("c001", 106, "exact"),
+            1,
+            "cache",
+            observed=6,
+            expected=-10,
+            falsified=True,
+        )
+        second = design_trial(
+            measured("c002", 104, "exact"),
+            2,
+            "precision",
+            observed=4,
+            expected=-12,
+            falsified=True,
+        )
+        data = request(first, second, slots=3, remaining=6, selection="exact-preferred")
+        data["context"]["round"] = 3
+        rotated = self.plan(data)
+        archive = rotated["family_coverage"]
+        self.assertEqual(archive["recent_stalled_families"], [])
+        self.assertEqual(archive["recent_stalled_edit_patterns"], 1)
+        self.assertTrue(
+            any("direction" in slot["experiment"] for slot in rotated["slots"])
+        )
+        third = design_trial(
+            measured("c003", 75, "exact"),
+            3,
+            "cache",
+            observed=-25,
+            expected=-12,
+            falsified=False,
+        )
+        data = request(
+            first, second, third, slots=3, remaining=6, selection="exact-preferred"
+        )
+        data["context"]["round"] = 4
+        recovered = self.plan(data)
+        self.assertEqual(recovered["evidence"]["lock_candidate"], "c003")
+        self.assertEqual(
+            recovered["family_coverage"]["families"]["cache"]["contributions"], 1
+        )
+        self.assertEqual(
+            recovered["family_coverage"]["recent_stalled_edit_patterns"], 0
+        )
+        self.assertTrue(
+            all("direction" not in slot["experiment"] for slot in recovered["slots"])
+        )
 
     def test_narrow_miss_repairs_and_wide_repeated_failure_pivots(self):
         anchor = measured("c001", 90, "exact")

@@ -6,9 +6,12 @@ from math import isfinite
 from pathlib import Path
 import re
 
-from ispopt.explore.engine import Engine, fingerprint, read_json
+from ispopt.explore.engine import Engine, MAX_BATCH, MAX_ROUNDS, fingerprint, read_json
 from ispopt.explore.planner import _components, _cost, _exact, _passes
 from ispopt.explore.decode import dump
+
+from .hypothesis import FAMILIES, METRICS, PREDICATES, TERMS
+from .review import ERROR, RESOURCE
 
 SYMBOL = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.:+-]{0,63}\Z")
 ATTEMPT = re.compile(r"(?:original|c[0-9]{3,6})\Z")
@@ -35,6 +38,13 @@ ARITHMETIC = {
 MATF_GRAPH = "77c9b62d34a836d3f7e936656a7b300a7dc5af8eb2269e7d3e1b9e1b151e613a"
 MATF_SOURCE = "benchmark/matf_arch/original.json"
 MATF_REFERENCE = "benchmark/matf_arch/graph.py"
+FRONTIER_BASIS = "minimize_each_recorded_axis_within_equal_axis_sets"
+FRONTIER_LANES = ("sample_exact", "bounded_quality")
+FRONTIER_AXES = (
+    "proxy.total",
+    *(f"proxy.{name}" for name in RESOURCE),
+    *(f"error.{name}" for name in ERROR),
+)
 
 
 def _card(identifier, nodes, ports, invariants, limits):
@@ -356,6 +366,12 @@ def _observed(row, known, graphs):
     return record
 
 
+def _dominates(left, right, axes):
+    return all(left[axis] <= right[axis] for axis in axes) and any(
+        left[axis] < right[axis] for axis in axes
+    )
+
+
 def _pareto(rows):
     cohorts = defaultdict(list)
     for row in rows:
@@ -379,16 +395,12 @@ def _pareto(rows):
     frontier = []
     for axes, cohort in cohorts.items():
         for identifier, vector in cohort:
-            is_dominated = any(
-                all(other[axis] <= vector[axis] for axis in axes)
-                and any(other[axis] < vector[axis] for axis in axes)
-                for _, other in cohort
-            )
+            is_dominated = any(_dominates(other, vector, axes) for _, other in cohort)
             if not is_dominated:
                 frontier.append({"attempt": identifier, "measured": vector})
     frontier.sort(key=lambda item: (item["measured"]["proxy.total"], item["attempt"]))
     return {
-        "basis": "minimize_each_recorded_axis_within_equal_axis_sets",
+        "basis": FRONTIER_BASIS,
         "comparable_axis_sets": len(cohorts),
         "frontier_count": len(frontier),
         "members_by_proxy_cost": frontier[:3],
@@ -408,6 +420,128 @@ def _lane(history, baseline, exact):
     }
 
 
+def _archive_vector(evaluation):
+    resources = evaluation.get("resources") or {}
+    errors = evaluation.get("error") or {}
+    readings = {
+        "proxy.total": evaluation.get("cost"),
+        **{f"proxy.{key}": resources.get(key) for key in RESOURCE},
+        **{f"error.{key}": errors.get(key) for key in ERROR},
+    }
+    return {
+        axis: value for axis, value in readings.items() if _number(value) and value >= 0
+    }
+
+
+def _admit_frontier(cohort, identifier, vector, observations):
+    axes = tuple(vector)
+    if any(_dominates(observations[key]["measured"], vector, axes) for key in cohort):
+        return
+    cohort[:] = [
+        key
+        for key in cohort
+        if not _dominates(vector, observations[key]["measured"], axes)
+    ]
+    cohort.append(identifier)
+
+
+def _archive_rank(observation):
+    measured = observation["measured"]
+    return measured["proxy.total"], measured.get("error.mae", float("inf"))
+
+
+def _archive_select(eligible, observations):
+    if not eligible:
+        return {"selected": "original", "ties_before_id": []}
+    best = min(_archive_rank(observations[key]) for key in eligible)
+    tied = sorted(key for key in eligible if _archive_rank(observations[key]) == best)
+    return {"selected": tied[0], "ties_before_id": tied}
+
+
+def frontier_archive(group):
+    """Reconstruct all development prefix frontiers from one full-budget public group."""
+    rows = group["attempts"]
+    rounds = group["completed_rounds"]
+    if (
+        not isinstance(rows, list)
+        or type(rounds) is not int
+        or not 1 <= rounds <= MAX_ROUNDS
+        or rounds != len(group["rounds"])
+        or len(rows) != group["attempted"]
+        or len(rows) % rounds
+        or not 1 <= len(rows) // rounds <= MAX_BATCH
+    ):
+        raise ValueError("frontier archive requires the full frozen group budget")
+    batch = len(rows) // rounds
+    baseline = group["baseline_cost"]
+    observations, snapshots = {}, []
+    frontiers = {lane: defaultdict(list) for lane in FRONTIER_LANES}
+    qualifying = {lane: [] for lane in FRONTIER_LANES}
+    counts = Counter()
+    for index, row in enumerate(rows):
+        round_number, slot = index // batch + 1, index % batch + 1
+        identifier = f"c{index + 1:03d}"
+        if (row["id"], row["round"], row["slot"]) != (identifier, round_number, slot):
+            raise ValueError(
+                "frontier archive requires consecutive development attempts"
+            )
+        evaluation = row["evaluation"]
+        vector = _archive_vector(evaluation)
+        cost = vector.get("proxy.total")
+        category = row["category"]
+        lane = None
+        if category in ("exact", "bounded") and evaluation["passes"] is True and cost:
+            lane = "sample_exact" if category == "exact" else "bounded_quality"
+        eligible = bool(lane and _number(baseline) and cost < baseline)
+        observations[identifier] = {
+            "round": round_number,
+            "category": category if category in CATEGORIES else "unknown",
+            "lane": lane,
+            "eligible": eligible,
+            "measured": vector,
+            "missing_axes": [axis for axis in FRONTIER_AXES if axis not in vector],
+        }
+        if lane:
+            counts[lane] += 1
+            cohort = frontiers[lane][tuple(sorted(vector))]
+            _admit_frontier(cohort, identifier, vector, observations)
+            if eligible:
+                qualifying[lane].append(identifier)
+        if slot != batch:
+            continue
+        exact, bounded = (qualifying[name] for name in FRONTIER_LANES)
+        snapshots.append(
+            {
+                "round": round_number,
+                "attempts_seen": index + 1,
+                "lanes": {
+                    name: {
+                        "passing_count": counts[name],
+                        "frontier_count": sum(map(len, frontiers[name].values())),
+                        "cohorts": [
+                            {"axes": list(axes), "members": list(members)}
+                            for axes, members in sorted(frontiers[name].items())
+                        ],
+                    }
+                    for name in FRONTIER_LANES
+                },
+                "lock_routes": {
+                    "cheapest": _archive_select(exact + bounded, observations),
+                    "exact_preferred": _archive_select(exact or bounded, observations),
+                },
+            }
+        )
+    return {
+        "version": 1,
+        "scope": "complete_group_development",
+        "basis": FRONTIER_BASIS,
+        "budget": {"rounds": rounds, "batch": batch},
+        "observations": observations,
+        "rounds": snapshots,
+        "final": snapshots[-1],
+    }
+
+
 def _rows(context):
     number = context.get("round")
     return [
@@ -421,6 +555,83 @@ def _rows(context):
             or (type(row.get("round")) is int and 0 < row["round"] < number)
         )
     ]
+
+
+def _hypothesis_feedback(history):
+    outcomes = Counter()
+    directions = Counter()
+    examples = []
+    for row in history:
+        evidence = row.get("designEvidence")
+        if (
+            not isinstance(evidence, dict)
+            or evidence.get("scope") != "development_actual_parent"
+        ):
+            continue
+        family = evidence.get("structure_family")
+        if evidence.get("version") != 1 or family not in FAMILIES:
+            continue
+        prediction = evidence.get("expected_delta") or {}
+        measured = evidence.get("observed_delta") or {}
+        rule = evidence.get("falsifier") or {}
+        result = evidence.get("falsifier_result") or {}
+        if not all(
+            isinstance(item, dict) for item in (prediction, measured, rule, result)
+        ):
+            continue
+        metric, op, threshold = (rule.get(key) for key in ("metric", "op", "threshold"))
+        if (
+            metric not in METRICS
+            or op not in tuple(PREDICATES)
+            or not _number(threshold)
+        ):
+            continue
+        observed = result.get("observed")
+        status = "unmeasured"
+        if _number(observed):
+            status = (
+                "falsified" if PREDICATES[op](observed, threshold) else "not_falsified"
+            )
+        if result.get("status") != status:
+            continue
+        outcomes[status] += 1
+        mismatches = []
+        for name in TERMS:
+            expected, actual = prediction.get(name), measured.get(name)
+            if _number(expected) and _number(actual):
+                expected_sign = (expected > 0) - (expected < 0)
+                actual_sign = (actual > 0) - (actual < 0)
+                if expected_sign != actual_sign:
+                    directions[name] += 1
+                    mismatches.append(
+                        {"term": name, "expected": expected, "observed": actual}
+                    )
+        if status == "falsified" or mismatches:
+            examples.append(
+                {
+                    "attempt": row["id"],
+                    "structure_family": family,
+                    "falsifier": {
+                        "metric": metric,
+                        "op": op,
+                        "threshold": threshold,
+                        "status": status,
+                        "observed": observed if _number(observed) else None,
+                    },
+                    "direction_mismatches": mismatches,
+                }
+            )
+    examples.reverse()
+    examples.sort(key=lambda item: item["falsifier"]["status"] != "falsified")
+    return {
+        "outcomes": dict(sorted(outcomes.items())),
+        "direction_mismatch_counts": dict(sorted(directions.items())),
+        "examples": examples[:4],
+        "action": (
+            "Identify the assumption behind each falsified prediction or wrong cost direction. "
+            "For a related edit, state the mechanism change and the measurement that would distinguish it."
+        ),
+    }
 
 
 def development_memory(context):
@@ -498,6 +709,7 @@ def development_memory(context):
             ),
         },
         "lanes": lanes,
+        "hypothesis_feedback": _hypothesis_feedback(history),
         "repeated_graph_edit_patterns": [
             {
                 "kinds": group[0]["mechanism"]["kinds"],
@@ -534,33 +746,166 @@ def _read_local(run, relative, *, optional=False):
     return read_json(path)
 
 
-def _route(plan):
-    plan = plan or {}
-    autonomy = plan.get("autonomy") or {}
+_ROUTE_MODES = (
+    "exact",
+    "bounded",
+    "structural",
+    "pivot",
+    "repair",
+    "anchor",
+    "explore",
+    "refactor",
+    "reinvent",
+    "repair_quality",
+    "repair_structure",
+    "innovate",
+    "converge",
+)
+_ROUTE_REASONS = (
+    "no_lower_cost_exact_anchor",
+    "low_cost_narrow_gate_failure",
+    "localized_structure_failure",
+    "repeated_development_gate",
+    "recent_wasted_slots",
+    "last_available_batch",
+    "thin_quality_margin",
+    "unexplored_output_mechanism",
+    "protect_sample_exact_frontier",
+    "stalled_structure_diversification",
+)
+_FAMILY_COUNTS = (
+    "attempted",
+    "measured",
+    "passed",
+    "contributions",
+    "falsified",
+    "direction_errors",
+)
+
+
+def _route_count(value):
+    return type(value) is int and 0 <= value <= MAX_BATCH * MAX_ROUNDS
+
+
+def _route_family_coverage(value):
+    if (
+        not isinstance(value, dict)
+        or value.get("basis") != "earlier_completed_development_designs"
+    ):
+        return None
+    raw = value.get("families")
+    if not isinstance(raw, dict):
+        return None
+    families = {}
+    for family in FAMILIES:
+        counters = raw.get(family)
+        if isinstance(counters, dict):
+            public = {
+                key: counters[key]
+                for key in _FAMILY_COUNTS
+                if _route_count(counters.get(key))
+            }
+            if public:
+                families[family] = public
+    stalled = value.get("recent_stalled_families")
+    patterns = value.get("recent_stalled_edit_patterns")
+    return {
+        "basis": "earlier_completed_development_designs",
+        "families": families,
+        "recent_stalled_families": [
+            family
+            for family in FAMILIES
+            if isinstance(stalled, list) and family in stalled
+        ],
+        "recent_stalled_edit_patterns": patterns if _route_count(patterns) else None,
+    }
+
+
+def _route_direction(value):
+    if (
+        not isinstance(value, dict)
+        or value.get("basis") != "diversify_development_evidence"
+    ):
+        return None
+    family, component, focus = (
+        value.get(key)
+        for key in (
+            "family_hint",
+            "focus_component",
+            "focus_basis",
+        )
+    )
+    if family not in FAMILIES or component not in TERMS:
+        return None
+    summary = {
+        "family_hint": family,
+        "focus_component": component,
+        "basis": "diversify_development_evidence",
+    }
+    if focus in ("measured_resource_hotspot", "declared_output_ancestry"):
+        summary["focus_basis"] = focus
+    condition = value.get("falsifier")
+    if isinstance(condition, dict):
+        metric, operator, threshold = (
+            condition.get(key) for key in ("metric", "op", "threshold")
+        )
+        if (
+            metric in METRICS
+            and isinstance(operator, str)
+            and operator in PREDICATES
+            and type(threshold) in (int, float)
+            and -(2**53 - 1) <= threshold <= 2**53 - 1
+        ):
+            summary["falsifier"] = {
+                "metric": metric,
+                "op": operator,
+                "threshold": threshold,
+            }
+    return summary
+
+
+def _route(plan, *, direct=False):
+    plan = plan if isinstance(plan, dict) else {}
+    autonomy = plan.get("autonomy")
+    autonomy = autonomy if isinstance(autonomy, dict) and not direct else {}
     slots = []
-    for index, slot in enumerate(autonomy.get("slots") or plan.get("slots") or [], 1):
+    raw_slots = autonomy.get("slots") or plan.get("slots")
+    if not isinstance(raw_slots, list) or direct:
+        raw_slots = []
+    for index, slot in enumerate(raw_slots[:MAX_BATCH], 1):
+        if not isinstance(slot, dict):
+            continue
         parent = _attempt(slot.get("parent_id") or slot.get("parent"))
-        mode = _symbol(slot.get("mode") or slot.get("lane"))
+        mode = slot.get("mode") or slot.get("lane")
+        mode = mode if mode in _ROUTE_MODES else None
         if parent or mode:
-            slots.append(
-                {
-                    "slot": index,
-                    "mode": mode,
-                    "parent": parent,
-                    "reason_codes": [
-                        reason
-                        for reason in slot.get("reason_codes", [])[:4]
-                        if _symbol(reason)
-                    ],
-                }
-            )
+            reasons = slot.get("reason_codes")
+            entry = {
+                "slot": index,
+                "mode": mode,
+                "parent": parent,
+                "reason_codes": [item for item in reasons[:4] if item in _ROUTE_REASONS]
+                if isinstance(reasons, list)
+                else [],
+            }
+            experiment = slot.get("experiment")
+            if autonomy and isinstance(experiment, dict):
+                direction = _route_direction(experiment.get("direction"))
+                if direction is not None:
+                    entry["direction"] = direction
+            slots.append(entry)
+    coverage = _route_family_coverage(autonomy.get("family_coverage"))
+    parents = plan.get("recommended_parents")
     return {
         "slots": slots,
         "planner_parents": [
-            parent for parent in plan.get("recommended_parents", []) if _attempt(parent)
-        ],
+            parent for parent in parents[:MAX_BATCH] if _attempt(parent)
+        ]
+        if isinstance(parents, list) and not direct
+        else [],
         "guidance_present": bool(autonomy),
-        "memory_present": "development_memory" in plan,
+        "memory_present": "development_memory" in plan and not direct,
+        **({"family_coverage": coverage} if coverage is not None else {}),
     }
 
 
@@ -615,6 +960,7 @@ def replay(run, group_id=None):
     """Use a selected group's ledger to compare observed and re-planned routes."""
     from .experiment import DirectEngine, Experiment
     from .guidance import enrich_request
+    from .model_context import model_state
     from .project import planner
 
     run = Path(run).resolve()
@@ -647,7 +993,7 @@ def replay(run, group_id=None):
         if recorded is not None and recorded["round"] != number:
             raise ValueError("replay requires consecutive completed rounds")
         request = engine._request(
-            {**development, "rounds": rounds[:index], "attempts": prior}
+            model_state({**development, "rounds": rounds[:index], "attempts": prior})
         )
         plan = request["plan"] if direct else enrich_request(request)["plan"]
         sent = provider_plans.get(number)
@@ -656,13 +1002,13 @@ def replay(run, group_id=None):
             observed = _observations(
                 attempts_by_round[number], prior, development["baseline"], direct
             )
-        historical_route = _route(sent) if sent is not None else None
-        replanned_route = _route(plan)
+        historical_route = _route(sent, direct=direct) if sent is not None else None
+        replanned_route = _route(plan, direct=direct)
         row = {
             "round": number,
             "state": "observed" if recorded is not None else "unobserved",
             "historical": {
-                "engine_recommendation": _route(recorded.get("plan"))
+                "engine_recommendation": _route(recorded.get("plan"), direct=direct)
                 if recorded
                 else None,
                 "provider_recommendation": historical_route,
@@ -711,6 +1057,51 @@ def _markdown_route(route):
     return ", ".join(route["planner_parents"]) or "No parent recommendation"
 
 
+def _markdown_route_evidence(label, route):
+    if route is None:
+        return []
+    lines = []
+    coverage = route.get("family_coverage")
+    if coverage is not None:
+        lines.append(
+            f"- {label} structure-family coverage from earlier completed development:"
+        )
+        for family, counts in coverage["families"].items():
+            details = ", ".join(
+                f"{key.replace('_', ' ')} {value}" for key, value in counts.items()
+            )
+            lines.append(f"  - `{family}` · {details}")
+        if coverage["recent_stalled_families"]:
+            lines.append(
+                "  - Recently stalled families · "
+                + ", ".join(
+                    f"`{family}`" for family in coverage["recent_stalled_families"]
+                )
+            )
+        if coverage["recent_stalled_edit_patterns"] is not None:
+            lines.append(
+                f"  - Recently stalled edit patterns · {coverage['recent_stalled_edit_patterns']}"
+            )
+    for slot in route["slots"]:
+        direction = slot.get("direction")
+        if direction is None:
+            continue
+        line = (
+            f"- {label} slot {slot['slot']} · family `{direction['family_hint']}` "
+            f"· cost component `{direction['focus_component']}`"
+        )
+        if slot["reason_codes"]:
+            line += " · route reasons " + ", ".join(
+                f"`{reason}`" for reason in slot["reason_codes"]
+            )
+        if direction.get("focus_basis"):
+            line += f" · evidence `{direction['focus_basis']}`"
+        if condition := direction.get("falsifier"):
+            line += f" · falsifier `{condition['metric']} {condition['op']} {condition['threshold']}`"
+        lines.append(line)
+    return lines
+
+
 def markdown(report):
     result = [
         f"# Development replay for {report['group']}",
@@ -728,6 +1119,13 @@ def markdown(report):
                 f"- Recorded provider route — {_markdown_route(historical['provider_recommendation'])}",
                 f"- Replanned route — {_markdown_route(replanned['recommendation'])}",
                 f"- Earlier completed attempts used to form the replay context — {replanned['earlier_attempt_count']}",
+                *_markdown_route_evidence(
+                    "Recorded engine", historical["engine_recommendation"]
+                ),
+                *_markdown_route_evidence(
+                    "Recorded provider", historical["provider_recommendation"]
+                ),
+                *_markdown_route_evidence("Replanned", replanned["recommendation"]),
                 "",
             ]
         )

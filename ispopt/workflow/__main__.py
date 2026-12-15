@@ -6,6 +6,9 @@ import sys
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     command = argv[0] if argv else None
+    if command in ("-V", "--version"):
+        print("ispopt.workflow 2.0.0")
+        return 0
     if command in ("-h", "--help"):
         print(
             "Operational commands:\n"
@@ -17,7 +20,8 @@ def main(argv=None):
             "  verify               Validate the proof for a completed delivery.\n"
             "  replay               Review or replay recorded workflow learning.\n"
             "  promote MATRIX       Check strategy promotion and rollback evidence.\n"
-            "Use COMMAND --help for options. Manual commands follow below.\n"
+            "Use --version for the CLI version and COMMAND --help for options.\n"
+            "Manual commands follow below.\n"
         )
     if command in ("prepare", "auto"):
         from .autonomous import main as autonomous_main

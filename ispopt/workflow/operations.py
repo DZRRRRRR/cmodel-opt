@@ -491,6 +491,15 @@ _BLOCK_CODES = frozenset(
         "worker_policy_invalid",
         "worker_timeout",
         "worker_crashed",
+        "worker_protocol",
+        "worker_setup",
+        "worker_limit",
+        "adapter_error",
+        "adapter_trust_required",
+        "sandbox_project_paths",
+        "sandbox_project_unavailable",
+        "sandbox_source_changed",
+        "frozen_inputs_changed",
     }
 )
 
@@ -499,7 +508,8 @@ def _journal_progress(journal, metadata, groups):
     if journal is None:
         return None, None, None, None
     if (
-        journal["version"] != 1
+        type(journal["version"]) is not int
+        or journal["version"] != 1
         or journal["protocolHash"] != metadata["protocol_hash"]
         or journal.get("journalRevision") not in (None, 2, 3)
     ):
@@ -601,6 +611,8 @@ def _recovery(phase, execution, blocker, groups):
         "execution_policy_changed",
         "runtime_incomplete",
         "sandbox_unavailable",
+        "sandbox_source_changed",
+        "frozen_inputs_changed",
         "worker_unavailable",
     ):
         return "restore_frozen_configuration_then_auto"

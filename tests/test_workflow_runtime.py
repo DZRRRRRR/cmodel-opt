@@ -191,6 +191,87 @@ class RuntimeTests(unittest.TestCase):
             ):
                 checked_measurement(candidate, objective)
 
+    def test_image_delta_rejects_intervention_substitution_and_malformed_probes(self):
+        objective = {**OBJECTIVE, "external_probe_limits": {"output_max_delta": 5}}
+        for probes in (
+            {"interventions": {"output_max_delta": 0}},
+            {
+                "interventions": {"output_max_delta": 0},
+                "image_probe_summary": {"boundary": {"max": 12}},
+            },
+        ):
+            with (
+                self.subTest(probes=probes),
+                self.assertRaisesRegex(EvidenceError, "intervention"),
+            ):
+                checked_measurement(
+                    measurement(diagnostics={"fixed_probes": probes}), objective
+                )
+        for probes in (
+            [],
+            {"interventions": []},
+            {"interventions": {"motion_min_response": "4"}},
+            {"interventions": {"motion_min_response": True}},
+            {"image_probe_summary": []},
+            {"image_probe_summary": {"boundary": 4}},
+            {"image_probe_summary": {"boundary": {"max": None}}},
+            {"image_probe_summary": {"boundary": {"max": "4"}}},
+        ):
+            with (
+                self.subTest(probes=probes),
+                self.assertRaisesRegex(EvidenceError, "probe"),
+            ):
+                checked_measurement(
+                    measurement(diagnostics={"fixed_probes": probes}), OBJECTIVE
+                )
+
+    def test_negative_pixel_count_is_a_measurement_error_even_after_quality_failure(
+        self,
+    ):
+        count = "coarse_intervention_min_changed_pixels"
+        adapter, worker = checked_worker()
+        worker.objective["external_probe_limits"] = {count: 0}
+        result = measurement(
+            passes=False,
+            exact=False,
+            errors=(1, 2, 3),
+            diagnostics={"fixed_probes": {"interventions": {count: -1}}},
+        )
+        worker.evaluate.return_value = result
+        with self.assertRaisesRegex(EvidenceError, "negative magnitude or count probe"):
+            adapter.evaluate(graph())
+        worker.evaluate.assert_called_once()
+        self.assertEqual(adapter.activity[-1]["outcome"], "invalid_measurement")
+
+        with self.assertRaisesRegex(EvidenceError, "negative magnitude or count probe"):
+            checked_measurement(result, OBJECTIVE)
+        result["diagnostics"]["fixed_probes"]["interventions"][count] = 2
+        with self.assertRaisesRegex(EvidenceError, "nonnegative lower limit"):
+            checked_measurement(
+                result, {**OBJECTIVE, "external_probe_limits": {count: -1}}
+            )
+
+    def test_signed_response_measurements_preserve_direction_and_gate_outcome(self):
+        lower, upper = "custom_min_response", "flash_max_response"
+        objective = {**OBJECTIVE, "external_probe_limits": {lower: -4, upper: -0.5}}
+        observations = {lower: -3, upper: -1.5}
+        data = measurement(
+            diagnostics={"fixed_probes": {"interventions": observations}}
+        )
+        self.assertEqual(checked_measurement(data, objective), data)
+        for label, violates in ((lower, -5), (upper, -0.25)):
+            failed = deepcopy(data)
+            failed["diagnostics"]["fixed_probes"]["interventions"][label] = violates
+            with (
+                self.subTest(label=label),
+                self.assertRaisesRegex(
+                    EvidenceError, "probe result conflicts with frozen limit"
+                ),
+            ):
+                checked_measurement(failed, objective)
+            failed["passes"] = False
+            self.assertEqual(checked_measurement(failed, objective), failed)
+
     def test_graph_shape_and_ports_reject_forward_unknown_or_duplicate_dependencies(
         self,
     ):
@@ -273,6 +354,65 @@ class RuntimeTests(unittest.TestCase):
         process, worker = checked_worker(mode="process")
         process.baseline()
         worker.baseline.assert_called_once()
+
+    def test_sandbox_rejects_individually_passing_baselines_with_different_regressions_or_probes(
+        self,
+    ):
+        case = "a" * 64
+        _, worker = checked_worker()
+        worker.objective.update(
+            external_probe_limits={"motion_min_response": 2, "output_max_delta": 5},
+            assurance={
+                "version": 1,
+                "developmentSamples": 4,
+                "holdoutSamples": 8,
+                "sampleUnit": "samples",
+                "requireDesign": False,
+                "regressions": [{"caseHash": case, "metric": "max", "limit": 2}],
+                "maxRelativeCostUncertainty": 0.5,
+            },
+        )
+        adapter = CheckedAdapter(worker, {"mode": "sandbox"})
+        diagnostics = {
+            "development_sample_count": 4,
+            "regressions": {case: 0},
+            "cost_uncertainty": {"method": "sensitivity", "relative": 0.1},
+            "fixed_probes": {
+                "interventions": {"motion_min_response": 3},
+                "image_probe_summary": {"boundary": {"max": 4}},
+            },
+        }
+        variants = [
+            {"regressions": {case: 1}},
+            {"cost_uncertainty": {"method": "sensitivity", "relative": 0.2}},
+            {
+                "fixed_probes": {
+                    "interventions": {"motion_min_response": 4},
+                    "image_probe_summary": {"boundary": {"max": 4}},
+                }
+            },
+            {
+                "fixed_probes": {
+                    "interventions": {"motion_min_response": 3},
+                    "image_probe_summary": {"boundary": {"max": 5}},
+                }
+            },
+        ]
+        for changes in variants:
+            worker.baseline.reset_mock()
+            worker.baseline.side_effect = [
+                (graph(), measurement(diagnostics=deepcopy(diagnostics))),
+                (
+                    graph(),
+                    measurement(diagnostics={**deepcopy(diagnostics), **changes}),
+                ),
+            ]
+            with (
+                self.subTest(changes=changes),
+                self.assertRaisesRegex(EvidenceError, "reproduction mismatch"),
+            ):
+                adapter.baseline()
+            self.assertEqual(worker.baseline.call_count, 2)
 
     def test_only_retryable_development_infrastructure_fault_retries(self):
         adapter, worker = checked_worker()

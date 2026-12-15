@@ -1,12 +1,13 @@
 """Select the next development experiment from a frozen Engine request."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from math import isfinite
 
 from ispopt.explore.planner import _components, _cost, _exact, _passes
 from ispopt.explore.planner import _resource_delta
 
-from .learning import development_memory, operator_contracts
+from .hypothesis import FAMILIES, TERMS
+from .learning import _symbol, development_memory, operator_contracts
 
 
 TASKS = {
@@ -18,6 +19,235 @@ TASKS = {
     "converge": "Advance the passing frontier with one measurable change and a low dependency on further repair. Protect the weakest measured gate and validate the cost change.",
 }
 FAILURES = {"duplicate", "invalid", "error", "quality_failed"}
+_DIRECTION_COMPONENTS = {
+    "cache": "memory",
+    "fusion": "logic",
+    "arithmetic": "logic",
+    "precision": "memory",
+    "representation": "memory",
+    "sampling": "traffic",
+    "temporal": "traffic",
+    "topology": "total",
+    "recomputation": "memory",
+}
+_EDIT_FIELDS = {
+    "body",
+    "bits",
+    "inputs",
+    "ports",
+    "kind",
+    "level",
+    "signed",
+    "storage",
+    "t",
+}
+
+
+def _prior_rows(context):
+    current = context.get("round")
+    if type(current) is not int:
+        return context["history"]
+    return [
+        row
+        for row in context["history"]
+        if type(row.get("round")) is int and 0 < row["round"] < current
+    ]
+
+
+def _edit_pattern(row):
+    delta = row.get("graph_delta") or {}
+    changed = delta.get("changed_nodes") or {}
+    footprint = tuple(
+        (name, tuple(sorted(field for field in fields if field in _EDIT_FIELDS)))
+        for name, fields in sorted(changed.items())
+        if any(field in _EDIT_FIELDS for field in fields)
+    )
+    added = tuple(sorted(delta.get("added", [])))
+    removed = tuple(sorted(delta.get("removed", [])))
+    return (footprint, added, removed, delta.get("output_changed") is True)
+
+
+def _sign(value):
+    if type(value) in (int, float) and isfinite(value):
+        return (value > 0) - (value < 0)
+    return None
+
+
+def _coverage(history, baseline, recent, *, current_round):
+    if type(current_round) is not int or current_round <= 1:
+        return None
+    baseline_cost = _cost(baseline)
+    by_id = {"original": baseline, **{row["id"]: row for row in history}}
+    best_by_lane = {}
+    evidence = defaultdict(Counter)
+    family_history, pattern_history = defaultdict(list), defaultdict(list)
+    recent_ids = {row["id"] for row in recent}
+    for row in history:
+        cost = _cost(row)
+        passes = _passes(row)
+        exact = _exact(row)
+        leader = best_by_lane.get(exact, baseline_cost)
+        parent = _cost(by_id.get(row.get("parent"), {}))
+        if passes and (leader is None or cost < leader):
+            best_by_lane[exact] = cost
+        design = row.get("designEvidence")
+        if not isinstance(design, dict) or (
+            design.get("scope") != "development_actual_parent"
+            or type(design.get("version")) is not int
+            or design["version"] != 1
+            or design.get("structure_family") not in FAMILIES
+        ):
+            continue
+        family = design["structure_family"]
+        verdict = design.get("falsifier_result") or {}
+        prediction = design.get("expected_delta") or {}
+        actual = design.get("observed_delta") or {}
+        if not all(isinstance(item, dict) for item in (verdict, prediction, actual)):
+            continue
+        contribution = (
+            passes
+            and leader is not None
+            and cost < leader
+            and (
+                cost < parent
+                if parent is not None
+                else _sign(actual.get("total")) == -1
+            )
+        )
+        counters = evidence[family]
+        counters["attempted"] += 1
+        counters["measured"] += int(cost is not None)
+        counters["passed"] += int(passes)
+        counters["contributions"] += int(contribution)
+        falsified = verdict.get("status") == "falsified"
+        counters["falsified"] += int(falsified)
+        signs = [
+            (_sign(prediction.get(term)), _sign(actual.get(term))) for term in TERMS
+        ]
+        direction_error = any(
+            a is not None and b is not None and a != b for a, b in signs
+        )
+        counters["direction_errors"] += int(direction_error)
+        if row["id"] in recent_ids:
+            stagnant = not contribution and (
+                cost is not None or falsified or direction_error
+            )
+            trial = (row["round"], stagnant)
+            if family != "other":
+                family_history[family].append(trial)
+            pattern = _edit_pattern(row)
+            if any(pattern):
+                pattern_history[pattern].append(trial)
+    if not evidence:
+        return None
+
+    def repeated(trials):
+        per_round = {}
+        for number, stagnant in trials:
+            per_round[number] = per_round.get(number, True) and stagnant
+        outcomes = list(per_round.values())
+        return len(outcomes) >= 2 and all(outcomes[-2:])
+
+    stalled_families = sorted(
+        family for family, trials in family_history.items() if repeated(trials)
+    )
+    stalled_patterns = [
+        pattern for pattern, trials in pattern_history.items() if repeated(trials)
+    ]
+    nodes = {
+        name
+        for edits, added, removed, _ in stalled_patterns
+        for name in (*[name for name, _ in edits], *added, *removed)
+    }
+    coverage = {
+        "basis": "earlier_completed_development_designs",
+        "families": {
+            family: dict(counters) for family, counters in sorted(evidence.items())
+        },
+        "recent_stalled_families": stalled_families,
+        "recent_stalled_edit_patterns": len(stalled_patterns),
+    }
+    return coverage, nodes
+
+
+def _planner_hotspots(plan):
+    evidence = plan.get("evidence") or {}
+    rows = [
+        evidence.get("baseline_measurements"),
+        *evidence.get("selected_history", []),
+    ]
+    return {
+        row["id"]: row["resource_hotspots"]
+        for row in rows
+        if isinstance(row, dict)
+        and "id" in row
+        and isinstance(row.get("resource_hotspots"), dict)
+    }
+
+
+def _direction(
+    experiment, parent, coverage, stalled_nodes, used_families, used_nodes, hotspots
+):
+    components = _components(parent)
+    families = coverage["families"]
+    avoid = coverage["recent_stalled_families"]
+    family = min(
+        (name for name in _DIRECTION_COMPONENTS if name not in used_families),
+        key=lambda name: (
+            name in avoid,
+            families.get(name, {}).get("measured", 0),
+            families.get(name, {}).get("attempted", 0),
+            _DIRECTION_COMPONENTS[name] not in components,
+            _DIRECTION_COMPONENTS[name] in used_families.values(),
+            -components.get(_DIRECTION_COMPONENTS[name], 0),
+            name,
+        ),
+    )
+    target = _DIRECTION_COMPONENTS[family]
+    component = target if target in components else "total"
+    used_families[family] = component
+    active = [node for node in experiment["path"]["focus_nodes"] if _symbol(node["id"])]
+    hotspot_type = "caches" if target == "memory" else "stages"
+    hotspot_field = (
+        "replicated_bits" if target == "memory" else "weighted_logic_per_lane"
+    )
+    measured = (
+        {
+            item["node"]: item[hotspot_field]
+            for item in hotspots.get(hotspot_type, [])[:3]
+            if isinstance(item, dict)
+            and _symbol(item.get("node"))
+            and _sign(item.get(hotspot_field)) is not None
+        }
+        if target in ("logic", "memory")
+        else {}
+    )
+
+    def rank(node):
+        identifier = node["id"]
+        return (
+            identifier in used_nodes,
+            identifier in stalled_nodes,
+            -measured.get(identifier, 0),
+            -len(node["consumers"]),
+            identifier,
+        )
+
+    target_node = min(active, key=rank, default=None)
+    if target_node:
+        used_nodes.add(target_node["id"])
+    return {
+        "family_hint": family,
+        "focus_component": component,
+        "focus_node": target_node["id"] if target_node else None,
+        "basis": "diversify_development_evidence",
+        "focus_basis": (
+            "measured_resource_hotspot"
+            if target_node and target_node["id"] in measured
+            else "declared_output_ancestry"
+        ),
+        "falsifier": {"metric": f"{component}_delta", "op": "ge", "threshold": 0},
+    }
 
 
 def _gates(row, field):
@@ -239,13 +469,29 @@ def enrich_request(request):
     context = request["context"]
     plan = request["plan"]
     baseline = {**context["baseline"], "id": "original"}
-    history = context["history"]
-    parents = {"original": baseline, **{row["id"]: row for row in context["parents"]}}
+    history = _prior_rows(context)
+    visible = {row["id"] for row in history}
+    parents = {
+        "original": baseline,
+        **{
+            row["id"]: row
+            for row in context["parents"]
+            if type(context.get("round")) is not int or row["id"] in visible
+        },
+    }
     rows = {**parents, **{row["id"]: row for row in history}}
     available = [row for row in history if row["id"] in parents]
     slots = request["slots"]
     remaining = context["remaining"]
     recent = history[-max(2, slots * 2) :]
+    learning = _coverage(history, baseline, recent, current_round=context.get("round"))
+    rotate = bool(
+        learning
+        and (
+            learning[0]["recent_stalled_families"]
+            or learning[0]["recent_stalled_edit_patterns"]
+        )
+    )
     improvements = _measured_below(available, baseline)
 
     def ranking(row):
@@ -304,6 +550,8 @@ def enrich_request(request):
 
     assigned = []
     offset = Counter()
+    used_families, used_nodes = {}, set()
+    hotspots = _planner_hotspots(plan) if rotate else {}
     for index in range(slots):
         mode, row, reason = routes[index % len(routes)]
         identifier = row["id"]
@@ -318,12 +566,24 @@ def enrich_request(request):
             champion,
         )
         offset[identifier] += 1
+        reasons = [reason]
+        if rotate and mode in ("innovate", "pivot"):
+            experiment["direction"] = _direction(
+                experiment,
+                parents[identifier],
+                learning[0],
+                learning[1],
+                used_families,
+                used_nodes,
+                hotspots.get(identifier, {}),
+            )
+            reasons.append("stalled_structure_diversification")
         assigned.append(
             {
                 "slot": index + 1,
                 "mode": mode,
                 "parent_id": identifier,
-                "reason_codes": [reason],
+                "reason_codes": reasons,
                 "experiment": experiment,
             }
         )
@@ -356,6 +616,8 @@ def enrich_request(request):
         },
         "slots": assigned,
     }
+    if learning:
+        autonomy["family_coverage"] = learning[0]
     instructions = (
         "Use plan.autonomy.slots in order as the assigned development experiments. "
         "The frozen planner's plan.slots and recommended_parents remain recorded as its "
@@ -372,6 +634,12 @@ def enrich_request(request):
         "unknown or unseen measurements as evidence. Return exactly the requested number "
         "of proposals in response_schema order."
     )
+    if rotate:
+        instructions += (
+            " For each direction hint, use the parent-relative development falsifier "
+            "to make a distinct test. A different mechanism is valid when it states "
+            "a distinct measurable hypothesis and preserves the frozen gates."
+        )
     planner_instructions = plan.get("model_instructions")
     if not isinstance(planner_instructions, str):
         planner_instructions = plan.get("instructions", "")

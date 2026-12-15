@@ -22,6 +22,10 @@ MAX_HISTORY_CONTEXT = 12
 MAX_PARENT_CONTEXT = 4
 
 
+class EvaluationBlocked(ValueError):
+    """The frozen evaluator or its inputs changed. No candidate can be judged."""
+
+
 def fingerprint(value):
     return sha256(dump(value).encode()).hexdigest()
 
@@ -233,7 +237,7 @@ class Engine:
             if verify and state["identity"] != json.loads(
                 dump(self.adapter.identity())
             ):
-                raise ValueError(
+                raise EvaluationBlocked(
                     "run evaluator source or environment differs from its frozen identity"
                 )
             yield state
@@ -413,18 +417,26 @@ class Engine:
         pending["response_received"] = True
         self.save(state)
 
+    def _materialize(self, proposal, parent_graphs, row):
+        """Decode and normalize once before a slot can be measured."""
+        parent, hypothesis, graph = decode(proposal, parent_graphs)
+        row.update(parent=parent, hypothesis=hypothesis)
+        return parent, self.adapter.normalize(graph)
+
     def _evaluate(self, state, row):
         parent_graphs = unique_earlier_graphs(state, row["round"])
         try:
-            parent, hypothesis, graph = decode(row["proposal"], parent_graphs)
-            row.update(parent=parent, hypothesis=hypothesis)
-            graph = self.adapter.normalize(graph)
+            parent, graph = self._materialize(row["proposal"], parent_graphs, row)
             digest = fingerprint(graph)
             row.update(
                 hash=digest,
                 graph=graph,
                 graph_delta=graph_delta(parent_graphs[parent], graph),
             )
+        except EvaluationBlocked:
+            # Preserve the accepted batch and the durably reserved slot. A change
+            # of frozen inputs is not a malformed model proposal.
+            raise
         except (KeyError, TypeError, ValueError, RecursionError) as error:
             row.update(status="invalid", category="invalid", reason=error_text(error))
             return
@@ -453,6 +465,8 @@ class Engine:
                 else "quality_failed"
             )
             row.update(status="scored", category=category, evaluation=data)
+        except EvaluationBlocked:
+            raise
         except Exception as error:
             row.update(status="error", category="error", reason=error_text(error))
             diagnose = getattr(self.adapter, "failure_guidance", None)
@@ -462,6 +476,8 @@ class Engine:
                     if guidance:
                         dump(guidance)
                         row["failure_guidance"] = guidance
+                except EvaluationBlocked:
+                    raise
                 except Exception as failure:
                     row["diagnostic_error"] = error_text(failure)
 
@@ -636,6 +652,10 @@ class Engine:
                         result["reason"] = "locked exact track differs on holdout"
                     else:
                         retained = chosen["id"]
+                except EvaluationBlocked:
+                    # The one-shot audit was already marked running. A later
+                    # recovery must classify the interruption without replaying it.
+                    raise
                 except Exception as error:
                     result.update(status="failed", reason=error_text(error))
                 retained_cost = locked["cost"] if retained != "original" else base

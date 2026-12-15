@@ -10,8 +10,12 @@ from datetime import datetime
 import re
 
 from ispopt.explore.engine import fingerprint, read_json
+from . import assurance
+from .hypothesis import validate_design_evidence
+from .learning import frontier_archive
 from .project import ASSETS
 from .runtime import NUMBER_LIMIT, probe_observations
+from .semantics import validate_profile
 
 _DIGEST = re.compile("[0-9a-f]{64}")
 _CALL_FIELDS = {
@@ -30,6 +34,10 @@ _CALL_FIELDS = {
     "outputTokens",
 }
 _SLOT_FIELDS = {
+    "design",
+    "checks",
+    "historicalGates",
+    "gateOutcomes",
     "group",
     "id",
     "parent",
@@ -146,7 +154,9 @@ def _slot(key, row, objective):
     probes = probe_observations(result)
     limits = objective.get("external_probe_limits", {})
     status = "unknown"
+    readings = {}
     if limits and all(k in probes for k in limits):
+        readings = assurance.public_probes(limits, probes)
         status = (
             "passed"
             if all(
@@ -162,13 +172,18 @@ def _slot(key, row, objective):
         "parent": row.get("parent"),
         "graphHash": row.get("hash"),
         "structureHash": _structure(row.get("graph")),
+        "design": row.get("designEvidence"),
+        "checks": row.get("checks"),
+        "historicalGates": row.get("historicalGates"),
+        "gateOutcomes": assurance.gate_outcomes(row, limits.get("output_max_delta")),
         "startedAt": measurement.get("startedAt"),
         "endedAt": measurement.get("endedAt"),
         "elapsedMs": measurement.get("elapsedMs"),
         "compileMs": compile_ms if _count(compile_ms) else None,
         "failureClass": failure,
         "probeStatus": status,
-        "probeHash": fingerprint(probes) if status != "unknown" else None,
+        "probeHash": fingerprint(readings) if readings else None,
+        **({"probeReadings": readings} if readings else {}),
         "steps": steps,
         "proposalHash": fingerprint(row["proposal"]) if "proposal" in row else None,
         "hypothesisHash": fingerprint(row["hypothesis"])
@@ -192,7 +207,7 @@ def _trace(run, journal, summary):
         key = (event["group"], event["round"], event["retry"])
         if kind == "provider_attempt":
             _require(key not in by_key)
-            call = dict.fromkeys(_CALL_FIELDS)
+            call = dict.fromkeys(sorted(_CALL_FIELDS))
             call.update(
                 group=key[0],
                 round=key[1],
@@ -227,12 +242,18 @@ def _trace(run, journal, summary):
         recorded = [
             e for e in events if e["kind"] == "audit_recorded" and e["group"] == key
         ]
+        sample_set = (
+            (state["audit"].get("evaluation") or {})
+            .get("diagnostics", {})
+            .get("sample_set_hash")
+        )
         audit.append(
             {
                 "group": key,
                 "startedAt": opened[0]["at"],
                 "endedAt": recorded[0]["at"],
                 "evidenceHash": recorded[0]["evidenceHash"],
+                **({"sampleSetHash": sample_set} if sample_set is not None else {}),
             }
         )
     locked = [e for e in events if e["kind"] == "locked"]
@@ -252,6 +273,33 @@ def _check_card(card, summary):
     from .promotion import qualification_profile
 
     identity, policy = card["identity"], card["executionPolicy"]
+    validate_profile(card["semantics"])
+    if "fixedProbes" in card:
+        definitions = card["fixedProbes"]
+        assurance.check_probes(definitions)
+        for rule in card["quality"]["numericRules"]:
+            record = definitions.get(assurance.probe_id(rule["key"]))
+            if record is not None:
+                _require(
+                    record["direction"] == rule["direction"]
+                    and record["limit"] == rule["value"]
+                )
+    controls = card["assurance"]
+    if controls is not None:
+        assurance.contract({"assurance": controls})
+        for group in summary["groups"]:
+            accepted = group["acceptance"]
+            _require(accepted["sample_unit"] == controls["sampleUnit"])
+            if accepted["status"] == "complete":
+                assurance.check_holdout(accepted["sample_count"], controls)
+    assurance.check_public(card["baselineChecks"], controls, scored=True, passes=True)
+    recorded = card["semantics"]["hotspots"]["componentProxy"]
+    _require(
+        all(
+            recorded.get(k) == v
+            for k, v in summary["groups"][0]["baseline_resources"].items()
+        )
+    )
     _keys(identity, _IDENTITY)
     _keys(identity["sources"], ASSETS)
     _require(all(_hash(v) for k, v in identity.items() if k != "sources"))
@@ -427,7 +475,9 @@ def _check_steps(slot):
 
 
 def _check_slot(slot, group, row, display, known, calls, trace):
-    _keys(slot, _SLOT_FIELDS)
+    _keys(
+        slot, _SLOT_FIELDS | ({"probeReadings"} if "probeReadings" in slot else set())
+    )
     _require(slot["group"] == group["id"] and slot["id"] == row["id"])
     _require(slot["parent"] == display["parent"])
     _require(slot["failureClass"] in _FAILURES[row["category"]])
@@ -534,13 +584,77 @@ def _check_trace(trace, summary, card, case):
     offset = 0
     for group, independent in zip(groups.values(), trace["audit"], strict=True):
         key = group["id"]
+        witnesses, pending_failed, turn = set(), set(), 0
         known = {"original": (0, card["identity"]["baselineHash"])}
+        readings = {
+            "original": {
+                "id": "original",
+                "evaluation": {
+                    "cost": group["baseline_cost"],
+                    "resources": group["baseline_resources"],
+                },
+            }
+        }
         for row, shown in zip(group["attempts"], views[key]["attempts"], strict=True):
+            # Candidates in one batch cannot see sibling outcomes. Only a completed
+            # earlier round in this same group may contribute a counterexample.
+            if row["round"] != turn:
+                witnesses.update(pending_failed)
+                pending_failed.clear()
+                turn = row["round"]
             slot = trace["slots"][offset]
             _check_slot(slot, group, row, shown, known, calls, trace)
+            scored = slot["measurementHash"] is not None
+            if scored and "fixedProbes" in card:
+                probe_readings = slot.get("probeReadings")
+                passed = assurance.probe_passes(card["fixedProbes"], probe_readings)
+                _require(slot["probeHash"] == fingerprint(probe_readings))
+                _require(slot["probeStatus"] == ("passed" if passed else "failed"))
+            else:
+                _require(
+                    "probeReadings" not in slot and slot["probeStatus"] == "unknown"
+                )
+            controls = card["assurance"]
+            assurance.check_public(
+                slot["checks"],
+                controls,
+                scored=scored,
+                passes=row["evaluation"]["passes"],
+            )
+            if slot["graphHash"] is not None and controls and controls["requireDesign"]:
+                _require(slot["design"] is not None)
+            if slot["graphHash"] is None:
+                _require(slot["design"] is None)
+            validate_design_evidence(slot["design"], row, readings.get(slot["parent"]))
+            readings[row["id"]] = row
+            outcomes = slot["gateOutcomes"]
+            _require(
+                isinstance(outcomes, dict)
+                and all(_hash(k) and type(v) is bool for k, v in outcomes.items())
+                and (scored or not outcomes)
+                and (not row["evaluation"]["passes"] or all(outcomes.values()))
+            )
+            if row["category"] == "quality_failed":
+                pending_failed.update(k for k, v in outcomes.items() if not v)
+            history = slot["historicalGates"]
+            if slot["proposalHash"] is None:
+                _require(history is None)
+            else:
+                _require(
+                    fingerprint(history)
+                    == fingerprint(assurance.coverage(witnesses, outcomes))
+                )
             offset += 1
         _require(known[group["lock"]["id"]][1] == group["lock"]["hash"])
-        _keys(independent, {"group", "startedAt", "endedAt", "evidenceHash"})
+        audit_fields = {"group", "startedAt", "endedAt", "evidenceHash"}
+        if "sample_set_hash" in group["acceptance"]:
+            audit_fields.add("sampleSetHash")
+            _require(
+                _hash(independent.get("sampleSetHash"))
+                and independent["sampleSetHash"]
+                == group["acceptance"]["sample_set_hash"]
+            )
+        _keys(independent, audit_fields)
         _require(key == independent["group"] and _hash(independent["evidenceHash"]))
         _interval(trace["lockedAt"] or trace["lockingAt"], independent["startedAt"])
         _interval(independent["startedAt"], independent["endedAt"])
@@ -550,6 +664,7 @@ def _assemble(trace, summary, card, delivery, studio):
     case = studio["cases"][0]
     _check_card(card, summary)
     _check_trace(trace, summary, card, case)
+    frontiers = {g["id"]: frontier_archive(g) for g in summary["groups"]}
     identity = card["identity"]
     policy = card["executionPolicy"]
     run_id = delivery["id"]
@@ -577,7 +692,11 @@ def _assemble(trace, summary, card, delivery, studio):
         tool_version=None,
     ):
         node_id = f"N{stage}/{name}"
-        _require("hash" not in values and node_id not in artifacts and all(p in artifacts for p in parents))
+        _require(
+            "hash" not in values
+            and node_id not in artifacts
+            and all(p in artifacts for p in parents)
+        )
         _require((status == "passed") == (failure is None))
         refs = [{"nodeId": k, "hash": artifacts[k]} for k in dict.fromkeys(parents)]
         tool_identity = {
@@ -637,6 +756,7 @@ def _assemble(trace, summary, card, delivery, studio):
             "measurementHash": identity["baselineEvidenceHash"],
             "cost": summary["groups"][0]["baseline_cost"],
             "reproductions": 2 if policy["mode"] == "sandbox" else 1,
+            "checks": card["baselineChecks"],
             "scope": "development",
             "formalProof": None,
         },
@@ -651,7 +771,8 @@ def _assemble(trace, summary, card, delivery, studio):
             "scope": card["candidateScope"],
             "originalHash": identity["sources"]["original"],
             "genericSourceLowering": None,
-            "structureHash": fingerprint(case["baseline"].get("graph")),
+            "structureHash": card["semantics"]["structureHash"],
+            "profileHash": fingerprint(card["semantics"]),
         },
         **evaluator,
     )
@@ -664,7 +785,7 @@ def _assemble(trace, summary, card, delivery, studio):
             "unit": card["costUnit"],
             "sourceHash": identity["sources"]["area_tool"],
             "components": parts,
-            "costUncertainty": None,
+            "costUncertainty": (card["baselineChecks"] or {}).get("costUncertainty"),
             "hardware": "unrecorded",
         },
         status="passed" if parts else "blocked",
@@ -770,6 +891,9 @@ def _assemble(trace, summary, card, delivery, studio):
                         "split": "development",
                         "measurementHash": slot["measurementHash"],
                         "reading": row["evaluation"] if evaluated else None,
+                        "checks": slot["checks"],
+                        "historicalGates": slot["historicalGates"],
+                        "gateOutcomesHash": fingerprint(slot["gateOutcomes"]),
                         "attempts": steps,
                         "compileMs": slot["compileMs"],
                         "unit": card["costUnit"],
@@ -792,6 +916,7 @@ def _assemble(trace, summary, card, delivery, studio):
                         "category": category,
                         "baselineCost": group["baseline_cost"],
                         "selection": card["selection"],
+                        "snapshotHash": fingerprint(frontiers[key]["rounds"][turn - 1]),
                     },
                     status="passed" if row["eligible"] else "blocked",
                     failure=None if row["eligible"] else failure or "not_cheaper",
@@ -806,6 +931,7 @@ def _assemble(trace, summary, card, delivery, studio):
                         "deltaHash": slot["deltaHash"],
                         "structureHash": slot["structureHash"],
                         "hypothesisHash": slot["hypothesisHash"],
+                        "design": slot["design"],
                         "measurementHash": slot["measurementHash"],
                         "reviewHash": fingerprint(
                             [
@@ -828,13 +954,25 @@ def _assemble(trace, summary, card, delivery, studio):
     locks = []
     for group in summary["groups"]:
         key, lock = group["id"], group["lock"]
+        route = (
+            "exact_preferred" if card["selection"] == "exact-preferred" else "cheapest"
+        )
+        _require(
+            frontiers[key]["final"]["lock_routes"][route]["selected"] == lock["id"]
+        )
         locks.append(
             add(
                 10,
                 key,
                 all_reviews,
-                {"id": lock["id"], "lockedHash": lock["hash"], "cost": lock["cost"],
-                 "requireExact": lock["require_exact"], "allSlotsComplete": True},
+                {
+                    "id": lock["id"],
+                    "lockedHash": lock["hash"],
+                    "cost": lock["cost"],
+                    "requireExact": lock["require_exact"],
+                    "allSlotsComplete": True,
+                    "frontierHash": fingerprint(frontiers[key]),
+                },
                 group=key,
                 candidate=lock["id"],
                 started=trace["lockingAt"],
@@ -858,6 +996,11 @@ def _assemble(trace, summary, card, delivery, studio):
             {
                 "split": "holdout",
                 "evidenceHash": execution["evidenceHash"],
+                **(
+                    {"sampleSetHash": execution["sampleSetHash"]}
+                    if "sampleSetHash" in execution
+                    else {}
+                ),
                 "commitment": accepted["seed_commitment"],
                 "lockedHash": locked["hash"],
                 "outcome": accepted["outcome"],
@@ -887,6 +1030,10 @@ def _assemble(trace, summary, card, delivery, studio):
         "runtimeHash": delivery["runtimeHash"],
         "identity": identity,
         "executionPolicy": policy,
+        "semantics": card["semantics"],
+        "assurance": card["assurance"],
+        "readiness": assurance.readiness(card),
+        "frontiers": frontiers,
         "trace": trace,
         "nodes": nodes,
     }

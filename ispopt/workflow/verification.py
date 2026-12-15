@@ -41,29 +41,106 @@ _FILES = frozenset(
 _CHECKSUMS = "SHA256SUMS"
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 _MAX_BYTES = 256 * 1024 * 1024
+_FILE_LIMITS = {
+    _CHECKSUMS: 1024,
+    "delivery.json": 4096,
+    "task-card.json": 1024 * 1024,
+    "task-card.md": 1024 * 1024,
+}
 _MAX_SAFE_INT = 2**53 - 1
 _SCORED = ("exact", "bounded", "quality_failed")
 _UNSCORED = ("invalid", "error", "duplicate")
 _PROFILE = ("allowedLevels", "development", "kernelParameters", "resourceResolution")
-_CARD_FIELDS = frozenset({
-    "version", "protocolHash", "mode", "intent", "selection", "provider", "budget",
-    "groups", "quality", "costUnit", "iq", "candidateScope", "interface",
-    "assets", "boundaries", "rules",
-})
-_SUMMARY_FIELDS = frozenset({
-    "format", "mode", "intent", "adapter", "selection", "phase",
-    "protocol_hash", "budget", "groups", "comparison",
-})
-_GROUP_FIELDS = frozenset({
-    "id", "arm", "repeat", "strategy", "baseline_cost", "baseline_resources",
-    "completed_rounds", "attempted", "passed_quality", "eligible", "first_eligible",
-    "zero_error_best", "zero_error_count", "outcomes", "rounds", "attempts",
-    "recommendations", "lock", "acceptance",
-})
-_STUDIO_CASE_FIELDS = frozenset({
-    "id", "title", "description", "stage", "source", "phase", "intent", "selection",
-    "model", "budget", "baseline", "quality", "review", "groups", "autonomy",
-})
+_CARD_FIELDS = frozenset(
+    {
+        "version",
+        "protocolHash",
+        "mode",
+        "intent",
+        "selection",
+        "provider",
+        "budget",
+        "groups",
+        "quality",
+        "costUnit",
+        "iq",
+        "candidateScope",
+        "interface",
+        "assets",
+        "boundaries",
+        "rules",
+    }
+)
+_SUMMARY_FIELDS = frozenset(
+    {
+        "format",
+        "mode",
+        "intent",
+        "adapter",
+        "selection",
+        "phase",
+        "protocol_hash",
+        "budget",
+        "groups",
+        "comparison",
+    }
+)
+_GROUP_FIELDS = frozenset(
+    {
+        "id",
+        "arm",
+        "repeat",
+        "strategy",
+        "baseline_cost",
+        "baseline_resources",
+        "completed_rounds",
+        "attempted",
+        "passed_quality",
+        "eligible",
+        "first_eligible",
+        "zero_error_best",
+        "zero_error_count",
+        "outcomes",
+        "rounds",
+        "attempts",
+        "recommendations",
+        "lock",
+        "acceptance",
+    }
+)
+_STUDIO_CASE_FIELDS = frozenset(
+    {
+        "id",
+        "title",
+        "description",
+        "stage",
+        "source",
+        "phase",
+        "intent",
+        "selection",
+        "model",
+        "budget",
+        "baseline",
+        "quality",
+        "review",
+        "groups",
+        "autonomy",
+    }
+)
+_PILOT_CHECKS = (
+    "real_project",
+    "isolated_evaluator",
+    "restricted_provider",
+    "distinct_splits",
+    "independent_holdout",
+    "sample_contract",
+    "numeric_quality_limits",
+    "operator_semantics",
+    "structured_design",
+    "required_regressions",
+    "proxy_breakdown",
+    "cost_risk_bound",
+)
 _UNITS = (
     "adapter-cost-proxy",
     "weighted_llvm_ir_proxy",
@@ -93,6 +170,7 @@ _MESSAGES = {
     "invalid_card_report": "The task Markdown lacks or contradicts the frozen task card.",
     "invalid_node_evidence": "Node evidence is missing or contradictory.",
     "no_improvement": "No independently accepted lower-cost candidate is recorded for exploration.",
+    "pilot_requirements_unmet": "The independently verified delivery does not meet the engineering pilot gate.",
 }
 
 
@@ -193,6 +271,7 @@ def _json(raw):
 
 def _read_file(directory, name):
     descriptor = None
+    limit = _FILE_LIMITS.get(name, _MAX_BYTES)
     try:
         descriptor = os.open(
             name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory
@@ -201,15 +280,15 @@ def _read_file(directory, name):
         _check(
             stat.S_ISREG(before.st_mode)
             and before.st_nlink == 1
-            and before.st_size <= _MAX_BYTES,
+            and before.st_size <= limit,
             "unsafe_file",
         )
         with os.fdopen(descriptor, "rb") as stream:
             descriptor = None
-            raw = stream.read(_MAX_BYTES + 1)
+            raw = stream.read(before.st_size + 1)
             after = os.fstat(stream.fileno())
         _check(
-            len(raw) == before.st_size == after.st_size <= _MAX_BYTES
+            len(raw) == before.st_size == after.st_size
             and before.st_mtime_ns == after.st_mtime_ns
             and before.st_ctime_ns == after.st_ctime_ns,
             "unsafe_file",
@@ -276,12 +355,15 @@ class _StudioEmbedding(HTMLParser):
     def handle_starttag(self, tag, attributes):
         fields = dict(attributes)
         _check(
-            tag not in {"base", "embed", "frame", "iframe", "link", "object"}
+            tag not in {"base", "embed", "form", "frame", "iframe", "link", "object"}
             and not (tag == "meta" and "http-equiv" in fields)
-            and not any(key.startswith("on") or key in {"src", "srcset"} for key in fields)
+            and not any(
+                key.startswith("on") or key in {"src", "srcset"} for key in fields
+            )
             and not any(
                 isinstance(value, str) and not value.startswith("#")
-                for key, value in attributes if key == "href"
+                for key, value in attributes
+                if key == "href" or key.endswith(":href")
             ),
             "invalid_studio_markup",
         )
@@ -366,8 +448,33 @@ def _validate_identity(delivery, card, summary, files):
     )
 
 
-def _validate_card(card, summary):
+def _validate_card(card, summary, version):
+    from .assurance import probe_id
+    from .autonomous import GATE_KEYS
+
     code = "invalid_task_card"
+    present = card.keys() & set(_PROFILE)
+    _check(
+        (not present or present == set(_PROFILE))
+        and (not present or summary["adapter"] == "matf-arch")
+        and (version == 1 or summary["adapter"] != "matf-arch" or bool(present)),
+        code,
+    )
+    extra = (
+        {
+            "executionPolicy",
+            "identity",
+            "qualification",
+            "semantics",
+            "assurance",
+            "baselineChecks",
+        }
+        if version == 2
+        else set()
+    )
+    if version == 2 and "fixedProbes" in card:
+        extra.add("fixedProbes")
+    _keys(card, _CARD_FIELDS | present | extra, code)
     _check(card.get("costUnit") in _UNITS, code)
     _check(
         card.get("interface")
@@ -431,17 +538,40 @@ def _validate_card(card, summary):
         code,
     )
     rules = {}
+    fixed = card.get("fixedProbes")
+    signed_response_keys = {
+        "static_reference_min_response",
+        "moving_patch_min_low_response",
+        "flash_max_response",
+    }
     for rule in quality["numericRules"]:
         _keys(rule, {"key", "direction", "value"}, code)
         key = rule["key"]
+        value = rule["value"]
         _check(
             isinstance(key, str)
+            and key in GATE_KEYS
             and key not in rules
-            and _number(rule["value"])
             and rule["direction"] == ("min" if "_min_" in key else "max"),
             code,
         )
-        rules[key] = rule["value"]
+        probe = (
+            fixed.get(probe_id(key))
+            if version == 2 and isinstance(fixed, dict) and key in signed_response_keys
+            else None
+        )
+        if probe is None:
+            _check(_number(value), code)
+        else:
+            _check(
+                isinstance(probe, dict)
+                and type(value) in (int, float)
+                and -_MAX_SAFE_INT <= value <= _MAX_SAFE_INT
+                and _same(value, probe.get("limit"))
+                and rule["direction"] == probe.get("direction"),
+                code,
+            )
+        rules[key] = value
     aliases = {
         "mae": "all_vs_original_mae",
         "p99": "pixel_vs_original_p99",
@@ -572,6 +702,7 @@ def _consistent_pass(evaluation, thresholds):
 
 def _validate_search(group, budget, selection, thresholds):
     code = "invalid_search_evidence"
+    _keys(group, _GROUP_FIELDS, code)
     attempts = group.get("attempts")
     baseline = group["baseline_cost"]
     rounds, batch = budget["rounds"], budget["batch"]
@@ -660,7 +791,7 @@ def _validate_search(group, budget, selection, thresholds):
     )
 
 
-def _validate_acceptance(group, thresholds, adapter):
+def _validate_acceptance(group, thresholds, adapter, *, version):
     code = "invalid_acceptance"
     acceptance = group.get("acceptance")
     _check(isinstance(acceptance, dict), code)
@@ -685,6 +816,14 @@ def _validate_acceptance(group, thresholds, adapter):
     }
     if unit == "frame_pairs":
         fields.add("frame_pairs")
+    if "sample_set_hash" in acceptance:
+        _check(
+            version == 2
+            and acceptance.get("status") == "complete"
+            and _digest(acceptance["sample_set_hash"]),
+            code,
+        )
+        fields.add("sample_set_hash")
     _keys(acceptance, fields, code)
 
     lock, baseline = group["lock"], group["baseline_cost"]
@@ -744,6 +883,25 @@ def _validate_acceptance(group, thresholds, adapter):
     if fallback:
         return "rollback"
     return "retained" if retained == "original" else "improvement"
+
+
+def _validate_recommendations(group):
+    advice = []
+    outcomes = group["outcomes"]
+    if outcomes.get("quality_failed"):
+        advice.append("address_quality_failures")
+    if outcomes.get("invalid") or outcomes.get("error"):
+        advice.append("preflight_integer_and_topology")
+    if outcomes.get("duplicate"):
+        advice.append("vary_candidate_mechanisms")
+    if not group["eligible"]:
+        advice.append("review_no_cost_improvement")
+    acceptance = group["acceptance"]
+    if acceptance["outcome"] != "passed":
+        advice.append("review_independent_failure")
+    elif acceptance["retained"] != "original":
+        advice.append("validate_deployment")
+    _check(_same(group["recommendations"], advice), "invalid_search_evidence")
 
 
 def _studio_metrics(studio, evaluation):
@@ -902,6 +1060,7 @@ def _studio_events(events, groups, budget):
 
 def _validate_studio(studio, summary, card, projected, groups, budget, version):
     code = "invalid_studio"
+    _keys(studio, {"version", "defaultCase", "defaultGroup", "cases"}, code)
     cases = studio.get("cases")
     _check(
         type(studio.get("version")) is int
@@ -911,6 +1070,8 @@ def _validate_studio(studio, summary, card, projected, groups, budget, version):
         code,
     )
     case = cases[0]
+    permitted = _STUDIO_CASE_FIELDS | ({"evidence"} if version == 2 else set())
+    _check(isinstance(case, dict) and case.keys() <= permitted, code)
     fields = ("phase", "intent", "selection", "budget")
     _check(
         _same(_projection(case, fields, code), {key: summary[key] for key in fields})
@@ -1033,13 +1194,39 @@ def _text_reports(files, summary, card):
             raise VerificationError(code) from None
 
 
+def _calibration_queue(card, nodes):
+    controls = card.get("assurance") or {}
+    limit = controls.get("maxRelativeCostUncertainty")
+    if nodes is None or limit is None:
+        return {"status": "not_configured"}
+    candidates = []
+    for slot in nodes["trace"]["slots"]:
+        checks = slot["checks"]
+        if checks is None or checks["withinCostRisk"] is not False:
+            continue
+        risk = checks["costUncertainty"]
+        candidates.append(
+            {
+                "group": slot["group"],
+                "candidate": slot["id"],
+                "graph_hash": slot["graphHash"],
+                "structure_hash": slot["structureHash"],
+                "method": risk["method"],
+                "relative": risk["relative"],
+                "limit": limit,
+            }
+        )
+    return {"status": "configured", "candidates": candidates}
+
+
 def _verify(files):
     delivery = _json(files["delivery.json"])
     summary = _json(files["summary.json"])
     card = _json(files["task-card.json"])
     studio = _json(files["studio.json"])
     _validate_identity(delivery, card, summary, files)
-    projected = _validate_card(card, summary)
+    version = delivery["version"]
+    projected = _validate_card(card, summary, version)
     budget, groups = _validate_budget(card, summary)
     group_results = []
     for group in groups.values():
@@ -1047,8 +1234,11 @@ def _verify(files):
             group, budget, summary["selection"], card["quality"]["thresholds"]
         )
         decision = _validate_acceptance(
-            group, card["quality"]["thresholds"], summary["adapter"]
+            group, card["quality"]["thresholds"], summary["adapter"], version=version
         )
+        if summary["intent"] == "smoke" and decision == "improvement":
+            decision = "candidate_retained"
+        _validate_recommendations(group)
         acceptance = group["acceptance"]
         group_results.append(
             {
@@ -1059,6 +1249,13 @@ def _verify(files):
                 "baseline_cost": group["baseline_cost"],
                 "effective_cost": acceptance["cost"],
                 "saving_pct": acceptance["saving_pct"],
+                "sample_count": acceptance["sample_count"],
+                "sample_unit": acceptance["sample_unit"],
+                **(
+                    {"sample_set_hash": acceptance["sample_set_hash"]}
+                    if "sample_set_hash" in acceptance
+                    else {}
+                ),
             }
         )
     paired = summary["mode"] == "comparison"
@@ -1071,13 +1268,15 @@ def _verify(files):
         check_export(summary)
     except ValueError:
         raise VerificationError("invalid_search_evidence") from None
-    version = delivery["version"]
     _validate_studio(studio, summary, card, projected, groups, budget, version)
     _html_evidence(files["studio.html"], studio)
     _text_reports(files, summary, card)
+    readiness = nodes = None
     if version == 2:
         nodes = _json(files["nodes.json"])
-        _check(_same(studio["cases"][0].get("evidence"), nodes), "invalid_node_evidence")
+        _check(
+            _same(studio["cases"][0].get("evidence"), nodes), "invalid_node_evidence"
+        )
         try:
             from .provenance import validate_nodes
 
@@ -1086,6 +1285,7 @@ def _verify(files):
             )
         except (ImportError, ValueError, TypeError, KeyError, IndexError):
             raise VerificationError("invalid_node_evidence") from None
+        readiness = nodes.get("readiness")
     improved = summary["intent"] == "exploration" and any(
         group["decision"] == "improvement" for group in group_results
     )
@@ -1105,13 +1305,88 @@ def _verify(files):
         "intent": summary["intent"],
         "cost_unit": card["costUnit"],
         "groups": group_results,
+        "calibration_queue": _calibration_queue(card, nodes),
+        "engineering_readiness": _readiness_result(readiness),
+        "unpaired_repeats": expected["unpaired"] if paired else [],
         "comparison": ("complete" if expected["complete"] else "unavailable")
         if paired
         else "not_applicable",
     }
 
 
-def verify_delivery(path, *, expected_sha256=None, require_improvement=False):
+def _readiness_result(readiness):
+    if readiness is None:
+        return None
+    code = "invalid_node_evidence"
+    _keys(readiness, {"version", "ready", "checks"}, code)
+    _check(
+        _same(readiness["version"], 1)
+        and type(readiness["ready"]) is bool
+        and isinstance(readiness["checks"], list),
+        code,
+    )
+    passed = {}
+    for item in readiness["checks"]:
+        _keys(item, {"id", "passed"}, code)
+        name = item["id"]
+        _check(
+            name in _PILOT_CHECKS
+            and name not in passed
+            and type(item["passed"]) is bool,
+            code,
+        )
+        passed[name] = item["passed"]
+    _check(
+        set(passed) == set(_PILOT_CHECKS)
+        and all(passed.values()) is readiness["ready"],
+        code,
+    )
+    return {
+        "ready": readiness["ready"],
+        "missing_checks": [key for key in _PILOT_CHECKS if not passed[key]],
+    }
+
+
+def _pilot_result(result):
+    readiness = result["engineering_readiness"]
+    groups = result["groups"]
+    failed_acceptance = [row["id"] for row in groups if row["acceptance"] != "passed"]
+    missing_sample_ids = [
+        row["id"] for row in groups if not _digest(row.get("sample_set_hash"))
+    ]
+    sample_sets = {
+        row["sample_set_hash"] for row in groups if row["id"] not in missing_sample_ids
+    }
+    conflicting_sample_ids = (
+        [row["id"] for row in groups if row["id"] not in missing_sample_ids]
+        if len(sample_sets) > 1
+        else []
+    )
+    unpaired = result["unpaired_repeats"]
+    conditions = {
+        "v2_delivery": result["version"] == 2,
+        "trusted_digest": result["trust"] == "external_digest_match",
+        "engineering_readiness": readiness is not None and readiness["ready"],
+        "independent_acceptance": bool(groups) and not failed_acceptance,
+        "independent_sample_identity": bool(groups)
+        and not missing_sample_ids
+        and len(sample_sets) == 1,
+        "comparable_groups": result["comparison"] in ("not_applicable", "complete"),
+    }
+    return {
+        "ready": all(conditions.values()),
+        "missing_conditions": [key for key, met in conditions.items() if not met],
+        "missing_checks": readiness["missing_checks"] if readiness is not None else [],
+        "failed_acceptance_groups": failed_acceptance,
+        "missing_sample_identity_groups": missing_sample_ids,
+        "conflicting_sample_identity_groups": conflicting_sample_ids,
+        "unpaired_repeats": unpaired,
+    }
+
+
+def verify_delivery(
+    path, *, expected_sha256=None, require_improvement=False, require_pilot=False
+):
     """Verify a finished delivery without loading a project or calling its evaluator.
 
     The optional trusted SHA-256 digest is the digest of the SHA256SUMS bytes.
@@ -1125,7 +1400,9 @@ def verify_delivery(path, *, expected_sha256=None, require_improvement=False):
         "sha256sums_sha256": None,
         "trust": "internal_consistency",
         "groups": [],
+        "calibration_queue": None,
         "comparison": "unavailable",
+        "pilot": None,
         "errors": [],
     }
     try:
@@ -1141,8 +1418,14 @@ def verify_delivery(path, *, expected_sha256=None, require_improvement=False):
         if expected_sha256 is not None:
             result["trust"] = "external_digest_match"
         result.update(_verify(files))
-        _check(not require_improvement or result["improved"], "no_improvement")
-        result["passed"] = True
+        result["pilot"] = _pilot_result(result)
+        for requested, met, code in (
+            (require_improvement, result["improved"], "no_improvement"),
+            (require_pilot, result["pilot"]["ready"], "pilot_requirements_unmet"),
+        ):
+            if requested and not met:
+                result["errors"].append({"code": code, "message": _MESSAGES[code]})
+        result["passed"] = not result["errors"]
     except VerificationError as error:
         result["errors"].append({"code": error.code, "message": _MESSAGES[error.code]})
     except (KeyError, TypeError, ValueError, IndexError, OverflowError, RecursionError):
@@ -1170,14 +1453,76 @@ def _result_markdown(result):
                 if cost is None
                 else f"effective cost {cost}"
             )
+            savings = (
+                ""
+                if group["saving_pct"] is None
+                else f" · proxy savings {group['saving_pct']:.4f}%"
+            )
+            samples = (
+                ""
+                if group["sample_count"] is None
+                else f" · {group['sample_count']} {group['sample_unit'].replace('_', ' ')}"
+            )
             lines.append(
                 f"- `{group['id']}` · {group['decision']} · retained `{group['retained']}`"
-                f" · {group['acceptance']} · {assessment}"
+                f" · {group['acceptance']} · original cost {group['baseline_cost']}"
+                f" · {assessment}{savings}{samples}"
             )
+    queue = result["calibration_queue"]
+    if queue is not None:
+        lines.extend(["", "## Cost calibration queue", ""])
+        if queue["status"] == "not_configured":
+            lines.append("Cost uncertainty limit not configured.")
+        elif not queue["candidates"]:
+            lines.append(
+                "No verified candidate exceeded the configured cost uncertainty limit."
+            )
+        else:
+            for item in queue["candidates"]:
+                structure = (
+                    f" · structure `{item['structure_hash']}`"
+                    if item["structure_hash"] is not None
+                    else ""
+                )
+                lines.append(
+                    f"- `{item['group']}` / `{item['candidate']}` · `{item['method']}`"
+                    f" · relative {item['relative']} · limit {item['limit']}"
+                    f" · graph `{item['graph_hash']}`{structure}"
+                )
     if result["errors"]:
         lines.append("")
         for item in result["errors"]:
             lines.append(f"- `{item['code']}` · {item['message']}")
+    if result["pilot"] is not None and (
+        result.get("version") == 2
+        or any(item["code"] == "pilot_requirements_unmet" for item in result["errors"])
+    ):
+        pilot = result["pilot"]
+        lines.extend(
+            ["", f"Engineering pilot gate **{'met' if pilot['ready'] else 'unmet'}**."]
+        )
+        for label, values in (
+            ("Missing conditions", pilot["missing_conditions"]),
+            ("Missing readiness checks", pilot["missing_checks"]),
+            ("Groups without passing acceptance", pilot["failed_acceptance_groups"]),
+            (
+                "Groups without a sample-set identity",
+                pilot["missing_sample_identity_groups"],
+            ),
+            (
+                "Groups with conflicting sample-set identities",
+                pilot["conflicting_sample_identity_groups"],
+            ),
+        ):
+            if values:
+                lines.append(
+                    label + " " + ", ".join(f"`{item}`" for item in values) + "."
+                )
+        for pair in pilot["unpaired_repeats"]:
+            lines.append(
+                f"- Repeat {pair['repeat']} · `direct-{pair['repeat']:02}`, "
+                f"`system-{pair['repeat']:02}` · `{pair['reason_code']}`"
+            )
     if result["sha256sums_sha256"]:
         lines.extend(["", f"SHA256SUMS digest `{result['sha256sums_sha256']}`."])
     lines.extend(["", f"Trust basis `{result['trust']}`."])
@@ -1189,12 +1534,14 @@ def main(argv=None):
     parser.add_argument("delivery")
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
     parser.add_argument("--require-improvement", action="store_true")
+    parser.add_argument("--require-pilot", action="store_true")
     parser.add_argument("--expected-sha256", metavar="DIGEST")
     args = parser.parse_args(argv)
     result = verify_delivery(
         args.delivery,
         expected_sha256=args.expected_sha256,
         require_improvement=args.require_improvement,
+        require_pilot=args.require_pilot,
     )
     if args.format == "json":
         print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))

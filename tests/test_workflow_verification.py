@@ -7,11 +7,14 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from ispopt.studio.__main__ import html_document, json_payload
 from ispopt.studio.data import Names, _autonomy_card, _dataset, _workflow_audit
+from ispopt.workflow.assurance import check_public, development_checks
 from ispopt.workflow.autonomous import _card_markdown
 from ispopt.workflow.review import markdown, summarize
+from ispopt.workflow.semantics import semantic_profile
 from ispopt.workflow.verification import main, verify_delivery
 
 
@@ -85,6 +88,19 @@ class DeliveryVerificationTests(unittest.TestCase):
                 "restart": "resume-frozen",
             },
         }
+        if version == 2:
+            card.update(
+                executionPolicy={"mode": "process", "timeoutSeconds": 30},
+                identity={
+                    "baselineHash": "1" * 64,
+                    "strategyHash": "2" * 64,
+                    "evaluatorHash": "3" * 64,
+                },
+                qualification=None,
+                semantics=semantic_profile({}, {}, {}),
+                assurance=None,
+                baselineChecks=None,
+            )
         events = []
 
         def event(kind, phase, group=None, number=None):
@@ -282,6 +298,8 @@ class DeliveryVerificationTests(unittest.TestCase):
                 }
             ]
         )
+        if version == 2:
+            studio["cases"][0]["evidence"] = {}
         for name, value in (
             ("delivery.json", identified),
             ("task-card.json", card),
@@ -364,6 +382,130 @@ class DeliveryVerificationTests(unittest.TestCase):
         self.assertIn("smoke", stdout.getvalue())
         self.assertIn("no_improvement", stdout.getvalue())
 
+    def test_legacy_delivery_cannot_satisfy_pilot_gate(self):
+        digest = self._fixture(dispositions=("original",))
+        result = self._assert_error(
+            "pilot_requirements_unmet", expected_sha256=digest, require_pilot=True
+        )
+        self.assertTrue(result["valid"])
+        self.assertEqual(
+            result["pilot"]["missing_conditions"],
+            ["v2_delivery", "engineering_readiness", "independent_sample_identity"],
+        )
+        with redirect_stdout(StringIO()):
+            self.assertEqual(
+                main(
+                    [str(self.delivery), "--require-pilot", "--expected-sha256", digest]
+                ),
+                3,
+            )
+
+    def test_pilot_gate_is_independent_of_improvement_and_requires_external_pin(self):
+        digest = self._fixture(dispositions=("original",))
+        # The checked v1 bytes supply a stable pin for this focused gate test.
+        # The mocked semantic verifier supplies the already-validated v2 policy evidence.
+        verified = {
+            "valid": True,
+            "version": 2,
+            "decision": "retained",
+            "improved": False,
+            "groups": [
+                {
+                    "id": "single-01",
+                    "retained": "original",
+                    "acceptance": "passed",
+                    "sample_set_hash": "a" * 64,
+                }
+            ],
+            "engineering_readiness": {"ready": True, "missing_checks": []},
+            "comparison": "not_applicable",
+            "unpaired_repeats": [],
+        }
+        with patch("ispopt.workflow.verification._verify", return_value=verified):
+            unpinned = self._assert_error(
+                "pilot_requirements_unmet", require_pilot=True
+            )
+            self.assertEqual(
+                unpinned["pilot"]["missing_conditions"], ["trusted_digest"]
+            )
+            qualifying = verify_delivery(
+                self.delivery, expected_sha256=digest, require_pilot=True
+            )
+            self.assertTrue(qualifying["passed"], qualifying)
+            self.assertTrue(qualifying["pilot"]["ready"])
+            no_improvement = self._assert_error(
+                "no_improvement",
+                expected_sha256=digest,
+                require_pilot=True,
+                require_improvement=True,
+            )
+            self.assertTrue(no_improvement["pilot"]["ready"])
+            verified["groups"][0]["acceptance"] = "failed"
+            rollback = self._assert_error(
+                "pilot_requirements_unmet", expected_sha256=digest, require_pilot=True
+            )
+            self.assertEqual(
+                rollback["pilot"]["failed_acceptance_groups"], ["single-01"]
+            )
+
+    def test_pilot_gate_requires_shared_sample_identity_and_complete_pairs(self):
+        digest = self._fixture(dispositions=("original",))
+        row = verify_delivery(self.delivery)["groups"][0]
+        direct = {**row, "id": "direct-01", "sample_set_hash": "a" * 64}
+        system = {**row, "id": "system-01"}
+        verified = {
+            "valid": True,
+            "version": 2,
+            "decision": "retained",
+            "improved": False,
+            "cost_unit": "weighted_llvm_ir_proxy",
+            "groups": [direct, system],
+            "engineering_readiness": {"ready": True, "missing_checks": []},
+            "comparison": "unavailable",
+            "unpaired_repeats": [{"repeat": 1, "reason_code": "sample_set_mismatch"}],
+        }
+        with patch("ispopt.workflow.verification._verify", return_value=verified):
+
+            def assess():
+                return verify_delivery(
+                    self.delivery, expected_sha256=digest, require_pilot=True
+                )
+
+            missing = assess()["pilot"]
+            self.assertEqual(
+                missing["missing_conditions"],
+                ["independent_sample_identity", "comparable_groups"],
+            )
+            self.assertEqual(missing["missing_sample_identity_groups"], ["system-01"])
+            self.assertEqual(missing["unpaired_repeats"], verified["unpaired_repeats"])
+            system["sample_set_hash"] = "b" * 64
+            conflict = assess()["pilot"]
+            self.assertEqual(
+                conflict["conflicting_sample_identity_groups"],
+                ["direct-01", "system-01"],
+            )
+            with redirect_stdout(StringIO()) as output:
+                self.assertEqual(
+                    main(
+                        [
+                            str(self.delivery),
+                            "--format",
+                            "markdown",
+                            "--require-pilot",
+                            "--expected-sha256",
+                            digest,
+                        ]
+                    ),
+                    3,
+                )
+            self.assertIn("sample_set_mismatch", output.getvalue())
+            system["sample_set_hash"] = direct["sample_set_hash"]
+            self.assertEqual(
+                assess()["pilot"]["missing_conditions"], ["comparable_groups"]
+            )
+            verified.update(comparison="complete", unpaired_repeats=[])
+            self.assertTrue(assess()["passed"])
+
     def test_comparison_missing_pair_disables_claim(self):
         self._fixture(
             mode="comparison",
@@ -417,6 +559,40 @@ class DeliveryVerificationTests(unittest.TestCase):
         self._seal()
         self._assert_error("studio_embedding_mismatch")
 
+    def test_extra_html_script_or_event_attribute_fails_after_rehash(self):
+        for injected in ("<script></script>", '<div onclick="alt()"></div>'):
+            with self.subTest(injected=injected):
+                self._fixture()
+                path = self.delivery / "studio.html"
+                path.write_text(
+                    path.read_text().replace("</body>", injected + "</body>")
+                )
+                self._seal()
+                self._assert_error("invalid_studio_markup")
+
+    def test_extra_report_card_or_studio_claim_fails_after_rehash(self):
+        for name, code in (
+            ("task-card.json", "invalid_task_card"),
+            ("summary.json", "identity_mismatch"),
+            ("studio.json", "invalid_studio"),
+        ):
+            with self.subTest(name=name):
+                self._fixture()
+                self._change(name, lambda value: value.update(productionQualified=True))
+                self._assert_error(code)
+
+    def test_numeric_gate_names_are_public_allowlisted_in_both_versions(self):
+        for version in (1, 2):
+            with self.subTest(version=version):
+                self._fixture(version=version)
+                self._change(
+                    "task-card.json",
+                    lambda value: value["quality"]["numericRules"].append(
+                        {"key": "private_custom_gate", "direction": "max", "value": 4}
+                    ),
+                )
+                self._assert_error("invalid_task_card")
+
     def test_unsafe_and_unexpected_files(self):
         digest = self._fixture()
         report = self.delivery / "report.md"
@@ -461,6 +637,106 @@ class DeliveryVerificationTests(unittest.TestCase):
             ),
         )
         self._assert_error("invalid_studio")
+
+    def test_calibration_queue_uses_validated_rejected_slot_and_preserves_lock(self):
+        self._fixture()
+        self.assertEqual(
+            verify_delivery(self.delivery)["calibration_queue"],
+            {"status": "not_configured"},
+        )
+        controls = {
+            "version": 1,
+            "developmentSamples": 4,
+            "holdoutSamples": 8,
+            "sampleUnit": "samples",
+            "requireDesign": False,
+            "regressions": [],
+            "maxRelativeCostUncertainty": 0.1,
+        }
+        checks = development_checks(
+            {
+                "diagnostics": {
+                    "development_sample_count": 4,
+                    "cost_uncertainty": {"method": "sensitivity", "relative": 0.4},
+                }
+            },
+            controls,
+        )
+        check_public(checks, controls, scored=False, passes=False)
+        with self.assertRaisesRegex(ValueError, "outside cost risk"):
+            check_public(checks, controls, scored=True, passes=True)
+
+        self._fixture(version=2, dispositions=("original",))
+        card_path = self.delivery / "task-card.json"
+        card = json.loads(card_path.read_bytes())
+
+        def write_evidence(controls, checks):
+            card["assurance"] = controls
+            card_path.write_bytes(_encode(card))
+            (self.delivery / "task-card.md").write_text(
+                _card_markdown(card), encoding="utf-8"
+            )
+            nodes = {
+                "trace": {
+                    "slots": [
+                        {
+                            "group": "single-01",
+                            "id": "c001",
+                            "graphHash": "1" * 64,
+                            "structureHash": "2" * 64,
+                            "checks": checks,
+                        }
+                    ]
+                }
+            }
+            (self.delivery / "nodes.json").write_bytes(_encode(nodes))
+            self._change(
+                "studio.json", lambda value: value["cases"][0].update(evidence=nodes)
+            )
+
+        # The semantic validator is independently tested. Isolate how verified
+        # slot facts are published and keep the ordinary lock checks in this test.
+        with patch("ispopt.workflow.provenance.validate_nodes") as validator:
+            write_evidence(None, None)
+            self.assertEqual(
+                verify_delivery(self.delivery)["calibration_queue"],
+                {"status": "not_configured"},
+            )
+            write_evidence(controls, None)
+            self.assertEqual(
+                verify_delivery(self.delivery)["calibration_queue"],
+                {"status": "configured", "candidates": []},
+            )
+            write_evidence(controls, checks)
+            result = verify_delivery(self.delivery)
+            self.assertTrue(result["passed"], result)
+            self.assertEqual(result["groups"][0]["retained"], "original")
+            self.assertFalse(result["improved"])
+            self.assertEqual(
+                result["calibration_queue"],
+                {
+                    "status": "configured",
+                    "candidates": [
+                        {
+                            "group": "single-01",
+                            "candidate": "c001",
+                            "graph_hash": "1" * 64,
+                            "structure_hash": "2" * 64,
+                            "method": "sensitivity",
+                            "relative": 0.4,
+                            "limit": 0.1,
+                        }
+                    ],
+                },
+            )
+            with redirect_stdout(StringIO()) as output:
+                self.assertEqual(main([str(self.delivery), "--format", "markdown"]), 0)
+            self.assertIn("`single-01` / `c001`", output.getvalue())
+            self.assertIn("relative 0.4 · limit 0.1", output.getvalue())
+            validator.side_effect = ValueError("unverified candidate")
+            self.assertIsNone(
+                self._assert_error("invalid_node_evidence")["calibration_queue"]
+            )
 
 
 if __name__ == "__main__":

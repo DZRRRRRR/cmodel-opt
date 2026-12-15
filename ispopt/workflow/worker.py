@@ -15,6 +15,7 @@ import tempfile
 import time
 
 from ispopt.explore.decode import dump
+from ispopt.explore.engine import EvaluationBlocked
 
 from .project import ROOT, digest
 from .worker_entry import MAX_JSON
@@ -33,6 +34,13 @@ class WorkerError(ValueError):
         self.retryable = code in _RETRYABLE
         self.diagnostic = diagnostic
         super().__init__(f"{code}: {diagnostic}" if diagnostic else code)
+
+
+class WorkerSourceChanged(WorkerError, EvaluationBlocked):
+    """A staged file no longer matches the project verified by the parent."""
+
+    def __init__(self):
+        super().__init__("sandbox_source_changed")
 
 
 def _check_policy(policy):
@@ -125,7 +133,7 @@ def _plain_relative(value):
     return path
 
 
-def _read_project_file(project_dir, source, stack):
+def _read_project_file(project_dir, source, stack, *, metadata_only=False):
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY
     parent = os.open(project_dir, flags)
     stack.callback(os.close, parent)
@@ -133,11 +141,17 @@ def _read_project_file(project_dir, source, stack):
     for name in parts[:-1]:
         parent = os.open(name, flags, dir_fd=parent)
         stack.callback(os.close, parent)
-    fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
-    handle = stack.enter_context(os.fdopen(fd, "rb"))
-    identity = os.fstat(fd)
+    handle = None
+    if metadata_only:
+        identity = os.stat(parts[-1], dir_fd=parent, follow_symlinks=False)
+    else:
+        fd = os.open(
+            parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent
+        )
+        handle = stack.enter_context(os.fdopen(fd, "rb"))
+        identity = os.fstat(fd)
     if not stat.S_ISREG(identity.st_mode):
-        raise WorkerError("sandbox_project_unavailable")
+        raise WorkerSourceChanged()
     return handle, (identity.st_dev, identity.st_ino)
 
 
@@ -163,13 +177,14 @@ class _SandboxProject:
             }
         )
         self.entries["adapter"] = Path(self.plugin["file"])
-        self.sources = project.paths
+        self.sources = dict(project.paths)
         self.project_dir = project.directory
+        self.expected = project.frozen_assets()
         holdout = self.sources["holdout"]
         try:
             with ExitStack() as stack:
                 _, self.holdout_identity = _read_project_file(
-                    self.project_dir, holdout, stack
+                    self.project_dir, holdout, stack, metadata_only=True
                 )
             for role, source in self.sources.items():
                 if role != "holdout" and source == holdout:
@@ -179,6 +194,7 @@ class _SandboxProject:
 
     def stage(self, target, audit):
         target.mkdir(mode=0o700)
+        copied = {}
         for role, relative in self.entries.items():
             if role == "holdout" and not audit:
                 continue
@@ -193,12 +209,25 @@ class _SandboxProject:
                         or relative == self.entries["holdout"]
                     ):
                         raise WorkerError("sandbox_holdout_alias")
-                    if not output.exists():
+                    if relative not in copied:
                         output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                        with output.open("xb") as staged:
-                            shutil.copyfileobj(source, staged, length=1024 * 1024)
+                        staged = stack.enter_context(output.open("xb"))
+                    else:
+                        staged = None
+                    actual = sha256()
+                    while chunk := source.read(1024 * 1024):
+                        actual.update(chunk)
+                        if staged is not None:
+                            staged.write(chunk)
+                    file_hash = actual.hexdigest()
+                    if (
+                        file_hash != self.expected[role]
+                        or copied.get(relative, file_hash) != file_hash
+                    ):
+                        raise WorkerSourceChanged()
+                    copied[relative] = file_hash
             except OSError as error:
-                raise WorkerError("sandbox_project_unavailable") from error
+                raise WorkerSourceChanged() from error
 
 
 def _seatbelt_command(launcher, roots, stage, scratch, argv):

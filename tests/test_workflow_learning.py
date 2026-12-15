@@ -1,6 +1,7 @@
 """Exercise development learning with synthetic ledgers and a frozen graph."""
 
 from copy import deepcopy
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -10,6 +11,7 @@ from ispopt.explore.engine import atomic_write, graph_delta
 from ispopt.workflow.guidance import enrich_request
 from ispopt.workflow.learning import (
     development_memory,
+    frontier_archive,
     markdown,
     operator_contracts,
     replay,
@@ -114,6 +116,157 @@ def context(rows, round_number=10):
 
 
 class LearningTests(unittest.TestCase):
+    def test_full_archive_keeps_complete_prefixes_ties_and_missing_axis_cohorts(self):
+        def public(index, cost, *, category="exact", mae=0, memory=45):
+            return {
+                "id": f"c{index:03}",
+                "round": (index - 1) // 3 + 1,
+                "slot": (index - 1) % 3 + 1,
+                "category": category,
+                "evaluation": {
+                    "cost": cost,
+                    "passes": category in ("exact", "bounded"),
+                    "exact": category == "exact",
+                    "error": {"mae": mae, "p99": mae, "max": mae},
+                    "resources": {
+                        "logic": 10,
+                        **({"memory": memory} if memory is not None else {}),
+                    },
+                },
+            }
+
+        rows = [
+            public(1, 90, memory=50),
+            public(2, 85, memory=55),
+            public(3, 80, category="bounded", mae=1),
+            public(4, 80),
+            public(5, 80),
+            public(6, 90, memory=None),
+            public(7, 70, category="bounded", mae=2),
+            public(8, 70, category="bounded", mae=1),
+            public(9, 1, category="quality_failed", mae=9),
+        ]
+        rows[5]["evaluation"]["error"].pop("p99")
+        group = {
+            "attempts": rows,
+            "attempted": len(rows),
+            "completed_rounds": 3,
+            "rounds": [{"round": i} for i in range(1, 4)],
+            "baseline_cost": 100,
+        }
+        archive = frontier_archive(group)
+        self.assertEqual(archive, json.loads(json.dumps(archive, allow_nan=False)))
+        self.assertEqual(archive["budget"], {"rounds": 3, "batch": 3})
+        first, second, final = archive["rounds"]
+        self.assertEqual([row["attempts_seen"] for row in archive["rounds"]], [3, 6, 9])
+        first_exact = first["lanes"]["sample_exact"]
+        self.assertEqual(first_exact["cohorts"][0]["members"], ["c001", "c002"])
+        second_exact = second["lanes"]["sample_exact"]
+        self.assertEqual(second_exact["frontier_count"], 3)
+        self.assertEqual(
+            {tuple(row["members"]) for row in second_exact["cohorts"]},
+            {("c004", "c005"), ("c006",)},
+        )
+        self.assertIn("proxy.memory", archive["observations"]["c006"]["missing_axes"])
+        self.assertIn("error.p99", archive["observations"]["c006"]["missing_axes"])
+        self.assertEqual(
+            final["lanes"]["bounded_quality"]["cohorts"][0]["members"], ["c008"]
+        )
+        self.assertIsNone(archive["observations"]["c009"]["lane"])
+        self.assertEqual(
+            final["lock_routes"]["exact_preferred"],
+            {
+                "selected": "c004",
+                "ties_before_id": ["c004", "c005"],
+            },
+        )
+        self.assertEqual(final["lock_routes"]["cheapest"]["selected"], "c008")
+        self.assertEqual(final, archive["final"])
+
+    def test_archive_rejects_partial_or_unordered_slots_and_keeps_original_fallback(
+        self,
+    ):
+        row = {
+            "id": "c001",
+            "round": 1,
+            "slot": 1,
+            "category": "exact",
+            "evaluation": {
+                "passes": True,
+                "exact": True,
+                "cost": 100,
+                "error": {"mae": 0},
+            },
+        }
+        group = {
+            "attempts": [row],
+            "attempted": 1,
+            "completed_rounds": 1,
+            "rounds": [{"round": 1}],
+            "baseline_cost": 100,
+        }
+        self.assertEqual(
+            frontier_archive(group)["final"]["lock_routes"]["cheapest"],
+            {
+                "selected": "original",
+                "ties_before_id": [],
+            },
+        )
+        with self.assertRaisesRegex(ValueError, "full frozen"):
+            frontier_archive({**group, "rounds": [{"round": 1}, {"round": 2}]})
+        with self.assertRaisesRegex(ValueError, "consecutive"):
+            frontier_archive({**group, "attempts": [{**row, "slot": 2}]})
+
+    def test_model_feedback_prioritizes_falsified_hypotheses_and_numeric_direction_errors(
+        self,
+    ):
+        def result(number, status, observed, expected, actual):
+            row = attempt(number, cost=95)
+            row["designEvidence"] = {
+                "version": 1,
+                "scope": "development_actual_parent",
+                "structure_family": "cache",
+                "expected_delta": {"total": expected},
+                "observed_delta": {"total": actual},
+                "falsifier": {"metric": "total_delta", "op": "ge", "threshold": 2},
+                "falsifier_result": {"status": status, "observed": observed},
+                "design_hash": "PRIVATE_HASH",
+                "path_hashes": ["PRIVATE_GRAPH"],
+                "explanation": "PRIVATE_TEXT",
+            }
+            return row
+
+        rows = [
+            result(1, "falsified", 4, -20, 4),
+            result(2, "not_falsified", 1, -12, 1),
+            result(3, "unmeasured", None, -10, None),
+            result(4, "falsified", 40, -3, 40),
+        ]
+        summary = development_memory(context(rows, round_number=4))[
+            "hypothesis_feedback"
+        ]
+        self.assertEqual(
+            summary["outcomes"],
+            {
+                "falsified": 1,
+                "not_falsified": 1,
+                "unmeasured": 1,
+            },
+        )
+        self.assertEqual(summary["direction_mismatch_counts"], {"total": 2})
+        self.assertEqual(
+            [row["attempt"] for row in summary["examples"]], ["c001", "c002"]
+        )
+        first = summary["examples"][0]
+        self.assertEqual(
+            first["direction_mismatches"],
+            [
+                {"term": "total", "expected": -20, "observed": 4},
+            ],
+        )
+        self.assertEqual(first["falsifier"]["status"], "falsified")
+        self.assertNotIn("PRIVATE", json.dumps(summary))
+
     def test_bounded_memory_counts_gates_once_per_attempt_and_keeps_causal_scope(self):
         first, second = failure(1, 10), failure(2, 11)
         exact = attempt(3, 91)
@@ -380,6 +533,102 @@ class LearningTests(unittest.TestCase):
                         "cost": 48,
                     },
                 ],
+            )
+
+    def test_route_evidence_keeps_history_and_replan_separate_with_no_raw_names(self):
+        from ispopt.workflow import learning
+
+        def guidance(family):
+            return {
+                "autonomy": {
+                    "family_coverage": {
+                        "basis": "earlier_completed_development_designs",
+                        "families": {
+                            family: {
+                                "attempted": 3,
+                                "falsified": 1,
+                                "PRIVATE_COUNTER": 2,
+                            },
+                            "PRIVATE_FAMILY": {"attempted": 2},
+                        },
+                        "recent_stalled_families": [family, "PRIVATE_FAMILY"],
+                        "recent_stalled_edit_patterns": 1,
+                    },
+                    "slots": [
+                        {
+                            "mode": "pivot",
+                            "parent_id": "original",
+                            "reason_codes": [
+                                "stalled_structure_diversification",
+                                "PRIVATE_REASON",
+                            ],
+                            "experiment": {
+                                "direction": {
+                                    "family_hint": family,
+                                    "focus_component": "memory",
+                                    "basis": "diversify_development_evidence",
+                                    "focus_basis": "measured_resource_hotspot",
+                                    "focus_node": "PRIVATE_NODE",
+                                    "falsifier": {
+                                        "metric": "memory_delta",
+                                        "op": "ge",
+                                        "threshold": 0,
+                                        "PRIVATE_FIELD": "PRIVATE_VALUE",
+                                    },
+                                }
+                            },
+                        }
+                    ],
+                },
+            }
+
+        with TemporaryDirectory() as tmp:
+            run = Path(tmp).resolve()
+            group_id = self.replay_fixture(run, phase="locked")
+            journal = learning.read_json(run / "autonomy.json")
+            event = next(
+                e
+                for e in journal["events"]
+                if e.get("retry") == 2 and e["kind"] == "provider_attempt"
+            )
+            event["plan"] = guidance("cache")
+            atomic_write(run / "autonomy.json", journal)
+            from ispopt.workflow.guidance import enrich_request
+
+            def replan(request):
+                result = enrich_request(request)
+                result["plan"].update(guidance("fusion"))
+                return result
+
+            with patch("ispopt.workflow.guidance.enrich_request", side_effect=replan):
+                report = replay(run, group_id)
+            second = report["rounds"][1]
+            historical = second["historical"]["provider_recommendation"]
+            self.assertEqual(
+                historical["family_coverage"]["families"],
+                {"cache": {"attempted": 3, "falsified": 1}},
+            )
+            self.assertEqual(
+                historical["slots"][0]["direction"]["falsifier"],
+                {"metric": "memory_delta", "op": "ge", "threshold": 0},
+            )
+            self.assertEqual(
+                second["replanned"]["recommendation"]["slots"][0]["direction"][
+                    "family_hint"
+                ],
+                "fusion",
+            )
+            self.assertNotIn(
+                "family_coverage", second["historical"]["engine_recommendation"]
+            )
+            self.assertNotIn("PRIVATE", str(report))
+            self.assertIn("Recorded provider slot 1 · family `cache`", markdown(report))
+            self.assertIn("Replanned slot 1 · family `fusion`", markdown(report))
+            self.assertNotIn(
+                "family_coverage", learning._route(guidance("cache"), direct=True)
+            )
+            self.assertEqual(
+                learning._route(guidance("cache"), direct=True)["slots"], []
             )
 
 

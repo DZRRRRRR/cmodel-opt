@@ -152,13 +152,15 @@ class WorkerTest(unittest.TestCase):
         self.assertNotIn("private-audit-diagnostic", str(raised.exception))
 
     def test_process_bounds_and_worker_error_categories(self):
-        adapter = self.adapter(timeout=1)
+        adapter = self.adapter()
+        adapter.policy["timeoutSeconds"] = 1
         start = time.monotonic()
         with self.assertRaises(worker.WorkerError) as raised:
             adapter.evaluate({"slow": True})
         self.assertEqual(raised.exception.code, "worker_timeout")
         self.assertTrue(raised.exception.retryable)
         self.assertLess(time.monotonic() - start, 4)
+        adapter.policy["timeoutSeconds"] = 5
         for key, code, retryable in (
             ("crash", "worker_crashed", True),
             ("large", "worker_limit", False),
@@ -212,6 +214,25 @@ class WorkerTest(unittest.TestCase):
         prepared.stage(audit, True)
         self.assertFalse((development / "holdout.txt").exists())
         self.assertEqual((audit / "holdout.txt").read_text(), "holdout")
+
+    def test_sandbox_stage_checks_bytes_against_parent_snapshot_without_rescan(self):
+        self.project.frozen()
+        with patch.object(
+            self.project, "frozen", side_effect=AssertionError("repeat source scan")
+        ):
+            staged = worker._SandboxProject(self.project, (), ())
+        (self.project.paths["development"]).write_text(
+            "different-but-safe-fixture-data"
+        )
+        with self.assertRaises(worker.WorkerSourceChanged) as changed:
+            staged.stage(self.folder / "changed-stage", False)
+        self.assertEqual(changed.exception.code, "sandbox_source_changed")
+        self.assertFalse(changed.exception.retryable)
+        self.project.paths["development"].write_text("development")
+        self.project.paths["holdout"].write_text("different-audit-fixture-data")
+        staged.stage(self.folder / "development-stage", False)
+        with self.assertRaises(worker.WorkerSourceChanged):
+            staged.stage(self.folder / "independent-stage", True)
 
     def test_native_sandbox_denies_private_files_and_host_network(self):
         import socket

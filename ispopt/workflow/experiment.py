@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 from ispopt.explore.engine import (
     Engine,
+    EvaluationBlocked,
     MAX_HISTORY_CONTEXT,
     MAX_PARENT_CONTEXT,
     atomic_write,
@@ -146,7 +147,7 @@ class Experiment:
                     (group_dir / ".holdout.seed").unlink()
                     engine.save(state)
             if project.frozen() != hashes:
-                raise ValueError("project inputs changed during initialization")
+                raise EvaluationBlocked("project inputs changed during initialization")
             atomic_write(staged / "experiment.json", metadata)
             if self.directory.exists():
                 raise ValueError("experiment directory already exists")
@@ -165,9 +166,13 @@ class Experiment:
             yield metadata
 
     def _private_engines(self, metadata):
-        project = Project(metadata["config"], Path(metadata["project_dir"]))
-        if project.frozen() != metadata["sources"]:
-            raise ValueError(
+        try:
+            project = Project(metadata["config"], Path(metadata["project_dir"]))
+            actual = project.frozen()
+        except (OSError, ValueError) as error:
+            raise EvaluationBlocked("frozen project inputs are unavailable") from error
+        if actual != metadata["sources"]:
+            raise EvaluationBlocked(
                 "frozen project assets, adapter or strategy changed; initialize a fresh experiment"
             )
         if project.groups() != metadata["groups"]:

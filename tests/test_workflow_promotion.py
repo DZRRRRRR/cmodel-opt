@@ -8,7 +8,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from ispopt.workflow.assurance import development_checks, readiness
 from ispopt.workflow.promotion import promote, qualification_profile
+from ispopt.workflow.semantics import semantic_profile
 
 
 def token(text):
@@ -49,6 +51,58 @@ def profile(module, bit=10, width=1920, height=1088, resolution="primary"):
     }
 
 
+def task_card(declared, strategy, mode):
+    case = token("fixture-regression")
+    controls = {
+        "version": 1,
+        "developmentSamples": 8,
+        "holdoutSamples": 12,
+        "sampleUnit": "samples",
+        "requireDesign": True,
+        "regressions": [{"caseHash": case, "metric": "max", "limit": 1}],
+        "maxRelativeCostUncertainty": 0.2,
+    }
+    reading = {
+        "diagnostics": {
+            "development_sample_count": 8,
+            "regressions": {case: 0},
+            "cost_uncertainty": {"method": "sensitivity", "relative": 0.05},
+            "resource_components": {"logic": 25, "memory": 75},
+        }
+    }
+    graph = {"output": "point", "nodes": [{"id": "point", "body": "return p[0];"}]}
+    objective = {
+        "graph": {
+            "entry": "candidate(p, t)",
+            "contracts": {
+                "boundary": "point domain",
+                "state": False,
+                "rounding": "integer truncation",
+                "saturation": "in range",
+            },
+        },
+        "cost_model": {
+            "unit": "weighted_llvm_ir_proxy",
+            "width": declared["width"],
+            "height": declared["height"],
+        },
+    }
+    return {
+        "intent": "exploration",
+        "identity": {
+            "strategyHash": strategy,
+            "sources": {key: token(key) for key in ("train", "development", "holdout")},
+        },
+        "provider": {"kind": "openai-compatible", "fingerprint": PROVIDER},
+        "executionPolicy": {"mode": mode, "timeoutSeconds": 30},
+        "qualification": declared,
+        "assurance": controls,
+        "baselineChecks": development_checks(reading, controls),
+        "quality": {"thresholds": {"mae": 1, "p99": 1, "max": 1}},
+        "semantics": semantic_profile(graph, objective, reading),
+    }
+
+
 class PromotionTests(unittest.TestCase):
     def setUp(self):
         temporary = TemporaryDirectory()
@@ -76,21 +130,23 @@ class PromotionTests(unittest.TestCase):
         pin = token(reference)
         self.data[role]["deliveries"].append({"path": reference, "sha256": pin})
         commitment = option.get("commitment", token(reference + "-holdout"))
+        sample_set = option.get("sample_set", token(reference + "-sample-set"))
         delta = option.get("delta", 10)
+        card = task_card(
+            declared, self.data[role]["strategyHash"], option.get("mode", "sandbox")
+        )
         data = {
-            "task-card.json": {
-                "identity": {"strategyHash": self.data[role]["strategyHash"]},
-                "provider": {"fingerprint": PROVIDER},
-                "executionPolicy": {"mode": option.get("mode", "sandbox")},
-                "qualification": declared,
-            },
+            "task-card.json": card,
             "delivery.json": {
                 "version": 2,
                 "id": token(reference + "-id")[:48],
                 "protocolHash": token(json.dumps(declared, sort_keys=True) + role),
             },
             "summary.json": {"groups": [], "comparison": {"pairs": []}},
-            "nodes.json": {"trace": {"slots": [], "calls": []}},
+            "nodes.json": {
+                "trace": {"slots": [], "calls": [], "audit": []},
+                "readiness": readiness(card),
+            },
         }
         for repeat in range(1, option.get("paired_repeats", 1) + 1):
             for arm in ("direct", "system"):
@@ -112,6 +168,8 @@ class PromotionTests(unittest.TestCase):
                         "seed_commitment": commitment,
                         "evaluation": {
                             "passes": True,
+                            "exact": not error
+                            and not (arm == "system" and option.get("bounded_system")),
                             "error": {"mae": error, "p99": error, "max": error},
                         },
                     },
@@ -135,6 +193,7 @@ class PromotionTests(unittest.TestCase):
                         }
                     )
                 trace["calls"].append({"group": group, "disposition": "received"})
+                trace["audit"].append({"group": group, "sampleSetHash": sample_set})
             data["summary.json"]["comparison"]["pairs"].append(
                 {"repeat": repeat, "delta_pp": delta}
             )
@@ -218,6 +277,26 @@ class PromotionTests(unittest.TestCase):
         self.assertEqual(report["decision"], "blocked")
         self.assertIsNone(report["selected"])
 
+    def test_each_delivery_with_incomplete_readiness_blocks_otherwise_qualified_candidate(
+        self,
+    ):
+        self.complete("candidate")
+        self.complete("fallback")
+        delivery = next(iter(self.files.values()))["data"]
+        card = delivery["task-card.json"]
+        self.assertTrue(delivery["nodes.json"]["readiness"]["ready"])
+        card["baselineChecks"] = None
+        delivery["nodes.json"]["readiness"] = readiness(card)
+        report, _ = self.evaluate()
+        self.assertEqual(report["decision"], "rollback")
+        self.assertEqual(report["selected"]["strategyHash"], FALLBACK)
+        self.assertTrue(
+            any(
+                "requires_engineering_readiness" in module["gaps"]
+                for module in report["candidate"]["modules"]
+            )
+        )
+
     def test_rolls_back_with_quality_failure_tool_errors_or_lost_diversity(self):
         self.complete(
             "candidate",
@@ -267,6 +346,84 @@ class PromotionTests(unittest.TestCase):
             "workpoint_independent_repeats_insufficient",
             candidate["modules"][0]["gaps"],
         )
+
+    def test_distinct_seeds_cannot_substitute_for_a_distinct_sample_set(self):
+        shared = token("same measured sample set")
+        declared = profile("denoise")
+        first = self.write_ref("candidate", declared, 0, sample_set=shared)
+        second = self.write_ref("candidate", declared, 1, sample_set=shared)
+        self.assertNotEqual(
+            first["summary.json"]["groups"][0]["acceptance"]["seed_commitment"],
+            second["summary.json"]["groups"][0]["acceptance"]["seed_commitment"],
+        )
+        report, _ = self.evaluate()
+        self.assertEqual(report["candidate"]["verified_deliveries"], 1)
+        self.assertEqual(
+            report["candidate"]["invalid_evidence"][0]["reason"],
+            "reused_holdout_sample_set",
+        )
+        self.assertIn(
+            "workpoint_independent_repeats_insufficient",
+            report["candidate"]["modules"][0]["gaps"],
+        )
+
+    def test_each_workpoint_needs_matching_valid_sample_hashes_for_all_groups(self):
+        self.complete("candidate")
+        self.complete("fallback")
+        audit = next(iter(self.files.values()))["data"]["nodes.json"]["trace"]["audit"]
+        original = dict(audit[0])
+        for modification in (
+            {},
+            {"sampleSetHash": original["sampleSetHash"].upper()},
+            {"sampleSetHash": token("different group values")},
+        ):
+            with self.subTest(modification=modification):
+                audit[0] = {"group": original["group"], **modification}
+                report, _ = self.evaluate()
+                self.assertEqual(report["decision"], "rollback")
+                gaps = {
+                    issue
+                    for module in report["candidate"]["modules"]
+                    for issue in module["gaps"]
+                }
+                self.assertIn("requires_independent_holdout_sample_set", gaps)
+                self.assertIn("workpoint_independent_repeats_insufficient", gaps)
+
+    def test_cannot_downgrade_exact_acceptance_even_with_zero_reported_error(self):
+        self.complete("candidate", bounded_system=True)
+        self.complete("fallback")
+        report, _ = self.evaluate()
+        self.assertEqual(report["decision"], "rollback")
+        self.assertTrue(
+            all(
+                "independent_quality_regression_or_unknown" in module["gaps"]
+                for module in report["candidate"]["modules"]
+            )
+        )
+
+    def test_workpoint_requires_a_proxy_sourced_consistent_raster(self):
+        self.complete("candidate")
+        self.complete("fallback")
+        card = next(iter(self.files.values()))["data"]["task-card.json"]
+        raster = card["semantics"]["resolution"]
+        original = dict(raster)
+        for modification in (
+            {"basis": "qualification_declaration"},
+            {"conflict": True},
+            {"width": original["width"] + 1},
+        ):
+            with self.subTest(modification=modification):
+                card["semantics"]["resolution"] = {**original, **modification}
+                report, _ = self.evaluate()
+                self.assertEqual(report["decision"], "rollback")
+                self.assertTrue(
+                    any(
+                        "workpoint_disagrees_with_frozen_task" in module["gaps"]
+                        for module in report["candidate"]["modules"]
+                    )
+                )
+        card["semantics"]["resolution"] = {**original, "basis": "proxy_measurement"}
+        self.assertEqual(self.evaluate()[0]["decision"], "promote")
 
     def test_module_coverage_requires_sandbox_true_holdout_and_frozen_raster(self):
         data = self.write_ref("candidate", profile("sharpen"), 0, mode="trusted-local")

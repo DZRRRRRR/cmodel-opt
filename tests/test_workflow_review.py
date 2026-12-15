@@ -86,6 +86,50 @@ def group(arm="single", retained=75):
 
 
 class ReviewTests(unittest.TestCase):
+    def test_matching_sample_set_is_required_when_either_arm_records_it(self):
+        same = "1" * 64
+        cases = (
+            (None, None, True),
+            (same, same, True),
+            (same, "2" * 64, False),
+            (same, None, False),
+            (None, same, False),
+        )
+        for direct_hash, system_hash, paired in cases:
+            with self.subTest(direct=direct_hash, system=system_hash):
+                direct, system = group("direct"), group("system")
+                for arm, value in ((direct, direct_hash), (system, system_hash)):
+                    if value is not None:
+                        arm["report"]["audit"]["evaluation"]["diagnostics"][
+                            "sample_set_hash"
+                        ] = value
+                summary = review.summarize(example("comparison"), [direct, system])
+                comparison = summary["comparison"]
+                self.assertIs(comparison["complete"], paired)
+                self.assertEqual(len(comparison["pairs"]), int(paired))
+                self.assertEqual(
+                    comparison["unpaired"],
+                    []
+                    if paired
+                    else [{"repeat": 1, "reason_code": "sample_set_mismatch"}],
+                )
+                for arm, value in zip(summary["groups"], (direct_hash, system_hash)):
+                    if value is None:
+                        self.assertNotIn("sample_set_hash", arm["acceptance"])
+                    else:
+                        self.assertEqual(arm["acceptance"]["sample_set_hash"], value)
+
+    def test_missing_or_malformed_legacy_audit_evaluation_has_no_sample_set(self):
+        for evaluation in (None, [], {"diagnostics": "malformed"}, {"diagnostics": {}}):
+            with self.subTest(evaluation=evaluation):
+                entry = group()
+                entry["report"]["audit"]["evaluation"] = evaluation
+                acceptance = review.summarize(example(), [entry])["groups"][0][
+                    "acceptance"
+                ]
+                self.assertNotIn("sample_set_hash", acceptance)
+                self.assertNotEqual(acceptance["outcome"], "passed")
+
     def test_public_report_and_studio_require_same_acceptance_evidence(self):
         positive = {"mae": 0.25, "p99": 1, "max": 2}
         cases = (
@@ -151,9 +195,9 @@ class ReviewTests(unittest.TestCase):
                     },
                     root / "groups/single-01/audit.json": raw,
                 }
-                audit = workflow_case(root, 1, read=records.__getitem__)["groups"][0][
-                    "audit"
-                ]
+                audit = workflow_case(
+                    root, 1, read=records.__getitem__, autonomy_record=None
+                )["groups"][0]["audit"]
                 self.assertEqual(
                     (acceptance["outcome"], acceptance["reason_code"]),
                     (expected, reason),

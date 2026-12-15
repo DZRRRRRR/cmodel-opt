@@ -10,8 +10,12 @@ import unittest
 from unittest.mock import patch
 
 from ispopt.explore.engine import Engine, atomic_write, read_json
+from ispopt.explore.provider import LocalProvider
 from ispopt.workflow.autonomous import Blocked, _exclusive, execute
 from ispopt.workflow.experiment import Experiment
+from ispopt.workflow.operations import inspect
+from ispopt.workflow.project import Project
+from ispopt.workflow.worker import WorkerAdapter, WorkerSourceChanged
 
 ADAPTER = """
 class Adapter:
@@ -192,6 +196,80 @@ class AutonomousTests(unittest.TestCase):
         ledger = read_json(self.run_dir / "groups/single-01/state.json")
         self.assertEqual([row["id"] for row in ledger["attempts"]], ["c001", "c002"])
 
+    def test_worker_source_drift_blocks_search_and_reuses_received_proposal(self):
+        self.prepare()
+        with patch.object(
+            WorkerAdapter, "evaluate", side_effect=WorkerSourceChanged
+        ) as worker:
+            with self.assertRaisesRegex(Blocked, "^sandbox_source_changed$"):
+                self.resume()
+            worker.assert_called_once()
+        observed = inspect(self.run_dir)
+        self.assertEqual(observed["blocker"], "sandbox_source_changed")
+        self.assertEqual(observed["recovery"], "restore_frozen_configuration_then_auto")
+        self.assertEqual([call["round"] for call in self.calls()], [1])
+        ledger_path = self.run_dir / "groups/single-01/state.json"
+        before = read_json(ledger_path)
+        self.assertTrue(before["pending"]["response_received"])
+        self.assertEqual(before["attempts"][0]["status"], "reserved")
+        self.assertNotIn("evaluation", before["attempts"][0])
+        self.assertFalse(self.delivery.exists())
+        self.assertEqual(self.resume()["execution"], "delivered")
+        self.assertEqual([call["round"] for call in self.calls()], [1, 2])
+        after = read_json(ledger_path)
+        self.assertEqual(
+            after["attempts"][0]["proposal"], before["attempts"][0]["proposal"]
+        )
+        self.assertEqual(
+            [row["status"] for row in after["attempts"]], ["scored", "scored"]
+        )
+
+    def test_frozen_input_changes_after_prepare_block_before_provider_or_adapter(self):
+        self.prepare()
+        ledger = self.run_dir / "groups/single-01/state.json"
+        prepared_ledger = ledger.read_bytes()
+        for asset in ("iq", "development"):
+            path = self.path / self.config["assets"][asset]
+            original = path.read_bytes()
+            if asset == "iq":
+                path.write_bytes(original + b"edited fixture IQ")
+            else:
+                path.unlink()
+            try:
+                with (
+                    self.subTest(asset=asset),
+                    patch.object(
+                        LocalProvider,
+                        "propose",
+                        side_effect=AssertionError("provider ran"),
+                    ) as provider,
+                    patch.object(
+                        WorkerAdapter,
+                        "__init__",
+                        side_effect=AssertionError("worker opened"),
+                    ) as worker,
+                    patch.object(
+                        Project,
+                        "load_adapter",
+                        side_effect=AssertionError("adapter opened"),
+                    ) as adapter,
+                ):
+                    with self.assertRaisesRegex(Blocked, "^frozen_inputs_changed$"):
+                        self.resume()
+                    observed = inspect(self.run_dir)
+                    self.assertEqual(observed["blocker"], "frozen_inputs_changed")
+                    self.assertEqual(
+                        observed["recovery"], "restore_frozen_configuration_then_auto"
+                    )
+                    provider.assert_not_called()
+                    worker.assert_not_called()
+                    adapter.assert_not_called()
+                    self.assertEqual(self.calls(), [])
+                    self.assertEqual(ledger.read_bytes(), prepared_ledger)
+                    self.assertFalse(self.delivery.exists())
+            finally:
+                path.write_bytes(original)
+
     def test_transport_cap_and_provider_drift(self):
         self.prepare()
         (self.path / "fail").touch()
@@ -312,6 +390,37 @@ class AutonomousTests(unittest.TestCase):
         self.assertIsNone(acceptance["sample_count"])
         self.assertEqual(acceptance["saving_pct"], 0)
         self.assertIs(Engine.audit, original_audit)
+
+    def test_worker_source_drift_blocks_open_audit_then_recovers_without_remeasurement(
+        self,
+    ):
+        self.prepare()
+        with patch.object(
+            WorkerAdapter, "audit", side_effect=WorkerSourceChanged
+        ) as worker:
+            with self.assertRaisesRegex(Blocked, "^sandbox_source_changed$"):
+                self.resume()
+            observed = inspect(self.run_dir)
+            self.assertEqual(observed["blocker"], "sandbox_source_changed")
+            self.assertEqual(
+                observed["recovery"], "restore_frozen_configuration_then_auto"
+            )
+            group = self.run_dir / "groups/single-01"
+            self.assertEqual(
+                read_json(group / "state.json")["audit"], {"status": "running"}
+            )
+            self.assertFalse((group / "audit.json").exists())
+            self.assertFalse(self.delivery.exists())
+            self.assertEqual(self.resume()["execution"], "delivered")
+            worker.assert_called_once()
+        self.assertEqual([call["round"] for call in self.calls()], [1, 2])
+        acceptance = read_json(self.delivery / "summary.json")["groups"][0][
+            "acceptance"
+        ]
+        self.assertEqual(acceptance["outcome"], "interrupted")
+        self.assertEqual(acceptance["retained"], "original")
+        self.assertTrue(acceptance["fallback"])
+        self.assertIsNone(acceptance["sample_count"])
 
     def test_after_atomic_publish_resume_reuses_bundle(self):
         self.prepare()

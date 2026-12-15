@@ -100,6 +100,7 @@ class Project:
         )
         self.directory = directory
         self.config = config
+        self._frozen_assets = None
         self.adapter_spec = config["adapter"]
         self.strategy = config["strategy"]
         self.budget = config["budget"]
@@ -163,7 +164,14 @@ class Project:
             if path not in seen:
                 seen[path] = digest(path)
             hashes[role] = seen[path]
+        self._frozen_assets = {role: hashes[role] for role in self.paths}
         return hashes
+
+    def frozen_assets(self):
+        """Reuse the most recent file-role digests when launching an isolated worker."""
+        if self._frozen_assets is None:
+            self.frozen()
+        return dict(self._frozen_assets)
 
     def load_adapter(self, *, trust_plugin):
         if not self.plugin:

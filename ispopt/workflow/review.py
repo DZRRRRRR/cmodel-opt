@@ -51,6 +51,7 @@ PAIR_REASON_TEXT = {
     "sample_unit_mismatch": "Holdout sample units differ",
     "sample_count_mismatch": "Holdout sample counts differ",
     "sample_count_missing": "One or both groups lack a valid holdout sample count",
+    "sample_set_mismatch": "Independent sample set identities differ or are present in only one group",
 }
 GUIDANCE = (
     "line_consumer_count",
@@ -105,13 +106,18 @@ def measures(data, keys):
 
 
 def reading(data):
+    data = data if isinstance(data, dict) else {}
+    diagnostics = data.get("diagnostics")
     return {
         "passes": data.get("passes") is True,
         "exact": data.get("exact") is True,
         "cost": number(data.get("cost")),
         "error": measures(data.get("error"), ERROR),
         "resources": measures(
-            data.get("diagnostics", {}).get("resource_components"), RESOURCE
+            diagnostics.get("resource_components")
+            if isinstance(diagnostics, dict)
+            else None,
+            RESOURCE,
         ),
     }
 
@@ -209,6 +215,20 @@ def group_summary(group, budget):
         }
         if sample_unit == "frame_pairs":
             outcome["frame_pairs"] = sample_count
+        audit_reading = audit.get("evaluation")
+        diagnostics = (
+            audit_reading.get("diagnostics")
+            if isinstance(audit_reading, dict)
+            else None
+        )
+        sample_set = token(
+            diagnostics.get("sample_set_hash")
+            if isinstance(diagnostics, dict)
+            else None,
+            r"[0-9a-f]{64}",
+        )
+        if audit["status"] == "complete" and sample_set:
+            outcome["sample_set_hash"] = sample_set
     categories = Counter(row["category"] for row in rows)
     advice = []
     if categories["quality_failed"]:
@@ -270,6 +290,8 @@ def _pair_evidence(direct, system):
         return "commitment_missing", {}
     if commitments[0] != commitments[1]:
         return "commitment_mismatch", {}
+    if arms[0].get("sample_set_hash") != arms[1].get("sample_set_hash"):
+        return "sample_set_mismatch", {}
     baselines = [number(row["baseline_cost"]) for row in (direct, system)]
     if not all(baselines):
         return "baseline_missing", {}
@@ -512,7 +534,7 @@ format mode intent adapter selection phase protocol_hash budget rounds batch rep
 id arm repeat strategy baseline_cost baseline_resources completed_rounds attempted passed_quality eligible
 first_eligible zero_error_best zero_error_count outcomes attempts recommendations lock acceptance
 round best incumbent slot category evaluation failure_kind passes exact cost error resources status outcome reason_code retained
-saving_pct sample_count sample_unit frame_pairs seed_commitment fallback hash require_exact pairs complete direct_saving_pct
+saving_pct sample_count sample_unit frame_pairs seed_commitment sample_set_hash fallback hash require_exact pairs complete direct_saving_pct
 system_saving_pct delta_pp relative_saving_pct winner unpaired fallback_sources direct system
 """.split()
 ) | frozenset((*CATEGORIES, *RESOURCE, *ERROR))

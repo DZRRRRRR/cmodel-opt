@@ -40,6 +40,7 @@ _PROFILE = {
     "holdoutSplits",
 }
 _DIGEST = re.compile(r"[0-9a-fA-F]{64}\Z")
+_SAMPLE_DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 # Two-sided 95% Student t critical values, indexed by degrees of freedom.
 _CRITICAL = (
     0,
@@ -227,7 +228,7 @@ def _load_evidence(ref, directory, spec):
 def _arm(row, slots, calls):
     acceptance = row["acceptance"]
     evaluation = acceptance.get("evaluation") or {}
-    outcome = acceptance["outcome"]
+    accepted = acceptance["outcome"] == "passed" and evaluation.get("passes") is True
     kinds = row["outcomes"]
     variants = {
         slot["structureHash"]
@@ -239,7 +240,8 @@ def _arm(row, slots, calls):
     return {
         "saving_pp": acceptance["saving_pct"],
         "seed_commitment": acceptance["seed_commitment"],
-        "accepted": outcome == "passed" and evaluation.get("passes") is True,
+        "accepted": accepted,
+        "exact": evaluation.get("exact") if accepted else None,
         "error": evaluation.get("error") or {},
         "attempts": attempted,
         "evaluator_failures": kinds.get("error", 0),
@@ -277,6 +279,9 @@ def _quality_ok(direct, system):
     return (
         direct["accepted"]
         and system["accepted"]
+        and type(direct["exact"]) is bool
+        and type(system["exact"]) is bool
+        and (not direct["exact"] or system["exact"])
         and all(
             key in direct["error"]
             and key in system["error"]
@@ -290,6 +295,16 @@ def _workpoint_matches(card, profile):
     interface = card.get("interface") or {}
     iq = card.get("iq") or {}
     raster = card.get("resourceResolution") or {}
+    resolution = (card.get("semantics") or {}).get("resolution") or {}
+    if (
+        resolution.get("basis") not in ("proxy_configuration", "proxy_measurement")
+        or resolution.get("conflict") is not False
+        or any(
+            type(resolution.get(key)) is not int or resolution[key] != profile[key]
+            for key in ("width", "height")
+        )
+    ):
+        return False
     recorded = (
         (interface.get("inputBits"), profile["bitDepth"]),
         (iq.get("input_bits"), profile["bitDepth"]),
@@ -299,15 +314,42 @@ def _workpoint_matches(card, profile):
     return all(actual is None or actual == declared for actual, declared in recorded)
 
 
+def _independent_sample_set(groups, trace):
+    audit = trace.get("audit")
+    if not isinstance(audit, list) or len(audit) != len(groups):
+        return None
+    expected = {group["id"] for group in groups}
+    by_group = {}
+    for row in audit:
+        if not isinstance(row, dict):
+            return None
+        group, identity = row.get("group"), row.get("sampleSetHash")
+        if (
+            not isinstance(group, str)
+            or group not in expected
+            or group in by_group
+            or not isinstance(identity, str)
+            or _SAMPLE_DIGEST.fullmatch(identity) is None
+        ):
+            return None
+        by_group[group] = identity
+    identities = set(by_group.values())
+    return next(iter(identities)) if len(identities) == 1 else None
+
+
 def _bundle(evidence):
     profile, delivery, card, summary, nodes = evidence
-    pairs = list(_pairs(summary, nodes["trace"]))
+    trace = nodes["trace"]
+    pairs = list(_pairs(summary, trace))
+    sample_set = _independent_sample_set(summary["groups"], trace)
     commitments = {
         arm["seed_commitment"]
         for direct, system, _ in pairs
         for arm in (direct, system)
     }
     gaps = set()
+    if (nodes.get("readiness") or {}).get("ready") is not True:
+        gaps.add("requires_engineering_readiness")
     if card.get("executionPolicy", {}).get("mode") != "sandbox":
         gaps.add("requires_sandbox_execution")
     if not _workpoint_matches(card, profile):
@@ -320,6 +362,8 @@ def _bundle(evidence):
         or not all(map(_digest, commitments))
     ):
         gaps.add("requires_independent_holdout_identity")
+    if sample_set is None:
+        gaps.add("requires_independent_holdout_sample_set")
     if not pairs or any(
         not all(arm["trace_complete"] for arm in (direct, system))
         for direct, system, _ in pairs
@@ -332,6 +376,7 @@ def _bundle(evidence):
         "protocol": delivery["protocolHash"],
         "delivery": delivery["id"],
         "commitments": commitments,
+        "sample_set": sample_set,
         "pairs": pairs,
         "gaps": gaps,
         "cluster_delta_pp": mean(delta for _, _, delta in pairs) if pairs else None,
@@ -429,7 +474,17 @@ def _module(bundles):
         by_protocol = defaultdict(list)
         for row in members:
             by_protocol[row["protocol"]].append(row)
-        if any(len(independent) < 2 for independent in by_protocol.values()):
+        if any(
+            len(
+                {
+                    row["sample_set"]
+                    for row in independent
+                    if row["sample_set"] is not None
+                }
+            )
+            < 2
+            for independent in by_protocol.values()
+        ):
             gaps.add("workpoint_independent_repeats_insufficient")
     pairs = [pair for bundle in bundles for pair in bundle["pairs"]]
     if pairs:
@@ -465,7 +520,8 @@ def _module(bundles):
 
 
 def _strategy(spec, directory):
-    bundles, delivery_ids, holdouts, digests = [], set(), set(), set()
+    bundles = []
+    delivery_ids, holdouts, sample_sets, digests = set(), set(), set(), set()
     invalid = []
     for ref in spec["deliveries"]:
         digest = ref["sha256"].lower()
@@ -475,11 +531,16 @@ def _strategy(spec, directory):
             evidence, error = _load_evidence(ref, directory, spec)
         if not error:
             bundle = _bundle(evidence)
+            sample_set = bundle["sample_set"]
             if bundle["delivery"] in delivery_ids or bundle["commitments"] & holdouts:
                 error = "reused_delivery_or_holdout"
+            elif sample_set is not None and sample_set in sample_sets:
+                error = "reused_holdout_sample_set"
             else:
                 delivery_ids.add(bundle["delivery"])
                 holdouts.update(bundle["commitments"])
+                if sample_set is not None:
+                    sample_sets.add(sample_set)
                 bundles.append(bundle)
         if error:
             invalid.append({"sha256": digest, "reason": error})

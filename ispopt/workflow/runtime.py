@@ -1,5 +1,6 @@
 """Write-side safeguards for managed runs. No trusted plugin runs in this process."""
 
+from copy import deepcopy
 from datetime import datetime, timezone
 from math import isfinite
 from time import monotonic
@@ -13,6 +14,9 @@ from ispopt.explore.engine import (
 )
 from .experiment import DirectEngine, Experiment
 from .project import planner
+from . import assurance
+from .hypothesis import design_schema, validate_design, design_evidence
+from .model_context import model_state
 
 NUMBER_LIMIT = 2**53 - 1
 LIMIT_NAMES = {
@@ -36,7 +40,7 @@ def elapsed(start):
 
 def _number(value):
     return (
-        type(value) in (int, float) and isfinite(value) and abs(value) <= NUMBER_LIMIT
+        type(value) in (int, float) and abs(value) <= NUMBER_LIMIT and isfinite(value)
     )
 
 
@@ -100,18 +104,27 @@ def checked_measurement(data, objective):
             raise EvidenceError("invalid quality margin")
         if data["passes"] and item["margin"] < 0:
             raise EvidenceError("negative margin recorded as passing")
+    for key in ("quality_failures", "counterexamples", "node_signals"):
+        if not isinstance(diagnostics.get(key, []), list):
+            raise EvidenceError("invalid development diagnostic list")
     if diagnostics.get("quality_failures") and data["passes"]:
         raise EvidenceError("recorded quality failure marked as passing")
+    # Validate optional probe shapes even when the task has no mandatory probe.
+    observed = probe_observations(data)
     probes = objective.get("external_probe_limits", {})
+    if not isinstance(probes, dict):
+        raise EvidenceError("invalid probe contract")
     if probes:
-        if not isinstance(probes, dict):
-            raise EvidenceError("invalid probe contract")
-        observed = probe_observations(data)
         for name, limit in probes.items():
-            if not _number(limit) or not _number(observed.get(name)):
+            if not isinstance(name, str) or name not in observed:
                 raise EvidenceError("required probe result missing")
+            direction = "min" if "_min_" in name else "max"
+            try:
+                assurance.check_probe_limit(assurance.probe_id(name), limit, direction)
+            except ValueError as error:
+                raise EvidenceError(str(error)) from error
             if data["passes"] and (
-                observed[name] < limit if "_min_" in name else observed[name] > limit
+                observed[name] < limit if direction == "min" else observed[name] > limit
             ):
                 raise EvidenceError("probe result conflicts with frozen limit")
     return data
@@ -125,9 +138,17 @@ def probe_observations(data):
     ):
         raise EvidenceError("invalid probe observations")
     values = dict(fixed.get("interventions", {}))
-    images = fixed.get("image_probe_summary")
+    # This aggregate must come from per-image maxima. A self-asserted value in
+    # the intervention table is not evidence of any image measurement.
+    if "output_max_delta" in values or any(
+        not isinstance(name, str) or not name for name in values
+    ):
+        raise EvidenceError("invalid probe intervention")
+    images = fixed.get("image_probe_summary", {})
+    if not isinstance(images, dict):
+        raise EvidenceError("invalid image probe summary")
     if images:
-        if not isinstance(images, dict) or any(
+        if any(
             not isinstance(item, dict)
             or not _number(item.get("max"))
             or item["max"] < 0
@@ -135,6 +156,12 @@ def probe_observations(data):
         ):
             raise EvidenceError("invalid image probe summary")
         values["output_max_delta"] = max(item["max"] for item in images.values())
+    try:
+        assurance.check_probe_readings(
+            {assurance.probe_id(name): value for name, value in values.items()}
+        )
+    except ValueError as error:
+        raise EvidenceError(str(error)) from error
     return values
 
 
@@ -243,7 +270,9 @@ def validate_lineage(state):
                 or row.get("graph_delta") != graph_delta(known[parent]["graph"], graph)
             ):
                 raise EvidenceError("graph identity or parent delta changed")
-            duplicate = hashes.get(row["hash"], "original" if row["hash"] == base["hash"] else row["id"])
+            duplicate = hashes.get(
+                row["hash"], "original" if row["hash"] == base["hash"] else row["id"]
+            )
             hashes.setdefault(row["hash"], row["id"])
             if (duplicate != row["id"]) != (status == "duplicate") or (
                 status == "duplicate" and row.get("duplicate_of") != duplicate
@@ -281,6 +310,13 @@ class CheckedAdapter:
         self.policy = policy
         self.name = worker.name
         self.objective = worker.objective
+        self.controls = assurance.contract(self.objective)
+        if self.controls is not None:
+            self.objective = {
+                **self.objective,
+                "audit_sample_unit": self.controls["sampleUnit"],
+            }
+        self.checks = None
         self.activity = []
 
     def identity(self):
@@ -289,6 +325,7 @@ class CheckedAdapter:
     def baseline(self):
         def reproduce():
             graph, result = self.worker.baseline()
+            self._check_development(result)
             return graph_contract(graph, self.objective), checked_measurement(
                 result, self.objective
             )
@@ -305,12 +342,24 @@ class CheckedAdapter:
                         graph,
                         *(reading[k] for k in ("passes", "exact", "cost", "error")),
                         reading.get("diagnostics", {}).get("resource_components"),
+                        assurance.development_checks(reading, self.controls),
+                        probe_observations(reading),
+                        assurance.gate_outcomes({"evaluation": reading}),
                     ]
                 )
 
             if facts(baseline) != facts(repeat):
                 raise EvidenceError("baseline reproduction mismatch")
         return baseline
+
+    def _check_development(self, result):
+        try:
+            self.checks = assurance.development_checks(result, self.controls)
+            assurance.check_public(
+                self.checks, self.controls, scored=True, passes=result["passes"]
+            )
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            raise EvidenceError("development assurance mismatch") from error
 
     def _development(self, operation, graph):
         from .worker import WorkerError
@@ -325,6 +374,7 @@ class CheckedAdapter:
                     result = graph_contract(result, self.objective)
                 else:
                     result = checked_measurement(result, self.objective)
+                    self._check_development(result)
                 stage["outcome"] = "completed"
                 return result
             except WorkerError as exc:
@@ -355,9 +405,17 @@ class CheckedAdapter:
     def audit(self, graph, seed):
         # No retry here, including an infrastructure failure.
         result, samples = self.worker.audit(graph, seed)
-        if type(samples) is not int or not 0 < samples <= NUMBER_LIMIT:
-            raise EvidenceError("audit requires a positive sample count")
-        return checked_measurement(result, self.objective), samples
+        try:
+            assurance.check_holdout(samples, self.controls)
+        except ValueError as error:
+            raise EvidenceError(str(error)) from error
+        reading = checked_measurement(result, self.objective)
+        diagnostics = reading.get("diagnostics", {})
+        if "sample_set_hash" in diagnostics:
+            identity = diagnostics["sample_set_hash"]
+            if not isinstance(identity, str) or not assurance.valid_digest(identity):
+                raise EvidenceError("invalid independent sample set identity")
+        return reading, samples
 
 
 class _Monitored:
@@ -369,18 +427,63 @@ class _Monitored:
         return super()._ask(state)
 
     def _request(self, state):
-        result = super()._request(state)
-        # Neither the governance profile nor worker timings can inform a proposal.
-        result["context"]["objective"].pop("qualification", None)
-        for row in result["context"]["parents"] + result["context"]["history"]:
-            row.pop("measurement", None)
+        # Sanitize *before* the planner constructs any recommendations. Scrubbing
+        # history afterwards alone leaves its copies of adapter errors exposed.
+        projected = model_state(state)
+        result = super()._request(projected)
+        objective = result["context"]["objective"]
+        result["response_schema"] = deepcopy(result["response_schema"])
+        candidate = result["response_schema"]["candidate"]
+        candidate["design"] = design_schema()
+        controls = self.adapter.controls
+        if controls and controls["requireDesign"]:
+            candidate["required"].append("design")
+        candidate["design"]["description"] = (
+            "Deltas are candidate minus actual parent, in proxy units. A true falsifier "
+            "disproves the prediction. Use other for an unlisted mechanism."
+        )
+        if not isinstance(self, DirectEngine):
+            from .semantics import semantic_context
+
+            base = projected["baseline"]
+            result["plan"]["semantic_context"] = semantic_context(
+                base["graph"], objective, base["evaluation"]
+            )
+            if controls:
+                result["plan"]["development_requirements"] = {
+                    "regression_count": len(controls["regressions"]),
+                    "max_relative_cost_uncertainty": controls[
+                        "maxRelativeCostUncertainty"
+                    ],
+                }
         return result
+
+    def _materialize(self, proposal, parent_graphs, row):
+        controls = self.adapter.controls
+        if isinstance(proposal, dict) and "design" in proposal:
+            candidate = {k: v for k, v in proposal.items() if k != "design"}
+            parent, graph = super()._materialize(candidate, parent_graphs, row)
+            validate_design(proposal["design"], parent_graphs[parent], graph)
+            return parent, graph
+        if controls and controls["requireDesign"]:
+            raise EvidenceError("frozen task requires a structured design")
+        return super()._materialize(proposal, parent_graphs, row)
 
     def _evaluate(self, state, row):
         started = monotonic()
         at = utc_now()
         self.adapter.activity = []
+        self.adapter.checks = None
         super()._evaluate(state, row)
+        earlier = [r for r in state["attempts"] if r["round"] < row["round"]]
+        parents = {"original": state["baseline"], **{r["id"]: r for r in earlier}}
+        row["designEvidence"] = design_evidence(row, parents.get(row.get("parent")))
+        row["checks"] = self.adapter.checks
+        row["historicalGates"] = assurance.historical_checks(
+            earlier,
+            row,
+            state["objective"].get("external_probe_limits", {}).get("output_max_delta"),
+        )
         row["measurement"] = {
             "startedAt": at,
             "endedAt": utc_now(),
