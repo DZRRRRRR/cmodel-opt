@@ -181,6 +181,14 @@ function useAttempt(id, evolutionNode = null, evidenceSplit = null) {
   render();
 }
 
+function openCandidateReview(id) {
+  useAttempt(id);
+  const title = byId("review-title");
+  title.tabIndex = -1;
+  title.focus({preventScroll:true});
+  byId("candidate-review").scrollIntoView({block:"start"});
+}
+
 function render() {
   const {project,group} = state;
   const module = project.review?.module;
@@ -195,14 +203,11 @@ function render() {
   write("footer-source", [project.id, project.source, "Studio JSON v" + dataset.version].filter(Boolean).join(" · "));
   write("search-summary", armLabel(group) + " · " + group.attempts.length + " 个候选");
   renderAutonomy();
-  StudioResearch.render({group, attempt: state.attempt});
+  StudioResearch.render({group, attempt: state.attempt, onCandidate: openCandidateReview, quality: project.quality});
   StudioRunEvidence.render({
     project, group, attempt: state.attempt,
     onGroup: useGroup,
-    onCandidate(id) {
-      useAttempt(id);
-      byId("candidate-review").scrollIntoView({block:"start"});
-    },
+    onCandidate: openCandidateReview,
   });
   renderReview();
   renderEvolution();

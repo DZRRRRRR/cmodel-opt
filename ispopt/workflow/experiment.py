@@ -66,13 +66,33 @@ class DirectEngine(Engine):
         }
 
 
+def research_request(request):
+    """Keep the extension local to the research strategy, including manual ask."""
+    from .inquiry import inquiry_schema
+
+    schema = deepcopy(request["response_schema"])
+    schema["candidate"]["inquiry"] = inquiry_schema()
+    return {**request, "response_schema": schema}
+
+
+def program_proposal(proposal):
+    # Inquiry metadata has no executable meaning. The private ledger retains
+    # the original declaration even if decoding the edits or compiling fails.
+    if isinstance(proposal, dict) and "inquiry" in proposal:
+        return {k: v for k, v in proposal.items() if k != "inquiry"}
+    return proposal
+
+
 class ResearchEngine(Engine):
     """Apply the same private-data projection for a manual research request."""
 
     def _request(self, state):
         from .model_context import model_state
 
-        return super()._request(model_state(state, research=True))
+        return research_request(super()._request(model_state(state, research=True)))
+
+    def _materialize(self, proposal, parent_graphs, row):
+        return super()._materialize(program_proposal(proposal), parent_graphs, row)
 
 
 class CachedBaseline:

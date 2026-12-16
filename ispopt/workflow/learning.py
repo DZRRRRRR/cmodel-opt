@@ -774,6 +774,8 @@ _ROUTE_REASONS = (
     "stalled_structure_diversification",
     "joint_response_loss",
     "parameter_binding_test",
+    "retry_implementation",
+    "combine_inquiries",
 )
 _FAMILY_COUNTS = (
     "attempted",
@@ -896,6 +898,10 @@ def _route(plan, *, direct=False, research=False):
                 if direction is not None:
                     entry["direction"] = direction
                 if research:
+                    for field in ("challenge_index", "source_check_index"):
+                        index_hint = experiment.get(field)
+                        if type(index_hint) is int and 0 <= index_hint < 3:
+                            entry[field] = index_hint
                     question = experiment.get("research_question")
                     if isinstance(question, dict):
                         entry["research_question"] = question
@@ -1078,9 +1084,16 @@ def replay(run, group_id=None, *, strategy=None):
         if recorded is not None:
             prior.extend(attempts_by_round[number])
     final_controls = []
+    final_inquiries = None
     if research and rounds:
-        final_controls = _retrospective_controls(
-            model_state({**development, "rounds": rounds, "attempts": prior})
+        from .inquiry import inquiry_graph
+
+        completed = model_state(
+            {**development, "rounds": rounds, "attempts": prior}, research=True
+        )
+        final_controls = _retrospective_controls(completed)
+        final_inquiries = inquiry_graph(
+            completed["attempts"], baseline=completed["baseline"]
         )
     return {
         "version": 1,
@@ -1095,6 +1108,7 @@ def replay(run, group_id=None, *, strategy=None):
             "policy_effect": "Unmeasured. Replay provides no estimate of savings or new strategy performance.",
         },
         "rounds": trace,
+        **({"inquiry_graph": final_inquiries} if final_inquiries is not None else {}),
         **(
             {
                 "retrospective": {
@@ -1191,10 +1205,27 @@ def _markdown_research(replanned):
     research = replanned["research"]
     lines = ["### Replanned research", ""]
     for slot in replanned["recommendation"]["slots"]:
-        if question := slot.get("research_question"):
+        for field in ("challenge_index", "source_check_index"):
+            if field not in slot:
+                continue
+            challenge = research["challenges"][slot[field]]
+            evidence = challenge["evidence"]
+            path = (
+                f" · `{evidence['source']}` → `{evidence['consumer']}`"
+                if challenge["kind"] == "challenge_dependency"
+                else ""
+            )
             lines.append(
-                f"- Slot {slot['slot']} · {question['kind'].replace('_', ' ')} · "
-                f"{question['test']}"
+                f"- Slot {slot['slot']} · {challenge['kind'].replace('_', ' ')}{path} · "
+                f"{challenge['test']}"
+            )
+        if question := slot.get("research_question"):
+            refs = ", ".join(question.get("sources", []))
+            lines.append(
+                f"- Slot {slot['slot']} · {question['kind'].replace('_', ' ')} "
+                + (f"({refs}) " if refs else "")
+                + "· "
+                + question["test"]
             )
     if test := research.get("controlled_test"):
         binding = test["binding"]
@@ -1331,6 +1362,24 @@ def markdown(report):
             result.append("")
         if "research" in replanned:
             result.extend(_markdown_research(replanned))
+    if graph := report.get("inquiry_graph"):
+        result.extend(
+            [
+                "## Research hypotheses through completed development",
+                "",
+                "Relations are declarations. A failed implementation leaves the claim untested. "
+                "Unlinked attempts have no verified declaration. No new slots are allocated.",
+                "",
+                "| Hypothesis | Relation | Sources | Implementations | Latest observation |",
+                "| --- | --- | --- | --- | --- |",
+            ]
+        )
+        for node in graph["nodes"]:
+            result.append(
+                f"| {node['id']} | {node['relation']} | {', '.join(node['sources']) or '—'} | "
+                f"{', '.join(node['attempts'])} | {node['status']} |"
+            )
+        result.append("")
     if terminal := report.get("retrospective"):
         result.extend(
             [

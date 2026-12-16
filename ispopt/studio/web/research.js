@@ -43,6 +43,21 @@ const StudioResearch = (() => {
     population_quality_and_equivalence_unverified:"总体画质与算法等价性待验证",
     realization_and_cost_unmeasured:"尚未测量实现成本"
   };
+  const inquiryRelations = {
+    new:"独立登记",refine:"细化",combine:"组合",unlinked:"关系未确认"
+  };
+  const inquiryStates = {
+    implementation_failed:["实现失败","warn"],duplicate:["实现重复",""],unmeasured:["缺少开发读数",""],
+    quality_failed:["开发画质未达标","warn"],prediction_failed:["预测未通过","warn"],
+    passing:["通过开发门槛","good"],sample_exact:["开发样本逐位一致","good"]
+  };
+  const inquiryNext = {
+    unmeasured:"补齐开发读数",quality_failed:"查看越界的开发门槛",prediction_failed:"复核预测和开发读数"
+  };
+  const inquiryFailures = {invalid:"图或提交格式无效",error:"编译或开发评测异常"};
+  const inquiryFailureReasons = new Set([
+    "图引用了未在前序声明的节点","节点输出超出所声明的数值范围","候选槽位没有提交"
+  ]);
 
   const asObject = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
   const asList = (value, cap = 8) => Array.isArray(value) ? value.slice(0,cap) : [];
@@ -475,7 +490,93 @@ const StudioResearch = (() => {
     ],"research-schedule");
   }
 
-  function render({group,attempt} = {}) {
+  function inquiryEvidence(raw, thresholds) {
+    const row = asObject(raw);
+    const cost = Number.isFinite(row.cost) && row.cost > 0 ? number(row.cost) : null;
+    const failure = label(inquiryFailures,row.category);
+    if (failure) {
+      const reason = inquiryFailureReasons.has(row.reason) ? row.reason : failure;
+      return [reason,cost == null ? "无代价读数" : "总代价代理 " + cost].join(" · ");
+    }
+    const gate = asList(row.gates,Infinity).map(asObject).find(item =>
+      Number.isFinite(item.observed) && Number.isFinite(item.limit) && ["min","max"].includes(item.direction));
+    const max = number(asObject(row.error).max);
+    const limit = number(asObject(thresholds).max);
+    const reading = gate
+      ? (label(measurements,gate.measure) || "画质实测值") + " " + number(gate.observed) +
+        "（门槛 " + (gate.direction === "min" ? "≥ " : "≤ ") + number(gate.limit) + "）"
+      : max == null ? null : "最大误差 " + max + (limit == null ? "" : "（门槛 ≤ " + limit + "）");
+    return [cost == null ? null : "总代价代理 " + cost,reading].filter(Boolean).join(" · ");
+  }
+
+  function inquiryStudy(raw, group, selected, onCandidate, thresholds) {
+    const report = asObject(raw);
+    if (report.version !== 1) return null;
+    const hypothesisId = id => typeof id === "string" && /^h[0-9]{3,6}$/.test(id);
+    const candidateId = id => typeof id === "string" && /^c[0-9]{3,6}$/.test(id);
+    const anchor = id => "research-hypothesis-" + id;
+    const nodes = new Map(asList(report.nodes,Infinity).map(asObject)
+      .filter(node => hypothesisId(node.id) && label(inquiryRelations,node.relation) && label(inquiryStates,node.status))
+      .map(node => [node.id,node]));
+    if (!nodes.size) return null;
+    const sources = new Map();
+    for (const edge of asList(report.edges,Infinity).map(asObject)) {
+      const target = nodes.get(edge.target);
+      if (!target || edge.source === edge.target || !nodes.has(edge.source) ||
+          !["refine","combine"].includes(edge.relation) || target.relation !== edge.relation ||
+          !asList(target.sources,Infinity).includes(edge.source)) continue;
+      if (!sources.has(edge.target)) sources.set(edge.target,new Set());
+      sources.get(edge.target).add(edge.source);
+    }
+    const selectable = new Map(asList(group.attempts,Infinity).map(asObject).map(attempt => [attempt.id,attempt]));
+    const cards = el("ul",null,"research-inquiry-cards");
+    for (const node of nodes.values()) {
+      const attempts = [...new Set(asList(node.attempts,Infinity).filter(candidateId))];
+      const [status,tone] = inquiryStates[node.status];
+      const card = el("li",null,"research-inquiry-card");
+      card.id = anchor(node.id);
+      card.tabIndex = -1;
+      if (attempts.includes(selected)) card.className += " selected";
+      const header = el("div",null,"research-inquiry-row");
+      header.append(el("h4",node.id),el("span",inquiryRelations[node.relation],"research-note"),el("span",status,"pill " + tone));
+      card.append(header);
+      if (sources.has(node.id)) {
+        const row = el("div",null,"research-inquiry-row");
+        row.append(el("span","来源","research-note"));
+        for (const id of sources.get(node.id)) {
+          const link = el("a",id,"research-inquiry-link");
+          link.href = "#" + anchor(id);
+          row.append(link);
+        }
+        card.append(row);
+      }
+      const candidates = el("div",null,"research-inquiry-row");
+      candidates.append(el("span","候选","research-note"));
+      for (const id of attempts) {
+        const interactive = typeof onCandidate === "function" && selectable.has(id);
+        const item = el(interactive ? "button" : "code",id,"research-inquiry-attempt");
+        if (interactive) {
+          item.type = "button";
+          item.onclick = () => onCandidate(id);
+          item.setAttribute("aria-label","查看候选 " + id);
+        }
+        if (id === selected) item.setAttribute("aria-current","true");
+        candidates.append(item);
+        if (id === node.latest) candidates.append(el("span","最新","research-note"));
+      }
+      if (attempts.length) card.append(candidates);
+      if (attempts.includes(node.latest)) {
+        const evidence = paragraph(inquiryEvidence(selectable.get(node.latest),thresholds),"research-numbers");
+        if (evidence) card.append(evidence);
+      }
+      const next = node.retryable === true ? "后续研究可修复并重试同一假设 · 未追加预算" : label(inquiryNext,node.status);
+      if (next) card.append(paragraph(next));
+      cards.append(card);
+    }
+    return article("研究假设 DAG",[paragraph("同组已完成轮次 · 状态对应最新候选"),cards],"research-inquiry");
+  }
+
+  function render({group,attempt,onCandidate,quality} = {}) {
     const panel = document.getElementById("research");
     const link = document.getElementById("research-link");
     const body = document.getElementById("research-body");
@@ -512,8 +613,10 @@ const StudioResearch = (() => {
     }
     const experiment = article("候选对照", [transition, hypotheses, ...peers.map(row => comparison(row,true))],"research-candidate");
     const schedule = scheduleStudy(research.schedule_study);
-    if (!baseline && !experiment && !schedule) return;
-    body.append(...[baseline,experiment,schedule].filter(Boolean));
+    const inquiry = inquiryStudy(research.inquiry_graph,group,id,onCandidate,quality?.thresholds);
+    const sections = [baseline,experiment,schedule,inquiry].filter(Boolean);
+    if (!sections.length) return;
+    body.append(...sections);
     caption.textContent = [id ? "候选 " + id : "原版", research.retrospective ? "开发记录回看" : "开发证据", formulas.length ? "算式为静态分析" : null].filter(Boolean).join(" · ");
     panel.hidden = false;
     link.hidden = false;

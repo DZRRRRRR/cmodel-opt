@@ -8,6 +8,7 @@ from unittest.mock import patch
 from ispopt.explore.engine import fingerprint
 from ispopt.studio.data import Names, _baseline, _group
 from ispopt.studio.research import group_research
+from ispopt.workflow.hypothesis import design_evidence
 
 
 def node(name, source, body, offsets=((0, 0),), *, t=0, bits=16):
@@ -77,6 +78,145 @@ def state(baseline, attempts=(), turns=()):
 
 
 class StudioResearchTests(unittest.TestCase):
+    def test_inquiry_uses_raw_completed_attempts_and_exports_only_public_links(self):
+        def inquiry(relation, *sources):
+            return {
+                "relation": relation,
+                "sources": list(sources),
+                "principle": "PRIVATE_PRINCIPLE",
+                "assumption": "PRIVATE_ASSUMPTION",
+                "counterexample": "PRIVATE_COUNTEREXAMPLE",
+            }
+
+        base = graph(node("out", "sensitive_plane", "return p[0];"))
+        original = row("original", base)
+        failed = row("c001", None, when=1, parent="original")
+        failed.update(
+            status="error", category="error", proposal={"inquiry": inquiry("new")}
+        )
+        del failed["evaluation"]
+        legacy = row("c002", base, when=1, parent="original")
+        legacy["slot"] = 2
+        retry = row("c003", base, when=2, parent="original", cost=90)
+        retry["proposal"] = {
+            "inquiry": inquiry("retry", "h001"),
+            "design": {
+                "version": 1,
+                "structure_family": "arithmetic",
+                "expected_delta": {
+                    "logic": None,
+                    "memory": None,
+                    "traffic": None,
+                    "total": -1,
+                },
+                "preserved_invariants": ["sample_exact"],
+                "falsifier": {"metric": "total_delta", "op": "ge", "threshold": 0},
+                "affected_paths": [["out"]],
+            },
+        }
+        retry["designEvidence"] = design_evidence(retry, original)
+        refine = row("c004", base, when=3, parent="c002")
+        refine["proposal"] = {"inquiry": inquiry("refine", "h001")}
+        unclaimed = row("c997", base, when=3, parent="original")
+        reserved = row("c998", base, when=3, parent="original")
+        reserved["status"] = "reserved"
+        pending = row("c999", base, when=4, parent="original")
+        for attempt in (unclaimed, reserved, pending):
+            attempt["proposal"] = {"inquiry": inquiry("new")}
+        ledger = state(
+            original,
+            [pending, refine, legacy, retry, failed, unclaimed, reserved],
+            [
+                {"round": 1, "attempts": ["c001", "c002"]},
+                {"round": 2, "attempts": ["c003"]},
+                {"round": 3, "attempts": ["c004", "c998"]},
+            ],
+        )
+        before = deepcopy(ledger)
+        for public in (False, True):
+            inquiry_result = group_research(ledger, Names(public))["inquiry_graph"]
+            self.assertEqual(1, inquiry_result["version"])
+            self.assertEqual(
+                [{"source": "h001", "target": "h004", "relation": "refine"}],
+                inquiry_result["edges"],
+            )
+            first, second, third = inquiry_result["nodes"]
+            self.assertEqual(
+                ("h001", "new", ["c001", "c003"], "c003"),
+                tuple(first[key] for key in ("id", "relation", "attempts", "latest")),
+            )
+            self.assertEqual("prediction_failed", first["status"])
+            self.assertEqual(
+                ("unlinked", ["c002"]), (second["relation"], second["attempts"])
+            )
+            self.assertEqual(
+                (["h001"], ["c004"]), (third["sources"], third["attempts"])
+            )
+            encoded = json.dumps(inquiry_result)
+            for secret in (
+                "PRIVATE",
+                "sensitive_plane",
+                "proposal",
+                "graph",
+                "c997",
+                "c998",
+                "c999",
+            ):
+                self.assertNotIn(secret, encoded)
+        self.assertEqual(before, ledger)
+
+    def test_inquiry_can_show_a_failed_implementation_without_other_observations(self):
+        original = row("original", None)
+        failed = {"id": "c001", "round": 1, "status": "invalid", "category": "invalid"}
+        ledger = state(original, [failed], [{"round": 1, "attempts": ["c001"]}])
+        study = group_research(ledger, Names(False))
+        self.assertEqual("observed", study["status"])
+        self.assertEqual({}, study["candidates"])
+        (hypothesis,) = study["inquiry_graph"]["nodes"]
+        self.assertEqual("unlinked", hypothesis["relation"])
+        self.assertEqual("implementation_failed", hypothesis["status"])
+        self.assertEqual([], study["inquiry_graph"]["edges"])
+        ledger["rounds"] = []
+        self.assertNotIn("inquiry_graph", group_research(ledger, Names(False)))
+
+    def test_inquiry_omits_ambiguous_ids_among_completed_attempts(self):
+        base = graph(node("out", "sensitive_plane", "return p[0];"))
+        first = row("c001", base, when=1, parent="original", cost=70)
+        declaration = {
+            "relation": "new",
+            "sources": [],
+            "principle": "reuse a local transform",
+            "assumption": "its input range is unchanged",
+            "counterexample": "a clipped output differs",
+        }
+        first["proposal"] = {"inquiry": declaration}
+        conflicting = row("c001", base, when=2, parent="original", cost=60)
+        refinement = row("c002", base, when=2, parent="original")
+        refinement["proposal"] = {
+            "inquiry": {**declaration, "relation": "refine", "sources": ["h001"]}
+        }
+        reserved = {**refinement, "status": "reserved"}
+        ledger = state(
+            row("original", base),
+            [first, conflicting, refinement, reserved],
+            [
+                {"round": 1, "attempts": ["c001"]},
+                {"round": 2, "attempts": ["c001", "c002"]},
+            ],
+        )
+        study = group_research(ledger, Names(False))
+        inquiry = study["inquiry_graph"]
+        self.assertEqual([], inquiry["edges"])
+        (remaining,) = inquiry["nodes"]
+        self.assertEqual(
+            ("h002", "unlinked", ["c002"]),
+            (remaining["id"], remaining["relation"], remaining["attempts"]),
+        )
+        first_change = study["candidates"]["c001"]["parent_transition"][
+            "resource_changes"
+        ]
+        self.assertEqual(70, first_change["total"]["after"])
+
     def test_baseline_information_exports_only_recomputed_anonymous_statistics(self):
         base = graph(node("out", "sensitive_plane", "return p[0];"))
         ledger = state(row("original", base))

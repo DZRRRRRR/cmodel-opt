@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import sys
 
+from .challenges import challenge_set, source_analysis_available
 from .model_context import _public_name, _signal_study, _token
 from .research import _junctions
 from .source_math import source_math
@@ -239,6 +240,7 @@ def _study(trace, objective):
 
 def _report(graph, objective, trace, target):
     graph, objective, contract = _graph_contract(graph, objective)
+    arithmetic = source_math(graph, objective)
     return {
         "version": 1,
         "target": target,
@@ -246,7 +248,9 @@ def _report(graph, objective, trace, target):
         "measured_evaluation": False,
         "equivalence_proven": False,
         "input_contract": contract,
-        "source_math": source_math(graph, objective),
+        "source_math": arithmetic,
+        "source_analysis_available": source_analysis_available(),
+        "challenges": challenge_set(graph, objective, arithmetic),
         "junctions": _junctions(graph, objective),
         "information_study": _study(trace, objective),
         "validation_questions": list(_VALIDATION),
@@ -407,6 +411,36 @@ def _markdown(report):
         )
     if study is not None:
         lines.extend(_interfaces(study))
+    lines += ["", "## 下一轮研究问题", ""]
+    if not report["source_analysis_available"]:
+        lines.append("未安装 pycparser，跳过从返回值反向追踪输入端口的步骤。")
+    for question in report["challenges"]:
+        if question["kind"] == "behavior_first":
+            lines.append(
+                "- 从输出约束出发，构造必须区分的两组输入。先推导替代规则，再核对原图。"
+            )
+            continue
+        edge = question["evidence"]
+        focus = (
+            "推导贡献为零或相互抵消的条件。保持其他路径不变，找出删去此支路会改变输出的最小反例。"
+            if question["approach"] == "ablate_under_limits"
+            else "设计下游可用的更小表示。固定其他输入，寻找编码相同但所需结果不同的反例。"
+        )
+        ports = ", ".join(map(str, edge["ports"]))
+        lines.append(
+            f"- `{edge['source']}` → `{edge['consumer']}`，端口 {ports}"
+            + (
+                f" 等 {edge['port_count']} 个"
+                if edge["port_count"] > len(edge["ports"])
+                else ""
+            )
+            + f"。{focus}"
+        )
+        if edge["rejoins_at"]:
+            joins = "、".join(f"`{name}`" for name in edge["rejoins_at"])
+            lines.append(f"  - 可在 {joins} 检查分支再次汇合时的舍入、相位和边界。")
+    if any(q["kind"] == "challenge_dependency" for q in report["challenges"]):
+        lines.append("这些通路来自源码静态分析，未测量它们对输出的实际影响。")
     lines += ["", "## 后续验证问题", ""]
     lines.extend(f"- {question}" for question in report["validation_questions"])
     return "\n".join(lines)
@@ -438,10 +472,11 @@ def main(argv=None):
                 )
             graph = _read(_MATF_GRAPH, _GRAPH_BYTES, "内置 MATF 图")
             objective = {
+                "selection": "exact-preferred",
                 "graph": {
                     "input_frames": ["current", "reference"],
                     "input_ranges": {"current": [0, 1023], "reference": [0, 1023]},
-                }
+                },
             }
         else:
             graph = _read(args.graph, _GRAPH_BYTES, "图")

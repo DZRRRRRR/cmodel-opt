@@ -12,7 +12,7 @@ from ispopt.explore.engine import (
     graph_delta,
     rank,
 )
-from .experiment import DirectEngine, Experiment
+from .experiment import DirectEngine, Experiment, program_proposal, research_request
 from .project import planner
 from . import assurance
 from .hypothesis import design_schema, validate_design, design_evidence
@@ -459,10 +459,14 @@ class _Monitored:
                         "maxRelativeCostUncertainty"
                     ],
                 }
+        if getattr(self.planner, "study_information", False):
+            return research_request(result)
         return result
 
     def _materialize(self, proposal, parent_graphs, row):
         controls = self.adapter.controls
+        if getattr(self.planner, "study_information", False):
+            proposal = program_proposal(proposal)
         if isinstance(proposal, dict) and "design" in proposal:
             candidate = {k: v for k, v in proposal.items() if k != "design"}
             parent, graph = super()._materialize(candidate, parent_graphs, row)

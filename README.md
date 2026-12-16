@@ -2,7 +2,7 @@
 
 启动前确定 CModel、IQ、可编辑范围、画质门槛、模型、预算和选择规则。启动后，AI 根据源码和开发实测提出结构改动，程序负责编译评测、反馈、锁定、独立盲验和打包。各轮无需人工选择父版本、放行候选或批准盲验。
 
-**[下载 Workflow 2.1 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+**[下载 Workflow 2.2 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
 
 ## 先看 AI 如何研究算法
 
@@ -19,7 +19,9 @@ python3 -m ispopt.workflow research --graph "$R/graph.json" \
 
 第一项从 MATF 原版图识别出已经分轴的滤波核，并构造提前舍入使局部输出从 0 变成 1 的反例。第二项用合成信号表展示怎样从 7 种输入值推导出 2 类必要状态，以及为什么按顺序切分至少要 3 段。
 
-在[研究策略项目](examples/workflow/matf-research.json)中，AI 依据源码、同组早轮证据和信息冲突提出新结构。程序核对实际改动、复测失败门槛，区分算法与缓存调度的贡献。诊断使用已有预算。默认策略仍为 `released`，`direct` 继续接收中立结果。研究结论只覆盖已有证据，新策略的实际收益尚需等预算验证。
+在[研究策略项目](examples/workflow/matf-research.json)中，程序分别记录**待检验的算法假设**和**实现该假设的代码版本**。装好项目依赖后，第一条命令还会从输出反向追踪可能参与计算的端口，列出具体的删支与信息替换问题。AI 从行为约束推导替代规则，再与原始整数算式核对。一个实现因拓扑错误未能测量时，规划器可从合法父图发起一次修复。两条过线路线分别在逻辑和存储上占优时，可以提出组合试验。
+
+[查看假设关系与预算规则](docs/algorithm-research.md#研究假设如何进入下一轮) · [复核 MATF 的未测方案](docs/algorithm-research.md#4-用历史开发记录检查方法)。默认策略保持 `released`，`direct` 继续接收中立结果。研究建议共用原有候选预算。新版实际收益尚需独立的等预算验证。
 
 ## 先复核一次自动回退
 

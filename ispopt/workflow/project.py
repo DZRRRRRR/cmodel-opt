@@ -79,6 +79,17 @@ def module_path(module):
     return path
 
 
+def _parser_identity():
+    """A missing parser changes the research questions on a resumed run."""
+    try:
+        import pycparser
+    except ModuleNotFoundError as error:
+        if error.name != "pycparser":
+            raise
+        return fingerprint({"available": False})
+    return fingerprint({"available": True, "version": pycparser.__version__})
+
+
 class Project:
     @classmethod
     def load(cls, manifest):
@@ -160,7 +171,11 @@ class Project:
             paths["planner:released"] = module_path(released)
             paths[f"planner:{self.strategy}"] = module_path(STRATEGIES[self.strategy])
             if self.strategy == "research":
+                paths["planner:intcode"] = module_path("ispopt.intcode")
                 for component in (
+                    "challenges",
+                    "inquiry",
+                    "research_agenda",
                     "contrasts",
                     "source_math",
                     "parameter_flow",
@@ -179,6 +194,8 @@ class Project:
             if path not in seen:
                 seen[path] = digest(path)
             hashes[role] = seen[path]
+        if self.strategy == "research":
+            hashes["planner:parser"] = _parser_identity()
         self._frozen_assets = {role: hashes[role] for role in self.paths}
         return hashes
 

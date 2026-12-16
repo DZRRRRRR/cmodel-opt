@@ -4,7 +4,7 @@ from copy import deepcopy
 from math import isfinite
 import re
 
-from .hypothesis import validate_design_evidence
+from .hypothesis import design_evidence, validate_design_evidence
 from .review import ERROR, GUIDANCE, RESOURCE
 
 _TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]{0,63}\Z")
@@ -524,18 +524,86 @@ def _signal_study(baseline, objective):
     }
 
 
+def _inquiry_context(raw, row, known_nodes):
+    """Carry bounded model declarations, never a failed program or its log."""
+    from .inquiry import inquiry_parent, parse_inquiry
+
+    if "graph" in row:
+        row["has_graph"] = True
+    proposal = _obj(raw.get("proposal"))
+    declaration = parse_inquiry(proposal.get("inquiry"))
+    if declaration:
+        row["inquiry"] = declaration
+        if "parent" not in row and (parent := inquiry_parent(raw)):
+            row["inquiry_parent"] = parent
+    elif "inquiry" in proposal:
+        row["inquiry"] = None  # Malformed declarations cannot become legacy claims.
+    fault = row.get("failure_guidance") or {}
+    if fault.get("code") != "topological_order":
+        return
+    nodes = _obj(proposal.get("graph")).get("nodes")
+    if not isinstance(nodes, list) or len(nodes) > 256:
+        return
+    order = {}
+    for index, node in enumerate(nodes):
+        symbol = _obj(node).get("id")
+        if not _token(symbol) or symbol in order:
+            return
+        order[symbol] = index
+    # A diagnostic by itself cannot establish which port was out of order.
+    # Recheck only known names and never project new identifiers from invalid code.
+    conflicts = []
+    for node in nodes:
+        consumer = node["id"]
+        if consumer not in known_nodes or not _public_name(consumer):
+            continue
+        for port in _entries(node.get("inputs")):
+            source = port if isinstance(port, str) else _obj(port).get("source")
+            if (
+                _token(source)
+                and source in known_nodes
+                and _public_name(source)
+                and order.get(source, -1) > order[consumer]
+            ):
+                edge = {"source": source, "consumer": consumer}
+                if edge not in conflicts:
+                    conflicts.append(edge)
+                if len(conflicts) == 3:
+                    break
+        if len(conflicts) == 3:
+            break
+    if conflicts:
+        fault["forward_references"] = conflicts
+
+
 def model_state(state, *, research=False):
     """Produce detached safe inputs for Engine._request without touching the ledger."""
     objective = _project_source(
         {key: value for key, value in state["objective"].items() if key in _OBJECTIVE}
     )
     completed = len(state["rounds"])
+    membership = {}
+    if research:
+        for number, turn in enumerate(state["rounds"], 1):
+            ids = _obj(turn).get("attempts")
+            if isinstance(ids, list):
+                membership[number] = {item for item in ids if _match(_ATTEMPT, item)}
+    baseline = state["baseline"]
     attempts = [
         row
         for row in state["attempts"]
-        if type(row.get("round")) is int and 0 < row["round"] <= completed
+        if type(row.get("round")) is int
+        and 0 < row["round"] <= completed
+        and row.get("status") != "reserved"
+        and (
+            row["round"] not in membership or row.get("id") in membership[row["round"]]
+        )
+        and (
+            not research
+            or "group" not in baseline
+            or row.get("group") == baseline["group"]
+        )
     ]
-    baseline = state["baseline"]
     graph_nodes = set().union(
         *(_graph_symbols(row.get("graph")) for row in [baseline, *attempts])
     )
@@ -560,12 +628,26 @@ def model_state(state, *, research=False):
         if study is not None:
             public[0]["evaluation"]["diagnostics"]["information_study"] = study
     known = {row["id"]: row for row in public}
+    originals = {row["id"]: row for row in [baseline, *attempts]}
     for raw, row in zip(attempts, public[1:], strict=True):
+        if research:
+            _inquiry_context(raw, row, graph_nodes)
         evidence = raw.get("designEvidence")
         if evidence is not None:
             try:
+                if research and "proposal" in raw:
+                    actual = originals.get(row.get("parent"))
+                    if not actual or design_evidence(raw, actual) != evidence:
+                        continue
                 validate_design_evidence(evidence, row, known.get(row.get("parent")))
-            except (TypeError, ValueError):
+            except (
+                AttributeError,
+                KeyError,
+                TypeError,
+                ValueError,
+                RecursionError,
+                OverflowError,
+            ):
                 continue
             row["designEvidence"] = deepcopy(evidence)
     return {

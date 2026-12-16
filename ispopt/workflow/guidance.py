@@ -550,6 +550,14 @@ def enrich_request(request):
 
     research = plan.get("research") or {}
     question = research.get("controlled_test")
+    inquiry = research.get("next_inquiry")
+    if inquiry and (
+        slots < 2
+        or question
+        or inquiry["basis_id"] not in parents
+        or ("other_id" in inquiry and inquiry["other_id"] not in parents)
+    ):
+        inquiry = None
     if question and question["parent_id"] in parents and slots >= 2:
         # One diagnostic slot at most. Preserve an independent improvement
         # route, even when the failed program appears implausibly cheap.
@@ -572,17 +580,41 @@ def enrich_request(request):
             for route in routes
             if route != keep and route[1]["id"] != question["parent_id"]
         ]
+    elif inquiry:
+        keep = (
+            ("anchor", anchor, "protect_sample_exact_frontier")
+            if exact_preferred
+            else ("innovate", best, "unexplored_output_mechanism")
+        )
+        retry = inquiry["kind"] == "retry_implementation"
+        routes = [
+            keep,
+            (
+                "repair_structure" if retry else "innovate",
+                parents[inquiry["basis_id"]],
+                inquiry["kind"],
+            ),
+            *[
+                route
+                for route in routes
+                if route != keep and route[0] != "repair_structure"
+            ],
+        ]
 
     assigned = []
     # Reserve a single-slot batch for the normal improvement route. A larger
     # batch can include a single matched diagnostic alongside another design.
-    research_questions = set() if slots > 1 else {"isolate_schedule"}
+    research_questions = set() if slots > 1 and not inquiry else {"isolate_schedule"}
     offset = Counter()
     used_families, used_nodes = {}, set()
     hotspots = _planner_hotspots(plan) if rotate else {}
     for index in range(slots):
         route = routes[index % len(routes)]
-        if index > 1 and route[2] == "parameter_binding_test":
+        if index > 1 and route[2] in (
+            "parameter_binding_test",
+            "retry_implementation",
+            "combine_inquiries",
+        ):
             route = routes[0]
         mode, row, reason = route
         identifier = row["id"]
@@ -616,6 +648,17 @@ def enrich_request(request):
             experiment["avoid_attempts"] = [
                 item for item in experiment["avoid_attempts"] if item != identifier
             ]
+        elif inquiry and reason == inquiry["kind"]:
+            experiment.update(
+                research_question=inquiry,
+                task=inquiry["test"],
+                focus_component=None,
+                structure_failure=inquiry.get("failure"),
+            )
+            if failed_id := inquiry.get("failed_attempt"):
+                experiment["avoid_attempts"] = [
+                    item for item in experiment["avoid_attempts"] if item != failed_id
+                ]
         elif research:
             from .research import experiment_question
 
@@ -628,11 +671,43 @@ def enrich_request(request):
                 assigned=research_questions,
             )
             research_questions.add(experiment["research_question"]["kind"])
+            if (
+                mode in ("innovate", "pivot", "anchor")
+                and experiment["research_question"]["kind"] != "isolate_schedule"
+                and research.get("challenges")
+            ):
+                # Questions describe the original, even if a prior implementation
+                # is now the executable parent. Never assume the same path survives.
+                options = research["challenges"]
+                source = [
+                    i
+                    for i, item in enumerate(options)
+                    if item["kind"] == "challenge_dependency"
+                ]
+                use_behavior = (
+                    mode in ("innovate", "pivot")
+                    and options[0]["kind"] == "behavior_first"
+                    and "behavior_first" not in research_questions
+                )
+                key = 0 if use_behavior or not source else source[index % len(source)]
+                research_questions.add(options[key]["kind"])
+                experiment["challenge_index"] = key
+                experiment["task"] += (
+                    f" Address plan.research.challenges[{key}] in this same proposal. "
+                    "If the path survives in your parent, try to refute the strongest "
+                    "simplifying assumption. Do not spend a second slot on it."
+                )
+                if use_behavior and source:
+                    experiment["source_check_index"] = source[-1]
+                    experiment["task"] += (
+                        f" After deriving the rule, use challenges[{source[-1]}] "
+                        "as a source cross-check if it addresses the same behavior."
+                    )
         if (
             rotate
             and mode in ("innovate", "pivot")
             and experiment.get("research_question", {}).get("kind")
-            not in ("isolate_schedule", "compress_branch_state")
+            not in ("isolate_schedule", "compress_branch_state", "combine_inquiries")
         ):
             experiment["direction"] = _direction(
                 experiment,

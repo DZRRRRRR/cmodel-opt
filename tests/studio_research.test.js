@@ -13,6 +13,7 @@ class Element {
   constructor(name) {
     this.tagName = name;
     this.children = [];
+    this.attributes = {};
     this.value = "";
     this.hidden = false;
   }
@@ -20,6 +21,7 @@ class Element {
   set textContent(value) { this.value = String(value); this.children = []; }
   get textContent() { return [this.value,...this.children.map(child => child.textContent)].join(" "); }
   get childElementCount() { return this.children.length; }
+  setAttribute(name,value) { this.attributes[name] = String(value); }
   append(...items) { this.children.push(...items); }
   replaceChildren(...items) { this.value = ""; this.children = items; }
 }
@@ -74,7 +76,8 @@ test("renders section through the shared selection and the standalone asset mani
   const manifest = JSON.parse(readFileSync(resolve(web,"assets.json"),"utf8"));
   assert.match(html,/id="research-link" href="#research" hidden/);
   assert.match(html,/id="research" class="panel research" aria-labelledby="research-title" hidden/);
-  assert.match(app,/StudioResearch\.render\(\{group, attempt: state\.attempt\}\)/);
+  assert.match(app,/StudioResearch\.render\(\{group, attempt: state\.attempt, onCandidate: openCandidateReview, quality: project\.quality\}\)/);
+  assert.match(app,/function openCandidateReview\(id\) \{\s*useAttempt\(id\)/);
   assert.ok(manifest.scripts.indexOf("research.js") < manifest.scripts.indexOf("app.js"));
   assert.notEqual(manifest.scripts.indexOf("research.js"),-1);
   assert.ok(manifest.styles.includes("research.css"));
@@ -241,4 +244,55 @@ test("renders retrospective schedule costs and only the measured comparisons", (
 
   render({group:scenario(),attempt:null});
   assert.doesNotMatch(nodes.get("research-body").textContent,/计算与存储四格对照/);
+});
+
+test("shows recorded hypothesis edges, retries, and candidate shortcuts with no graph-only text", () => {
+  const {render,nodes} = fixture();
+  const group = {
+    attempts:[{id:"c001"},{id:"c002"},{id:"c003"},{id:"c004",cost:92,error:{max:0}},
+      {id:"c005",category:"invalid",reason:"图引用了未在前序声明的节点"},
+      {id:"c006",cost:60,gates:[{measure:"all_vs_original_mae",observed:5,limit:3,direction:"max"}]},
+      {id:"c007",category:"error",reason:"LEAK_RAW_FAILURE"}],
+    research:{version:1,retrospective:true,status:"observed",inquiry_graph:{version:1,nodes:[
+      {id:"h001",relation:"new",sources:[],attempts:["c001","c004"],latest:"c004",status:"sample_exact",retryable:false},
+      {id:"h002",relation:"new",sources:[],attempts:["c002"],latest:"c002",status:"passing",retryable:false},
+      {id:"h003",relation:"combine",sources:["h001","h002"],attempts:["c003"],latest:"c003",status:"prediction_failed",retryable:false,
+        hypothesis:"LEAK_TEXT",graph:{body:"LEAK_SOURCE"}},
+      {id:"h005",relation:"new",sources:[],attempts:["c005"],latest:"c005",status:"implementation_failed",retryable:true},
+      {id:"h006",relation:"refine",sources:["h003"],attempts:["c006"],latest:"c006",status:"quality_failed",retryable:false},
+      {id:"h007",relation:"unlinked",sources:[],attempts:["c007"],latest:"c007",status:"implementation_failed",retryable:false},
+      {id:"LEAK_ID",relation:"new",attempts:["c001"],latest:"c001",status:"passing"}
+    ],edges:[
+      {source:"h001",target:"h003",relation:"combine"},{source:"h002",target:"h003",relation:"combine"},
+      {source:"h003",target:"h006",relation:"refine"},{source:"h005",target:"h007",relation:"refine"},
+      {source:"h999",target:"h006",relation:"refine"}
+    ]}}
+  };
+  const selected = [];
+  render({group,attempt:{id:"c004"},onCandidate:id => selected.push(id),quality:{thresholds:{max:12}}});
+  const body = nodes.get("research-body");
+  const descendants = node => [node,...node.children.flatMap(descendants)];
+  const elements = descendants(body);
+  const card = id => elements.find(node => node.id === "research-hypothesis-" + id);
+  assert.equal(nodes.get("research").hidden,false);
+  assert.match(body.textContent,/研究假设 DAG.*同组已完成轮次 · 状态对应最新候选/);
+  assert.match(card("h001").textContent,/独立登记.*开发样本逐位一致.*c001.*c004.*最新/);
+  assert.match(card("h001").textContent,/总代价代理 92 · 最大误差 0（门槛 ≤ 12）/);
+  assert.match(card("h001").className,/selected/);
+  assert.match(card("h002").textContent,/独立登记.*通过开发门槛/);
+  assert.match(card("h007").textContent,/关系未确认.*实现失败.*编译或开发评测异常 · 无代价读数/);
+  assert.doesNotMatch(card("h007").textContent,/来源|重试/);
+  assert.match(card("h003").textContent,/组合.*预测未通过.*来源.*h001.*h002/);
+  assert.match(card("h005").textContent,/实现失败.*图引用了未在前序声明的节点 · 无代价读数.*后续研究可修复并重试同一假设 · 未追加预算/);
+  assert.match(card("h006").textContent,/细化.*开发画质未达标.*来源.*h003.*总代价代理 60 · 整体 MAE 5（门槛 ≤ 3）/);
+  assert.deepEqual(descendants(card("h003")).filter(node => node.tagName === "a").map(node => node.href),
+    ["#research-hypothesis-h001","#research-hypothesis-h002"]);
+  assert.doesNotMatch(body.textContent,/LEAK_|h999/);
+  const previousCandidate = elements.find(node => node.attributes["aria-label"] === "查看候选 c001");
+  assert.equal(previousCandidate.tagName,"button");
+  previousCandidate.onclick();
+  assert.deepEqual(selected,["c001"]);
+
+  render({group:scenario(),attempt:null});
+  assert.doesNotMatch(body.textContent,/研究假设 DAG|h001|未追加预算/);
 });

@@ -87,6 +87,13 @@ for body, exact, delta in [
         },
         "graph": {"version": 1, "output": "point", "nodes": [{"id": "point", "body": body}]},
     })
+    if "inquiry" in request["response_schema"]["candidate"]:
+        candidates[-1]["inquiry"] = {
+            "relation": "new", "sources": [],
+            "principle": "PRIVATE_SYNTHETIC_MECHANISM",
+            "assumption": "PRIVATE_SYNTHETIC_PRECONDITION",
+            "counterexample": "PRIVATE_SYNTHETIC_FALSIFIER",
+        }
 json.dump({"candidates": candidates}, sys.stdout)
 """
 
@@ -201,6 +208,11 @@ class ResearchDeliveryTests(unittest.TestCase):
         groups = {group["id"]: group for group in studio["groups"]}
         self.assertEqual(groups["direct-01"]["strategy"], "direct")
         self.assertEqual(groups["system-01"]["strategy"], "research")
+        inquiry_graph = groups["system-01"]["research"]["inquiry_graph"]
+        self.assertEqual(
+            [(n["id"], n["relation"], n["status"]) for n in inquiry_graph["nodes"]],
+            [("h001", "new", "sample_exact"), ("h002", "new", "passing")],
+        )
         self.assertEqual(
             groups["system-01"]["research"]["baseline"]["information_study"][
                 "coverage"
@@ -216,6 +228,7 @@ class ResearchDeliveryTests(unittest.TestCase):
         self.assertIn(b"410253", before)
         replay = cli("replay", run, "--group", "system-01")
         self.assertEqual(replay["replan_strategy"], "research")
+        self.assertEqual(replay["inquiry_graph"], inquiry_graph)
         self.assertEqual(
             replay["rounds"][0]["replanned"]["research"]["information_study"], study
         )

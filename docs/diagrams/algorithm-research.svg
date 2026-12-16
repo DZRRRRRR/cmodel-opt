@@ -56,9 +56,9 @@
 
   <rect x="94" y="232" width="474" height="126" rx="9" class="tool"/>
   <text x="112" y="259" class="heading">本地研究分析</text>
-  <text x="112" y="284" class="body">算式提取与舍入反例</text>
-  <text x="112" y="307" class="body">样本信息下界与跨支路状态编码</text>
-  <text x="112" y="330" class="body">真实父子差异、已有对照与候选控制问题</text>
+  <text x="112" y="284" class="body">行为约束、返回值到端口的依赖与舍入反例</text>
+  <text x="112" y="307" class="body">样本信息下界、跨支路编码与调度对照</text>
+  <text x="112" y="330" class="body">分别追踪研究假设 DAG 和实际代码父图</text>
 
   <rect x="299" y="377" width="260" height="40" rx="5" fill="#F8FAFE"/>
   <text x="309" y="392" class="small">只发送聚合研究证据</text>
@@ -68,7 +68,7 @@
 
   <rect x="94" y="444" width="378" height="74" rx="9" class="model"/>
   <text x="112" y="473" class="heading purple">研究组 · 精确优先</text>
-  <text x="112" y="497" class="body">结构创新或针对竞争解释的受控诊断</text>
+  <text x="112" y="497" class="body">提出新结构、修复实现或组合互补机制</text>
   <rect x="486" y="444" width="380" height="74" rx="9" class="model"/>
   <text x="504" y="473" class="heading purple">直接组</text>
   <text x="504" y="497" class="body">根据中立开发反馈提出候选</text>
@@ -79,9 +79,9 @@
   <text x="112" y="644" class="body">对照真实父图记录结构差异、预测偏差和反例</text>
 
   <rect x="623" y="568" width="243" height="96" rx="9" class="note"/>
-  <text x="640" y="594" class="heading amber">归因四格</text>
-  <text x="640" y="620" class="body">梳理解释与缺失证据</text>
-  <text x="640" y="644" class="body">控制候选使用现有槽位</text>
+  <text x="640" y="594" class="heading amber">研究假设与实测归因</text>
+  <text x="640" y="620" class="small">区分实现、画质与预测失败</text>
+  <text x="640" y="644" class="small">修复、组合与对照共用预算</text>
 
   <path d="M278 703 L294 684 H572 L588 703 L572 722 H294Z" class="tool"/>
   <text x="433" y="709" text-anchor="middle" class="heading">各组预算均结束？</text>

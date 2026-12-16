@@ -164,11 +164,11 @@
   .research-gate { grid-template-columns: minmax(0, 1fr) auto; }
   .research-gate strong, .research-peak { grid-column: 1 / -1; }
 }
-.research-grid .research-schedule {
+.research-grid :is(.research-schedule, .research-inquiry) {
   grid-column: 1 / -1;
   border-left: 0;
 }
-.research-column + .research-schedule { border-top: 1px solid var(--line); }
+.research-column + :is(.research-schedule, .research-inquiry) { border-top: 1px solid var(--line); }
 .research-schedule-table {
   border-collapse: collapse;
   width: 100%;
@@ -179,4 +179,45 @@
   padding: 5px 7px;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
+}
+.research-inquiry-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.research-inquiry-card {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  scroll-margin-top: 14px;
+}
+.research-inquiry-card:is(.selected, :target) { border-color: var(--accent); }
+.research-inquiry-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+}
+.research-inquiry-row h4 { font-family: var(--mono); }
+.research-inquiry-attempt, .research-inquiry-link {
+  font: 12px/1.4 var(--mono);
+  padding: 2px 5px;
+}
+.research-inquiry-link { color: var(--accent); text-decoration: underline; }
+button.research-inquiry-attempt {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+}
+button.research-inquiry-attempt:hover, .research-inquiry-attempt[aria-current="true"] {
+  color: var(--accent);
+  background: var(--accent-pale);
+  border-color: var(--accent);
 }

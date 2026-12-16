@@ -11,6 +11,7 @@ from ispopt.workflow.contrasts import (
     contrast_evidence,
 )
 from ispopt.workflow.factorial import retrospective_schedule_study
+from ispopt.workflow.inquiry import inquiry_graph
 from ispopt.workflow.model_context import (
     _ATTEMPT,
     _MEASURES,
@@ -80,34 +81,43 @@ def _development(state):
     def take(row):
         return {field: row[field] for field in _LEDGER_ROW_FIELDS if field in row}
 
-    attempts = []
-    seen = set()
+    completed_attempts = []
+    attempts = {}
     for row in map(_obj, _items(state.get("attempts"))):
         key, when = row.get("id"), row.get("round")
         if (
             not _match(_ATTEMPT, key)
             or key == "original"
-            or key in seen
             or type(when) is not int
             or when not in completed
             or row.get("status") == "reserved"
             or (completed[when] is not None and key not in completed[when])
         ):
             continue
-        seen.add(key)
-        attempts.append(take(row))
+        completed_attempts.append(row)
+        attempts.setdefault(key, row)
+    ordered_attempts = sorted(
+        attempts.values(),
+        key=lambda row: (
+            row["round"],
+            slot if _number(slot := row.get("slot")) else 0,
+            row["id"],
+        ),
+    )
     baseline = take(_obj(state.get("baseline")))
     baseline["id"] = "original"
-    return model_state(
+    projected = model_state(
         {
             "task": state.get("task"),
             "objective": _obj(state.get("objective")),
             "limits": {"rounds": 0, "batch": 0},
             "rounds": [None] * max(completed, default=0),
             "baseline": baseline,
-            "attempts": attempts,
+            "attempts": [take(row) for row in ordered_attempts],
         }
     )
+    # The hypothesis graph independently rejects ambiguous candidate IDs.
+    return projected, completed_attempts
 
 
 def _node(names, value):
@@ -359,20 +369,15 @@ def _priority(item, names):
 
 def group_research(state, names):
     """Build one isolated group's versioned research view."""
-    projected = _development(state)
+    projected, completed = _development(state)
+    inquiry = inquiry_graph(completed, baseline=_obj(state.get("baseline")))
     objective = projected["objective"]
     baseline = projected["baseline"]
     observations = _baseline_math(baseline, objective, names)
     if information := _baseline_information(state):
         observations["information_study"] = information
     candidates = {}
-    rows = {
-        row["id"]: row
-        for row in sorted(
-            projected["attempts"],
-            key=lambda row: (row["round"], row.get("slot", 0), row["id"]),
-        )
-    }
+    rows = {row["id"]: row for row in projected["attempts"]}
     all_rows = {"original": baseline, **rows}
     gates = {key: _gate_readings(row, objective) for key, row in all_rows.items()}
     sibling_sets = defaultdict(list)
@@ -453,7 +458,9 @@ def group_research(state, names):
         )
     )
     schedule = retrospective_schedule_study(baseline, list(rows.values()))
-    observed = bool(observations["items"] or information or schedule) or any(
+    observed = bool(
+        observations["items"] or information or schedule or inquiry["nodes"]
+    ) or any(
         candidate["parameter_bindings"]
         or transition["graph_change"]["basis"] != "unavailable"
         or transition["quality_changes"]
@@ -472,5 +479,6 @@ def group_research(state, names):
         "baseline": observations,
         "candidates": candidates,
         "sibling_contrasts": siblings[:_MAX_SIBLING_CARDS],
+        **({"inquiry_graph": inquiry} if inquiry["nodes"] else {}),
         **({"schedule_study": schedule} if schedule is not None else {}),
     }

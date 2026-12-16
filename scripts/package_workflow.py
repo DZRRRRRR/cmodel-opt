@@ -73,6 +73,7 @@ FILES = {
     "ispopt/workflow": (
         "__init__.py __main__.py CONTRACT.md acceptance.py area.py assurance.py autonomous.py cli.py "
         "experiment.py guidance.py hypothesis.py learning.py model_context.py operations.py project.py promotion.py provenance.py "
+        "challenges.py inquiry.py research_agenda.py "
         "contrasts.py factorial.py information.py parameter_flow.py research.py research_cli.py source_math.py state_codes.py "
         "review.py runtime.py semantics.py verification.py worker.py worker_entry.py"
     ),
@@ -87,6 +88,7 @@ FILES = {
         "test_workflow_information.py test_workflow_parameter_flow.py test_workflow_source_math.py test_workflow_state_codes.py "
         "test_workflow_research.py test_workflow_research_cli.py test_workflow_research_replay.py "
         "test_workflow_factorial.py test_workflow_research_delivery.py "
+        "test_workflow_challenges.py test_workflow_inquiry.py test_workflow_research_agenda.py "
         "test_workflow.py test_workflow_adapter.py test_workflow_area.py test_workflow_autonomous.py "
         "test_workflow_assurance.py test_workflow_guidance.py test_workflow_hypothesis.py "
         "test_workflow_isolated_delivery.py test_workflow_learning.py test_workflow_model_context.py "

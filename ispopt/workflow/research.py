@@ -9,10 +9,12 @@ from collections import Counter
 from ispopt.explore.engine import MAX_PARENT_CONTEXT, fingerprint
 from ispopt.explore.planner import _cost, _exact, _passes, plan as released_plan
 
+from .challenges import challenge_set, source_analysis_available
 from .contrasts import contrast_evidence
 from .factorial import schedule_study
 from .model_context import _number, _obj, _public_name, _token
 from .parameter_flow import parameter_flow
+from .research_agenda import INSTRUCTIONS, agenda, graph_ids
 from .source_math import source_math
 
 
@@ -124,6 +126,9 @@ def _candidate_graphs(context):
         failed = failures[0][0]
         add(failed["id"])
         add(failed.get("parent"))
+    _, action = agenda(context)
+    for identifier in graph_ids(action):
+        add(identifier)
     # A graph-bearing child of a failed parent is a potentially informative
     # test. Keep both programs if possible, including an unsuccessful repair.
     failed_ids = {r["id"] for r in rows if r.get("category") == "quality_failed"}
@@ -353,10 +358,20 @@ class ResearchPlanner:
         controls = _controls(context)
         question = _question(context, controls)
         schedule = schedule_study(context)
+        inquiries, action = agenda(context)
+        available = {row["id"] for row in context["parents"]}
+        if (
+            question
+            or len(proposal["slots"]) < 2
+            or not set(graph_ids(action)) <= available
+        ):
+            action = None
         diagnosis = proposal["diagnosis"]
         selected = [diagnosis["best_exact"], diagnosis["lowest_cost_pass"]]
         if question is not None:
             selected.extend((question["parent_id"], question["reference_id"]))
+        elif action:
+            selected.extend(graph_ids(action))
         elif schedule and (control := schedule.get("next_control")):
             selected.extend((control["parent_id"], control["schedule_from_id"]))
         proposal["recommended_parents"] = list(
@@ -368,10 +383,17 @@ class ResearchPlanner:
                 ]
             )
         )
+        arithmetic = source_math(graph, objective)
         proposal["research"] = {
             "version": 1,
             "scope": "prior_completed_development",
-            "source_math": source_math(graph, objective),
+            "source_math": arithmetic,
+            "source_analysis_available": source_analysis_available(),
+            "challenges": challenge_set(
+                graph, objective, arithmetic, round_number=context["round"]
+            ),
+            "inquiry_graph": inquiries,
+            "next_inquiry": action,
             "declared_stream_joins": _junctions(graph, objective),
             "contrasts": contrast_evidence(context),
             "controlled_test": question,
@@ -391,6 +413,7 @@ class ResearchPlanner:
             "evidence only for the measured conditions. Keep a competing explanation "
             "and identify a reading that would distinguish it. No extra evaluations."
         )
+        proposal["instructions"] += "\n" + INSTRUCTIONS
         if question and len(proposal["slots"]) > 1:
             slot = proposal["slots"][1]
             slot.update(
@@ -399,6 +422,16 @@ class ResearchPlanner:
                 focus_component=None,
                 objective="Test only the binding in plan.research.controlled_test.",
                 reason="Several required responses vanished together after a parameterized fusion.",
+                avoid_repeated_gates=[],
+            )
+        elif action:
+            retry = action["kind"] == "retry_implementation"
+            proposal["slots"][1].update(
+                parent=action["basis_id"],
+                lane="repair" if retry else "structural",
+                focus_component=None,
+                objective=action["test"],
+                reason=action["kind"],
                 avoid_repeated_gates=[],
             )
         return proposal

@@ -1,4 +1,4 @@
-# ISP optimization workflow 2.1 · project v1 · delivery v2
+# ISP optimization workflow 2.2 · project v1 · delivery v2
 
 This interface packages experiment setup, search, comparison, acceptance, and handoff. A local run keeps private working state for reproducibility. The shareable deliverable contains process evidence, metrics, and the decision. Candidate source, sample contents and model inputs are private working state.
 
@@ -72,6 +72,14 @@ Declare ordered, unique, model-visible signal names under `objective.information
 Only a passing, sample-exact baseline may contribute an information study. A missing trace disables that study. A malformed trace supplies no usable signal evidence. Baseline reproduction compares the trace as well as the existing measurements. Names and aggregate observations may enter `plan.research.information_study` on the research arm. The public Studio view uses column indexes. Keep raw rows, labels that should remain confidential and any held-out signals out of descriptions, source comments, hypotheses and other model-visible fields.
 
 The optional `schedule_study` contrasts a change of computation under matched explicit storage and a storage change under matched computation. It can recommend one unseen control in the existing budget. It cannot grant eligibility to a failed graph. A model's reply still follows the task's graph and design contracts. Only measured outcomes can affect selection.
+
+### Research hypotheses and executable ancestry
+
+Research requests expose `plan.research.challenges`, `inquiry_graph`, and a nullable `next_inquiry`. A behavior question uses public limits only. Dependency questions use a bounded backward slice of the original integer functions when pycparser is available. The project freezes this capability and the parser version. These questions share a request with the reference graph. They do not constitute a blinded comparison.
+
+Each research candidate may supply `inquiry` with exactly five fields. `principle`, `assumption` and `counterexample` are nonblank strings up to 480 characters each. `relation` and `sources` describe a new claim (`new`, no sources), a revision (`refine`, one source), a combination (`combine`, two to three distinct sources), or one further implementation of an unmeasured claim (`retry`, one source). Source IDs refer to earlier rounds in this group. A new node takes the first candidate's numeric suffix, for example `c003` yields `h003`. A valid retry appends to the existing hypothesis. Unknown or malformed declarations yield unlinked observations. A legacy failure can be retried when the ledger identifies a specific intent and a usable prior program.
+
+The executable `parent` always refers to a real program. Declarative metadata never changes its hash or the measured selection rule. Managed runs can also submit the independent numerical `design` contract. Manual research proposals accept `inquiry` without the managed design extension. The full text remains private to the group. Studio and replay expose only identifiers, enumerated relations and development outcomes for this graph. The [research guide](../../docs/algorithm-research.md) explains the dispatch priorities and evidence limits.
 
 ### Autonomous controls
 

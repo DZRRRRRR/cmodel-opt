@@ -842,6 +842,11 @@ class ResearchStrategyTests(unittest.TestCase):
                 )
                 for name in (
                     "research",
+                    "challenges",
+                    "inquiry",
+                    "research_agenda",
+                    "intcode",
+                    "parser",
                     "source_math",
                     "contrasts",
                     "parameter_flow",
