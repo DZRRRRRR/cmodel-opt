@@ -70,6 +70,15 @@ class WorkflowBundleTests(unittest.TestCase):
                     "docs/autonomous-workflow.md",
                     "docs/autonomy-validation.md",
                     "docs/autonomy-comparison.md",
+                    "docs/algorithm-research.md",
+                    "examples/workflow/matf-research.json",
+                    "examples/workflow/research/graph.json",
+                    "examples/workflow/research/objective.json",
+                    "examples/workflow/research/trace.json",
+                    "ispopt/workflow/research.py",
+                    "ispopt/workflow/research_cli.py",
+                    "ispopt/studio/research.py",
+                    "tests/studio_research.test.js",
                     "docs/studio/evolution.schema.json",
                     "docs/studio/review.schema.json",
                     "docs/studio/engineering-review.md",
@@ -146,7 +155,15 @@ class WorkflowBundleTests(unittest.TestCase):
                 payload = json.loads(embedded.group(1))
                 self.assertFalse(
                     set(object_keys(payload))
-                    & {"body", "holdout_seed", "secret", "source_code", "workdir"}
+                    & {
+                        "body",
+                        "holdout_seed",
+                        "secret",
+                        "source_code",
+                        "workdir",
+                        "information_trace",
+                        "informationTrace",
+                    }
                 )
                 for case in payload["cases"]:
                     if case["id"] not in {"A", "B", "C"}:
@@ -231,6 +248,7 @@ class WorkflowBundleTests(unittest.TestCase):
                 "auto",
                 "inspect",
                 "verify",
+                "research",
                 "replay",
                 "promote",
             ):

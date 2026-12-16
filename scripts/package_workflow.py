@@ -34,13 +34,14 @@ FILES = {
     ),
     "benchmark/results/explore_ab": "report.md",
     "docs": (
-        "area-interface.md autonomous-workflow.md autonomy-comparison.md autonomy-validation.md "
+        "algorithm-research.md area-interface.md autonomous-workflow.md autonomy-comparison.md autonomy-validation.md "
         "exploration-loop.md exploration-strategy.md industrial-acceptance.md "
         "industrial-review-astra.md hypothesis.md isolation.md learning.md operations.md "
         "production-workflow.md promotion.md semantics.md studio.md verification.md workflow.md workflow-adapter.md"
     ),
     "docs/contracts": "delivery-v2.schema.json nodes-v1.schema.json",
     "docs/diagrams": (
+        "algorithm-research.mmd algorithm-research.svg "
         "exploration-architecture.mmd exploration-architecture.svg "
         "exploration-flow.mmd exploration-flow.svg"
     ),
@@ -50,10 +51,11 @@ FILES = {
     ),
     "examples/workflow": (
         "adapter.py adaptive_provider.py area.py auto-smoke.sh comparison.json dev.json "
-        "fake_provider.py holdout.py iq.json matf-arch.json matf-autonomous.json original.c "
+        "fake_provider.py holdout.py iq.json matf-arch.json matf-autonomous.json matf-research.json original.c "
         "operator-knowledge.json project.json promotion-matrix.json quality.json sample_identity.py "
         "smoke.sh studio-smoke.sh train.json"
     ),
+    "examples/workflow/research": "graph.json objective.json trace.json",
     VERIFIED_SAMPLE: VERIFIED_SAMPLE_FILES,
     "ispopt": (
         "__init__.py evaluation.py intcode.py kernel.py lab.py planner.py "
@@ -63,23 +65,28 @@ FILES = {
         "__init__.py __main__.py INTERFACE.md cli.py decode.py engine.py "
         "matf.py planner.py provider.py report.py"
     ),
-    "ispopt/studio": "__init__.py __main__.py data.py evolution.py review.py watch.py",
+    "ispopt/studio": "__init__.py __main__.py data.py evolution.py research.py review.py watch.py",
     "ispopt/studio/web": (
         "app.js assets.json index.html quality-input.js quality-math.js "
-        "quality-viewer.js quality.css run-evidence.css run-evidence.js styles.css"
+        "quality-viewer.js quality.css research.css research.js run-evidence.css run-evidence.js styles.css"
     ),
     "ispopt/workflow": (
         "__init__.py __main__.py CONTRACT.md acceptance.py area.py assurance.py autonomous.py cli.py "
         "experiment.py guidance.py hypothesis.py learning.py model_context.py operations.py project.py promotion.py provenance.py "
+        "contrasts.py factorial.py information.py parameter_flow.py research.py research_cli.py source_math.py state_codes.py "
         "review.py runtime.py semantics.py verification.py worker.py worker_entry.py"
     ),
     "scripts": "check_workflow_release.py package_workflow.py",
     "tests": (
-        "studio_quality_input.test.js studio_quality_math.test.js "
+        "studio_quality_input.test.js studio_quality_math.test.js studio_research.test.js "
         "test_explore_cli.py test_explore_engine.py test_explore_matf_feedback.py "
         "test_explore_planner.py test_explore_planner_b.py test_explore_planner_c.py "
         "test_explore_provider.py test_explore_report.py test_package_workflow.py "
         "test_studio_autonomy.py test_studio_data.py test_studio_evidence.py test_studio_watch.py "
+        "test_studio_research.py test_matf_research_trace.py test_workflow_contrasts.py "
+        "test_workflow_information.py test_workflow_parameter_flow.py test_workflow_source_math.py test_workflow_state_codes.py "
+        "test_workflow_research.py test_workflow_research_cli.py test_workflow_research_replay.py "
+        "test_workflow_factorial.py test_workflow_research_delivery.py "
         "test_workflow.py test_workflow_adapter.py test_workflow_area.py test_workflow_autonomous.py "
         "test_workflow_assurance.py test_workflow_guidance.py test_workflow_hypothesis.py "
         "test_workflow_isolated_delivery.py test_workflow_learning.py test_workflow_model_context.py "
@@ -102,7 +109,18 @@ BUNDLE_README = """# ISP 优化工作流
 
 在解压后的 ispopt-workflow 目录中使用 macOS 或 Linux 和 Python 3.10+。
 运行内置点核或 MATF 评估器时需要支持 C++17 的 Clang。自带的交互示例可以直接在浏览器离线打开。
-[MATF 交互示例](docs/studio/index.html) · [V2 交付证据夹具](docs/studio/workflow-v2.html) · [工作台使用说明](docs/studio.md)
+[算法研究手册](docs/algorithm-research.md) · [MATF 交互示例](docs/studio/index.html) · [V2 交付证据夹具](docs/studio/workflow-v2.html) · [工作台使用说明](docs/studio.md)
+
+仅查看算法研究时，在解压目录用 Python 标准库执行以下命令，无需模型、编译器或图像评测。第二个示例使用人工构造的小型信号表。
+
+```sh
+python3 -m ispopt.workflow research --matf
+python3 -m ispopt.workflow research --graph examples/workflow/research/graph.json \\
+  --objective examples/workflow/research/objective.json --trace examples/workflow/research/trace.json
+```
+
+要把研究证据交给下一轮 AI，在准备任务前选择 [research 策略](examples/workflow/matf-research.json)。
+默认策略保持不变。研究发现不能代替开发评测、独立验收或物理面积测量。
 
 ```sh
 python3 -m venv .venv
@@ -153,7 +171,7 @@ python3 -m ispopt.workflow verify examples/workflow/verified-delivery \\
 协议护栏、离线工作台和发布证据夹具。Node.js 也可单独运行包内离线画质测试。
 
 ```sh
-node --test tests/studio_quality_math.test.js tests/studio_quality_input.test.js
+node --test tests/studio_quality_math.test.js tests/studio_quality_input.test.js tests/studio_research.test.js
 ```
 
 A、B、C 工作台是已经脱敏的静态样例。新实验使用 **ispopt.workflow**。

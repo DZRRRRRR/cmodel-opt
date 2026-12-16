@@ -1,0 +1,38 @@
+flowchart TB
+    subgraph private["私有开发端"]
+        direction TB
+        frozen["N0–N3 冻结输入<br/>源码与规格、原版开发信号、门槛、资源口径和两组预算"]
+        analysis["本地研究分析<br/>算式与舍入反例 · 样本信息下界与跨支路状态编码<br/>真实父子差异、已有对照与候选控制问题"]
+        evidence["只发送聚合研究证据<br/>原始信号行留在私有端"]
+        frozen --> analysis --> evidence
+    end
+
+    subgraph proposal["N4 AI 提案 · 同等轮次与槽位"]
+        direction LR
+        study["研究组 · 精确优先<br/>结构创新或针对竞争解释的受控诊断"]
+        direct["直接组<br/>从中立开发反馈提案"]
+    end
+
+    evidence --> study
+    frozen --> direct
+    study --> evaluate
+    direct --> evaluate
+    evaluate["N5–N9 真实开发评测 · 各组独立<br/>验图去重、固定探针、画质与回归、资源代理、分轨筛选<br/>按真实父图记录结构差异、预测偏差和反例"]
+    attribution["归因四格 · 梳理解释与缺失证据<br/>进一步的控制候选使用现有槽位"]
+    budget{"各组预算均结束？"}
+    evaluate -.-> attribution
+    evaluate --> budget
+    budget -->|否 · 本组已完成证据| analysis
+    budget -->|否 · 本组中立读数| direct
+    budget -->|是| lock["N10 统一锁定 · 每组一个版本<br/>按冻结规则选优，无合格改进保留原版"]
+    lock --> audit["N11 一次独立留出验收<br/>通过则保留锁定版本，失败则回退原版"]
+    audit --> studio["脱敏报告与 Studio · 核对证据和版本<br/>留出结果不回流 · 资源代理不能替代硬件面积实测"]
+
+    classDef tool fill:#edf5ff,stroke:#84a7cc,color:#152943
+    classDef model fill:#f4effb,stroke:#ad96c8,color:#32244e
+    classDef note fill:#fff6e9,stroke:#c7a171,color:#644120
+    classDef release fill:#ecf8f3,stroke:#80b2a2,color:#164538
+    class frozen,analysis,evidence,evaluate,budget tool
+    class study,direct model
+    class attribution note
+    class lock,audit,studio release

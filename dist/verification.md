@@ -1,17 +1,19 @@
-# ISP 自主优化工作流 2.0.0 发布验收
+# ISP 自主优化工作流 2.1.0 发布验收
 
-2026-12-15，在 macOS 上用 Python 3.14.3、Node.js 24.18.0 和 jsonschema 4.26.0 验收发布包。压缩包从冻结的源文件构建，并在新的临时目录解包后执行软件夹具。完整测试还需要 [requirements.txt](../requirements.txt) 中的 NumPy 和 pycparser，用于读取及校验原始图。仅复核已封存交付时，`ispopt.workflow verify` 只需 Python 标准库。
+2026-12-16，GPT-6.2-Sol 在 macOS 26.6.2 arm64 验收[优化流程包](ispopt-workflow.zip)。本次新增 [算法研究](../docs/algorithm-research.md)、开发回放和研究视图。可查阅[上一版 2.0.0 记录](verification-v2.0.0.md)。
 
-| 发布制品 | 结果 |
+| 检查 | 结果 |
 | --- | --- |
-| [ispopt-workflow.zip](ispopt-workflow.zip) | 192 个普通文件，1,822,854 字节 |
-| [ispopt-workflow.zip.sha256](ispopt-workflow.zip.sha256) | `cf4d35ae566e66e538bf1d798ff4938e24baf5989ee936c874127adf28188fae` |
-| 可重复构建、路径与解包 | 3 项通过。两次本机构建的 ZIP 与旁置校验文件逐字节一致。最终制品的 SHA-256、CRC、成员集合和解压后每个成员的字节均通过检查。 |
-| 干净解包后的 Python 软件测试 | 23 个测试模块，179 项通过，2 项跳过。两项分别依赖未随包提供的私有开发账本和审计图像归档。 |
-| Node.js 画质与输入解析 | 10 项通过，0 项跳过。离线 Studio 的证据交互和 JSON Schema 检查计入 Python 测试。 |
-| macOS 原生 Seatbelt | 三项通过。覆盖私有文件和主机回环访问阻断、严格沙箱从准备到核验的完整流程、试点门禁的正向流程。 |
+| [SHA-256](ispopt-workflow.zip.sha256) | `aa8920cfccf6c43c26e2f53f57be9d04449dc5f8c8a8c15868df39a24f48fe30` |
+| 清单与字节一致性 | 223 个普通文件，1,995,205 字节。归档成员、解压字节、CRC 与旁置校验文件均核对通过 |
+| 可重复构建与安全解包 | 独立 3 项通过，覆盖两次构建、成员与链接闭包、路径与符号链接拒绝、压缩方式变化 |
+| 干净目录解包的 Python 白名单 | 277 项通过，2 项因私有开发账本和审计图像归档未随包发布而跳过 |
+| Node.js 工作台、画质与输入 | 18 项通过 |
+| 原生隔离 | 要求 macOS Seatbelt，包含隔离访问限制、合成端到端交付及工程试点门禁 |
+| 离线入口 | 只用标准库读取原版 MATF 图和 21 行合成轨迹。项目 `doctor` 另使用已安装的项目依赖 |
+| 封存与脱敏 | 九文件 [2.0 软件夹具](../examples/workflow/verified-delivery/report.md) 保留原字节，核对可信摘要。研究组与直接组的合成配对核对了请求隔离、精确优先、回放只读及交付不含原始轨迹行 |
 
-包内保留已独立校验的九文件 [封存软件夹具](../examples/workflow/verified-delivery/report.md)。它的 `SHA256SUMS` 可信摘要为 `cdf4190d7e35cf7800e33cf26bc8a56415891b822f1e28d36110432696b7b5dd`。发行检查核对固定清单、摘要、公开字段和封存 Studio 的嵌入数据。普通核验通过，要求工程试点资格返回退出码 3。包内空证据晋级矩阵返回阻塞与退出码 1。
+本地使用 Python 3.14.3、Node.js 24.18.0、NumPy 2.4.2、pycparser 3.0 和 Ruff 0.15.12。38 个改动的 Python 文件通过格式和静态检查。仓库内的历史预览刷新脚本额外核对 12 组共 72 条提交，与发行包的白名单检查分别计数。原有私有归档不在发行包中。
 
 ```sh
 python3 -m pip install -r requirements.txt 'jsonschema>=4,<5'
@@ -20,8 +22,6 @@ python3 -m unittest discover -s tests -p test_package_workflow.py -v
 python3 -m scripts.check_workflow_release --archive dist/ispopt-workflow.zip --require-native-sandbox
 ```
 
-## 跨平台复核
+[GitHub 发布检查](https://github.com/DZRRRRRR/cmodel-opt/actions/workflows/workflow-release.yml)对 Linux 和 macOS 分别核对已提交 ZIP，独立重建后要求原生隔离可用。已交付的应用由外部可信摘要约束，普通文件校验通过不表示符合工程试点或策略晋级要求。
 
-[GitHub 双平台发布检查](https://github.com/DZRRRRRR/cmodel-opt/actions/runs/49592301904)在 Ubuntu / Python 3.10 和 macOS / Python 3.12 上分别核对了已提交归档、重新构建并解压验收。两个平台都得到上表的 192 个文件及相同的 ZIP 摘要。两端的三项原生隔离测试均实际执行并通过，分别使用 Linux bubblewrap 和 macOS Seatbelt。两个平台都只跳过了上述私有归档测试。发布作业在两个平台均要求原生隔离测试通过，后端不可用会使检查失败。
-
-本次运行使用固定提案、标准库适配器和合成软件指标。实际 ISP 算法搜索、点核或 MATF 候选编译、真实独立留出、模型调用及 RTL 或物理实现均超出本次软件验收范围。
+本次验证范围为静态源分析、数学穷举、合成适配器、固定提案、历史开发记录的只读复盘和发布检查。未调用真实提案模型、运行新 MATF 候选、开启真实留出、执行 RTL 或物理实现。没有新的等预算胜率或芯片面积收益结论。

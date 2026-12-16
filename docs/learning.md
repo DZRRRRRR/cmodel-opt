@@ -50,6 +50,14 @@ return adapter
 
 ## 回放已存在的开发运行
 
+Workflow 2.1 可用 [research 策略](algorithm-research.md)检查原版的整数算式、开发信号冲突、哪些内部状态可以尝试合并，以及计算与调度是否可分别归因。只读重算示例如下。
+
+```sh
+python3 -m ispopt.workflow replay RUN --group system-01 --strategy research --format markdown
+```
+
+省略 `--strategy` 时按记录中的策略重算。直接组保持中立，显式覆盖会被拒绝。`recorded_strategy` 与 `replan_strategy` 分别表示旧运行与本次重算。研究证据位于 `rounds[].replanned.research`，本轮问题位于 `replanned.recommendation.slots[].research_question`。如末轮有可核对的绑定试验，`retrospective.controls` 只记已发生的开发结果。原始信号行、历史模型原文与独立验收数据不用于生成研究结论。
+
 ```bash
 python3 -m ispopt.workflow replay RUN --group system-01 --format markdown
 python3 -m ispopt.workflow replay RUN --group system-01 --format json

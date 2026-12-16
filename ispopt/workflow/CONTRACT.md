@@ -1,4 +1,4 @@
-# ISP optimization workflow 2.0 · project v1 · delivery v2
+# ISP optimization workflow 2.1 · project v1 · delivery v2
 
 This interface packages experiment setup, search, comparison, acceptance, and handoff. A local run keeps private working state for reproducibility. The shareable deliverable contains process evidence, metrics, and the decision. Candidate source, sample contents and model inputs are private working state.
 
@@ -31,7 +31,7 @@ A human owner prepares a versioned UTF-8 JSON file. Relative asset paths are res
 
 - Mode is **single** for one search per repeat or **comparison** for paired direct and system searches. In comparison, the configured strategy controls the system arm. The direct arm gets neutral results and no planner recommendations or system diagnostics.
 - Intent is **smoke** for the scripted mechanics demonstration or **exploration** for human/AI experiment proposals. A smoke result demonstrates the protocol with a prewritten test adapter, not model-generated discovery.
-- Strategies are **direct**, **released**, **planner-b**, and **planner-c**. Comparison requires a system strategy. B/C are MATF strategies registered when the benchmark planner files are present. Choosing them requires an explicit project field.
+- Strategies are **direct**, **released**, **research**, **planner-b**, and **planner-c**. Comparison requires a system strategy. B/C are MATF strategies registered when the benchmark planner files are present. The default examples retain **released**. Select [research](../../docs/algorithm-research.md) explicitly before initialization to attach source mathematics, information bounds and controlled comparisons to guided requests.
 - **cheapest** considers passing lower-cost candidates. **exact-preferred** prefers passing lower-cost candidates that reproduced the development samples and requires observed exactness on independent acceptance if that track is selected. Deterministic ties use development MAE then submission ID.
 - The three dataset roles declare each split explicitly. Synthetic datasets can share generator source with separate split rules. For a file-backed split, declare the actual asset or a verified inventory covering its contents. Blinding requires the adapter to keep held-out material unavailable during baseline, normalization, development evaluation and planning.
 - The IQ and quality files declare the applicable operating limits and acceptance thresholds. An area-tool entry identifies the scorer configuration, implementation or executable. The adapter validates that the declared assets match what it uses. An optional asset path list named **dependencies** can cover additional implementation files or inputs. For an external tool the adapter identity also records the actual version/settings.
@@ -65,6 +65,14 @@ The public objective can use **audit_sample_unit** with **samples** or **frame_p
 
 Evaluation fields are **passes**, **exact**, positive **cost**, **error** (finite nonnegative **mae**, **p99**, **max**) and optional **diagnostics** following the existing exploration engine shape. Adapters can attach evidence that is safe to expose to their system planner. Audit-only data must stay in the audit return value. Models submit task-native graph objects or supported graph edits. The adapter must reject unsupported forms before compiling. A trusted graph/compiler adapter is required for each representation. The workflow does not turn arbitrary C into a safe or editable model.
 
+### Optional research input
+
+Declare ordered, unique, model-visible signal names under `objective.information_columns`. The last name must be `original_output`. Supply `evaluation.diagnostics.information_trace` on the original development baseline with integer `version=1`, matching `columns` and a rectangular `rows` array of 1–512 rows, each containing 1–8 signals and one target. Each value must be a signed 32-bit integer. See the [example objective](../../examples/workflow/research/objective.json) and [synthetic rows](../../examples/workflow/research/trace.json).
+
+Only a passing, sample-exact baseline may contribute an information study. A missing trace disables that study. A malformed trace supplies no usable signal evidence. Baseline reproduction compares the trace as well as the existing measurements. Names and aggregate observations may enter `plan.research.information_study` on the research arm. The public Studio view uses column indexes. Keep raw rows, labels that should remain confidential and any held-out signals out of descriptions, source comments, hypotheses and other model-visible fields.
+
+The optional `schedule_study` contrasts a change of computation under matched explicit storage and a storage change under matched computation. It can recommend one unseen control in the existing budget. It cannot grant eligibility to a failed graph. A model's reply still follows the task's graph and design contracts. Only measured outcomes can affect selection.
+
 ### Autonomous controls
 
 - Declare the input frames and boundary, state, rounding and saturation contracts in `objective.graph`. Keep the representation and CModel validation in the adapter. The workflow checks common ordered DAG dependencies and records [semantics and resource evidence](../../docs/semantics.md).
@@ -85,7 +93,9 @@ All commands run from the repository checkout via **python3 -m ispopt.workflow**
 | prepare RUN PROJECT --provider PROVIDER [--trust-local-adapter] [--isolation MODE] [--worker-timeout SECONDS] [--require-pilot] | Freeze the autonomous task, runtime and provider, reproduce the baseline and show the task card without calling the provider |
 | auto RUN [PROJECT --provider PROVIDER] [--trust-local-adapter] [--require-pilot] | Start or resume autonomous search, lock, independent audit and atomic portable delivery. A new project also accepts the preparation worker options |
 | inspect RUN | Read the saved position, blocker and recovery guidance without waiting for the writer |
-| replay RUN [--group GROUP] | Recompute planning against the saved development history available before each round |
+| research --matf | Read the bundled original graph without invoking any evaluator |
+| research --graph FILE [--objective FILE] [--trace FILE] | Analyze a version 1 graph and optional development trace. A trace requires matching declarations in the objective |
+| replay RUN [--group GROUP] [--strategy research] | Recompute planning against the saved development history available before each round. The optional override applies only to guided groups |
 | verify DELIVERY [--expected-sha256 DIGEST] [--require-pilot] [--require-improvement] | Validate an offline delivery and apply any requested gates |
 | promote MATRIX | Return a read-only strategy promotion, fallback or blocking decision from pinned comparison deliveries |
 | status RUN | Show phase and group budgets |

@@ -2,7 +2,24 @@
 
 启动前确定 CModel、IQ、可编辑范围、画质门槛、模型、预算和选择规则。启动后，AI 根据源码和开发实测提出结构改动，程序负责编译评测、反馈、锁定、独立盲验和打包。各轮无需人工选择父版本、放行候选或批准盲验。
 
-**[下载 Workflow 2.0 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+**[下载 Workflow 2.1 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+
+## 先看 AI 如何研究算法
+
+[算法研究手册](docs/algorithm-research.md) · [研究闭环图](docs/diagrams/algorithm-research.svg) · [可编辑源](docs/diagrams/algorithm-research.mmd) · [离线研究工作台](docs/studio/index.html)
+
+用 Python 3.10+ 标准库即可复核以下两项，无需模型、编译器或私有资料。
+
+~~~sh
+python3 -m ispopt.workflow research --matf
+R=examples/workflow/research
+python3 -m ispopt.workflow research --graph "$R/graph.json" \
+  --objective "$R/objective.json" --trace "$R/trace.json"
+~~~
+
+第一项从 MATF 原版图识别出已经分轴的滤波核，并构造提前舍入使局部输出从 0 变成 1 的反例。第二项用合成信号表展示怎样从 7 种输入值推导出 2 类必要状态，以及为什么按顺序切分至少要 3 段。
+
+在[研究策略项目](examples/workflow/matf-research.json)中，AI 依据源码、同组早轮证据和信息冲突提出新结构。程序核对实际改动、复测失败门槛，区分算法与缓存调度的贡献。诊断使用已有预算。默认策略仍为 `released`，`direct` 继续接收中立结果。研究结论只覆盖已有证据，新策略的实际收益尚需等预算验证。
 
 ## 先复核一次自动回退
 

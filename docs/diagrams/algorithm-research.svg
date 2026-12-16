@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1028" width="960" height="1028" role="img" aria-labelledby="title description">
+  <title id="title">CModel 算法研究闭环</title>
+  <desc id="description">冻结输入后，研究组接收本地分析的聚合证据，直接组接收中立反馈。两组在同等预算下提案，各自用真实开发证据迭代。预算结束后统一锁定并执行一次独立留出验收。原始信号行留在私有端，留出结果不回流，资源代理不能替代硬件面积实测。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#48617D"/>
+    </marker>
+    <marker id="feedback" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#267664"/>
+    </marker>
+    <style>
+      text { font-family: Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Hiragino Sans GB', sans-serif; fill: #152943; }
+      .headline { font-size: 30px; font-weight: 700; }
+      .section { font-size: 15px; font-weight: 700; fill: #2B5A88; }
+      .heading { font-size: 19px; font-weight: 700; }
+      .body { font-size: 16px; fill: #324960; }
+      .small { font-size: 14px; fill: #41556D; }
+      .green { fill: #286858; }
+      .purple { fill: #624688; }
+      .amber { fill: #805224; }
+      .tool { fill: #EFF5FD; stroke: #91ACCA; }
+      .model { fill: #F5F0FC; stroke: #B6A2CE; }
+      .release { fill: #ECF8F3; stroke: #8CBBAA; }
+      .note { fill: #FFF7ED; stroke: #CDAA7B; }
+      .flow { fill: none; stroke: #48617D; stroke-width: 1.7; marker-end: url(#arrow); }
+      .feedback { fill: none; stroke: #267664; stroke-width: 1.7; marker-end: url(#feedback); }
+    </style>
+  </defs>
+
+  <rect width="960" height="1028" rx="14" fill="#FFFFFF"/>
+  <rect x="26" y="24" width="5" height="53" rx="2.5" fill="#356493"/>
+  <text x="44" y="46" class="headline">CModel 算法研究闭环</text>
+  <text x="44" y="74" class="body">从原版证据提出结构假设，用真实开发评测验证，锁定后独立验收。</text>
+
+  <rect x="20" y="98" width="920" height="632" rx="13" fill="#F8FAFE" stroke="#91ACCA"/>
+  <rect x="20" y="750" width="920" height="254" rx="13" fill="#F5FBF8" stroke="#8CBBAA"/>
+  <text x="38" y="125" class="section">开发阶段 · 两组按相同预算独立推进</text>
+  <text x="38" y="777" class="section green">验收阶段 · 留出数据独立于搜索</text>
+
+  <path d="M283 207 V232" class="flow"/>
+  <path d="M676 207 V444" class="flow"/>
+  <path d="M283 358 V444" class="flow"/>
+  <path d="M283 518 V545 H390 V568" class="flow"/>
+  <path d="M676 518 V545 H476 V568" class="flow"/>
+  <path d="M601 617 H623" class="flow" stroke-dasharray="4 4"/>
+  <path d="M433 664 V684" class="flow"/>
+  <path d="M433 722 V792" class="flow"/>
+  <path d="M433 841 V861" class="flow"/>
+  <path d="M433 910 V930" class="flow"/>
+  <path d="M278 703 H39 V297 H94" class="feedback"/>
+  <path d="M588 703 H911 V481 H866" class="feedback"/>
+
+  <rect x="94" y="144" width="772" height="63" rx="9" class="tool"/>
+  <text x="112" y="170" class="heading">N0–N3 冻结输入</text>
+  <text x="112" y="192" class="body">源码与规格、原版开发信号、质量门槛、资源口径和两组预算</text>
+
+  <rect x="94" y="232" width="474" height="126" rx="9" class="tool"/>
+  <text x="112" y="259" class="heading">本地研究分析</text>
+  <text x="112" y="284" class="body">算式提取与舍入反例</text>
+  <text x="112" y="307" class="body">样本信息下界与跨支路状态编码</text>
+  <text x="112" y="330" class="body">真实父子差异、已有对照与候选控制问题</text>
+
+  <rect x="299" y="377" width="260" height="40" rx="5" fill="#F8FAFE"/>
+  <text x="309" y="392" class="small">只发送聚合研究证据</text>
+  <text x="309" y="413" class="small">原始信号行留在私有端</text>
+  <text x="691" y="413" class="small">中立开发反馈</text>
+  <text x="94" y="433" class="section purple">N4 AI 提案 · 同等预算</text>
+
+  <rect x="94" y="444" width="378" height="74" rx="9" class="model"/>
+  <text x="112" y="473" class="heading purple">研究组 · 精确优先</text>
+  <text x="112" y="497" class="body">结构创新或针对竞争解释的受控诊断</text>
+  <rect x="486" y="444" width="380" height="74" rx="9" class="model"/>
+  <text x="504" y="473" class="heading purple">直接组</text>
+  <text x="504" y="497" class="body">根据中立开发反馈提出候选</text>
+
+  <rect x="94" y="568" width="507" height="96" rx="9" class="tool"/>
+  <text x="112" y="594" class="heading">N5–N9 真实开发评测 · 各组独立</text>
+  <text x="112" y="620" class="body">验图去重、固定探针、画质回归、资源代理及分轨筛选</text>
+  <text x="112" y="644" class="body">对照真实父图记录结构差异、预测偏差和反例</text>
+
+  <rect x="623" y="568" width="243" height="96" rx="9" class="note"/>
+  <text x="640" y="594" class="heading amber">归因四格</text>
+  <text x="640" y="620" class="body">梳理解释与缺失证据</text>
+  <text x="640" y="644" class="body">控制候选使用现有槽位</text>
+
+  <path d="M278 703 L294 684 H572 L588 703 L572 722 H294Z" class="tool"/>
+  <text x="433" y="709" text-anchor="middle" class="heading">各组预算均结束？</text>
+  <text x="103" y="691" class="small green">否 · 本组已完成证据</text>
+  <text x="701" y="691" class="small green">否 · 本组中立读数</text>
+  <text x="446" y="743" class="small">是</text>
+
+  <rect x="94" y="792" width="772" height="49" rx="9" class="release"/>
+  <text x="112" y="822" class="heading green">N10 统一锁定</text>
+  <text x="294" y="822" class="body">按冻结规则每组选一个版本，无合格改进则保留原版</text>
+
+  <rect x="94" y="861" width="772" height="49" rx="9" class="release"/>
+  <text x="112" y="891" class="heading green">N11 一次独立验收</text>
+  <text x="294" y="891" class="body">通过则保留锁定版本，失败则回退原版</text>
+
+  <rect x="94" y="930" width="772" height="49" rx="9" class="release"/>
+  <text x="112" y="960" class="heading green">脱敏报告与 Studio</text>
+  <text x="294" y="960" class="body">留出结果不回流，资源代理不能替代硬件面积实测</text>
+</svg>
