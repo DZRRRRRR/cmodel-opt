@@ -12,7 +12,7 @@ from .acceptance import classify_acceptance, positive_samples
 
 
 ARMS = ("single", "direct", "system")
-STRATEGIES = ("direct", "released", "planner-b", "planner-c")
+STRATEGIES = ("direct", "released", "research", "planner-b", "planner-c")
 CATEGORIES = (
     "exact",
     "bounded",

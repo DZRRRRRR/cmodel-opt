@@ -1,7 +1,9 @@
 """MATF architecture development and isolated holdout adapter."""
 
 from hashlib import sha256
+from itertools import islice, zip_longest
 import json
+from random import Random
 import re
 import sys
 
@@ -291,6 +293,106 @@ def summary(result):
     }
 
 
+_TRACE_COLUMNS = (
+    "current_center",
+    "reference_center",
+    "fine_spatial_current",
+    "fine_spatial_reference",
+    "fine_temporal_confidence",
+    "middle_temporal_delta_nearest",
+    "middle_temporal_confidence_nearest",
+    "original_output",
+)
+_TRACE_LIMIT = 512
+_TRACE_SCAN_FRAMES = 64
+_TRACE_SCAN_PIXELS_PER_FRAME = 2048
+
+
+def _trace_planes(frame, cached):
+    output, levels, _ = cached
+    fine, middle = levels[:2]
+    planes = (
+        frame.current,
+        frame.reference,
+        fine.current,
+        fine.reference,
+        fine.confidence,
+        middle.temporal_delta,
+        middle.confidence,
+        output,
+    )
+    height, width = output.shape
+    coarse_shape = ((height + 1) // 2, (width + 1) // 2)
+    for index, plane in enumerate(planes):
+        shape = coarse_shape if index in (5, 6) else output.shape
+        if plane.shape != shape or plane.dtype.kind not in "iu":
+            raise ValueError("unexpected cached MATF trace plane")
+    return planes
+
+
+def _trace_row(planes, index):
+    y, x = divmod(index, planes[-1].shape[1])
+    return [
+        int(plane[y // 2, x // 2] if column in (5, 6) else plane[y, x])
+        for column, plane in enumerate(planes)
+    ]
+
+
+def _information_trace(frames, expected):
+    """Retain both a frame-balanced sample and same-center output contrasts."""
+    planes = [
+        _trace_planes(frame, cached)
+        for frame, cached in islice(
+            zip(frames, expected, strict=True), _TRACE_SCAN_FRAMES
+        )
+    ]
+    random = Random(6197)
+    positions = [
+        random.sample(
+            range(data[-1].size), min(data[-1].size, _TRACE_SCAN_PIXELS_PER_FRAME)
+        )
+        for data in planes
+    ]
+    # The walk takes one randomized position per frame at a time. The initial
+    # sample is chosen without looking at any comparison or oracle output.
+    uniform = []
+    first = {}
+    pairs = {}
+    for batch in zip_longest(*positions):
+        for frame_index, pixel in enumerate(batch):
+            if pixel is None:
+                continue
+            if len(uniform) < _TRACE_LIMIT:
+                uniform.append((frame_index, pixel))
+            current, reference, *_, output = planes[frame_index]
+            key = (int(current.flat[pixel]), int(reference.flat[pixel]))
+            value = int(output.flat[pixel])
+            point = (frame_index, pixel)
+            representative, observed = first.setdefault(key, (point, value))
+            if key not in pairs and value != observed:
+                pairs[key] = (representative, point)
+
+    balanced = _TRACE_LIMIT // 2
+    chosen = dict.fromkeys(uniform[:balanced])
+    conflicts = list(pairs.values())
+    random.shuffle(conflicts)
+    for pair in conflicts:
+        new = [point for point in pair if point not in chosen]
+        if len(chosen) + len(new) <= _TRACE_LIMIT:
+            chosen.update((point, None) for point in new)
+        if len(chosen) >= _TRACE_LIMIT:
+            break
+    for point in uniform[balanced:]:
+        if len(chosen) >= _TRACE_LIMIT:
+            break
+        chosen.setdefault(point, None)
+    return {
+        "version": 1,
+        "columns": list(_TRACE_COLUMNS),
+        "rows": [_trace_row(planes[frame], pixel) for frame, pixel in chosen],
+    }
+
+
 class Matf:
     name = TASK
     objective = {
@@ -321,6 +423,14 @@ class Matf:
     }
 
     failure_guidance = staticmethod(failure_guidance)
+
+    def __init__(self, *, research=False):
+        self.research = research
+        if research:
+            self.objective = {
+                **self.objective,
+                "information_columns": list(_TRACE_COLUMNS),
+            }
 
     def identity(self):
         files = (
@@ -359,6 +469,11 @@ class Matf:
         if not evaluation["passes"] or not evaluation["exact"]:
             raise ValueError(
                 "new-run baseline does not reproduce the development reference"
+            )
+        if self.research:
+            frames, expected, _ = self._development
+            evaluation["diagnostics"]["information_trace"] = _information_trace(
+                frames, expected
             )
         return graph, evaluation
 

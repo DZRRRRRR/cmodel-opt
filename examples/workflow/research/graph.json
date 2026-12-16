@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "blend",
+      "kind": "map",
+      "level": 0,
+      "bits": 10,
+      "signed": false,
+      "inputs": [{"source": "current"}, {"source": "guide_delta"}],
+      "body": "return p[0] + (p[1] * p[1] < 4 ? 9 : 0);"
+    }
+  ],
+  "output": "blend"
+}

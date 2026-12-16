@@ -548,12 +548,43 @@ def enrich_request(request):
         )
         routes.insert(1, routes.pop(innovative))
 
+    research = plan.get("research") or {}
+    question = research.get("controlled_test")
+    if question and question["parent_id"] in parents and slots >= 2:
+        # One diagnostic slot at most. Preserve an independent improvement
+        # route, even when the failed program appears implausibly cheap.
+        keep = (
+            ("anchor", anchor, "protect_sample_exact_frontier")
+            if exact_preferred
+            else ("converge", champion, "last_available_batch")
+            if narrowing and champion["id"] != "original"
+            else ("innovate", best, "unexplored_output_mechanism")
+        )
+        routes = [
+            keep,
+            (
+                "repair_quality",
+                parents[question["parent_id"]],
+                "parameter_binding_test",
+            ),
+        ] + [
+            route
+            for route in routes
+            if route != keep and route[1]["id"] != question["parent_id"]
+        ]
+
     assigned = []
+    # Reserve a single-slot batch for the normal improvement route. A larger
+    # batch can include a single matched diagnostic alongside another design.
+    research_questions = set() if slots > 1 else {"isolate_schedule"}
     offset = Counter()
     used_families, used_nodes = {}, set()
     hotspots = _planner_hotspots(plan) if rotate else {}
     for index in range(slots):
-        mode, row, reason = routes[index % len(routes)]
+        route = routes[index % len(routes)]
+        if index > 1 and route[2] == "parameter_binding_test":
+            route = routes[0]
+        mode, row, reason = route
         identifier = row["id"]
         experiment = _experiment(
             mode,
@@ -567,7 +598,42 @@ def enrich_request(request):
         )
         offset[identifier] += 1
         reasons = [reason]
-        if rotate and mode in ("innovate", "pivot"):
+        if reason == "parameter_binding_test":
+            reasons.append("joint_response_loss")
+            experiment.update(
+                task=(
+                    "Isolate the binding from plan.research.controlled_test on its "
+                    "actual failed parent. Restore only the indicated field. State why "
+                    "this differs from a broken data path and predict the responses. "
+                    "Recheck total cost against the passing cost_target."
+                ),
+                falsifier=(
+                    "A measured response remaining below its stated lower bound "
+                    "refutes the joint-recovery prediction. Missing data are inconclusive."
+                ),
+                focus_component=None,
+            )
+            experiment["avoid_attempts"] = [
+                item for item in experiment["avoid_attempts"] if item != identifier
+            ]
+        elif research:
+            from .research import experiment_question
+
+            experiment["research_question"] = experiment_question(
+                mode,
+                parents[identifier],
+                context["objective"],
+                research,
+                stalled=learning[0]["recent_stalled_families"] if learning else (),
+                assigned=research_questions,
+            )
+            research_questions.add(experiment["research_question"]["kind"])
+        if (
+            rotate
+            and mode in ("innovate", "pivot")
+            and experiment.get("research_question", {}).get("kind")
+            not in ("isolate_schedule", "compress_branch_state")
+        ):
             experiment["direction"] = _direction(
                 experiment,
                 parents[identifier],

@@ -33,6 +33,9 @@ _PRIVATE = {
     "prompt",
     "secret",
     "credential",
+    "informationtrace",
+    "informationcolumns",
+    "informationstudy",
 }
 _OBJECTIVE = {
     "selection",
@@ -342,7 +345,19 @@ def _diagnostics(source, nodes, measures, scopes, probe_metrics):
         "interventions": _numeric(raw.get("interventions"), probe_metrics),
         "max_error_positions": [],
     }
+    # Per-probe maxima can leave the top-k witness list after a repair.
+    # A missing witness is not a zero. Keep only explicitly measured, named
+    # development probes for the planner, never source images or free text.
+    images = _obj(raw.get("image_probe_summary"))
+    if images:
+        probes["image_probe_summary"] = {
+            name: {"max": value}
+            for name in sorted(_PROBES)
+            if _number(value := _obj(images.get(name)).get("max")) and value >= 0
+        }
     active = raw.get("active_intervention_node")
+    if isinstance(active, dict):
+        active = active.get("node")
     if _token(active) and active in nodes:
         probes["active_intervention_node"] = active
     for row in _entries(raw.get("max_error_positions"), 4):
@@ -473,7 +488,43 @@ def _row(row, nodes, measures, scopes, probe_metrics):
     return projected
 
 
-def model_state(state):
+def _signal_study(baseline, objective):
+    """Only a predeclared development trace may yield an aggregate for research."""
+    from .information import information_study
+    from .runtime import quality_limits
+    from .state_codes import state_interfaces
+
+    reading = _obj(baseline.get("evaluation"))
+    trace = _obj(_obj(reading.get("diagnostics")).get("information_trace"))
+    names = objective.get("information_columns")
+    if names is None or not trace:
+        return None
+    if (
+        reading.get("passes") is not True
+        or reading.get("exact") is not True
+        or not isinstance(names, list)
+        or not 2 <= len(names) <= 9
+        or any(not _token(col) or not _public_name(col) for col in names)
+        or len(set(names)) != len(names)
+        or names[-1] != "original_output"
+        or type(trace.get("version")) is not int
+        or trace["version"] != 1
+        or trace.get("columns") != names
+    ):
+        return {"status": "unavailable", "reason": "trace_contract_mismatch"}
+    study = information_study(trace.get("rows"), quality_limits(objective).get("max"))
+    if study["status"] != "observed":
+        return study
+    if study["coverage"]["signal_columns"] != len(names) - 1:
+        return {"status": "unavailable", "reason": "trace_contract_mismatch"}
+    return {
+        **study,
+        "columns": list(names[:-1]),
+        "state_interfaces": state_interfaces(trace["rows"], study),
+    }
+
+
+def model_state(state, *, research=False):
     """Produce detached safe inputs for Engine._request without touching the ledger."""
     objective = _project_source(
         {key: value for key, value in state["objective"].items() if key in _OBJECTIVE}
@@ -504,6 +555,10 @@ def model_state(state):
         _row(row, graph_nodes, measures, scopes, probes)
         for row in [baseline, *attempts]
     ]
+    if research:
+        study = _signal_study(baseline, state["objective"])
+        if study is not None:
+            public[0]["evaluation"]["diagnostics"]["information_study"] = study
     known = {row["id"]: row for row in public}
     for raw, row in zip(attempts, public[1:], strict=True):
         evidence = raw.get("designEvidence")

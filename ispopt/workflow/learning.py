@@ -772,6 +772,8 @@ _ROUTE_REASONS = (
     "unexplored_output_mechanism",
     "protect_sample_exact_frontier",
     "stalled_structure_diversification",
+    "joint_response_loss",
+    "parameter_binding_test",
 )
 _FAMILY_COUNTS = (
     "attempted",
@@ -864,7 +866,7 @@ def _route_direction(value):
     return summary
 
 
-def _route(plan, *, direct=False):
+def _route(plan, *, direct=False, research=False):
     plan = plan if isinstance(plan, dict) else {}
     autonomy = plan.get("autonomy")
     autonomy = autonomy if isinstance(autonomy, dict) and not direct else {}
@@ -893,6 +895,17 @@ def _route(plan, *, direct=False):
                 direction = _route_direction(experiment.get("direction"))
                 if direction is not None:
                     entry["direction"] = direction
+                if research:
+                    question = experiment.get("research_question")
+                    if isinstance(question, dict):
+                        entry["research_question"] = question
+                    elif "parameter_binding_test" in entry["reason_codes"]:
+                        entry["research_question"] = {
+                            "kind": "parameter_binding_test",
+                            "basis_id": parent,
+                            "test": experiment["task"],
+                            "falsifier": experiment["falsifier"],
+                        }
             slots.append(entry)
     coverage = _route_family_coverage(autonomy.get("family_coverage"))
     parents = plan.get("recommended_parents")
@@ -956,8 +969,29 @@ def _observations(rows, prior, baseline, direct):
     return observed
 
 
-def replay(run, group_id=None):
-    """Use a selected group's ledger to compare observed and re-planned routes."""
+def _retrospective_controls(prefix):
+    """Check observed controls directly, without dispatching a new route."""
+    from .research import _controls
+
+    rounds, attempts = prefix["rounds"], prefix["attempts"]
+    if not rounds:
+        return []
+    final_ids = {row["id"] for row in attempts if row["round"] == len(rounds)}
+    if not final_ids:
+        return []
+    controls = _controls(
+        {
+            "history": attempts,
+            "parents": [row for row in attempts if "graph" in row],
+            "baseline": prefix["baseline"],
+            "objective": prefix["objective"],
+        }
+    )
+    return [row for row in controls if row["child_id"] in final_ids]
+
+
+def replay(run, group_id=None, *, strategy=None):
+    """Compare observed routes with an offline replay of earlier development evidence."""
     from .experiment import DirectEngine, Experiment
     from .guidance import enrich_request
     from .model_context import model_state
@@ -968,12 +1002,18 @@ def replay(run, group_id=None):
     if manifest.get("version") != 1:
         raise ValueError("unsupported workflow ledger version")
     group = Experiment(run)._group(manifest, group_id)
-    identifier, strategy = group["id"], group["strategy"]
+    identifier, recorded_strategy = group["id"], group["strategy"]
     if not re.fullmatch(r"(?:single|system|direct)-[0-9]{2}", identifier):
         raise ValueError("invalid replay group directory")
-    direct = strategy == "direct"
+    if strategy not in (None, "research"):
+        raise ValueError("only the research strategy can be selected for replay")
+    direct = recorded_strategy == "direct"
+    if direct and strategy is not None:
+        raise ValueError("a direct group cannot be replayed with the research strategy")
+    replan_strategy = strategy or recorded_strategy
+    research = replan_strategy == "research"
     engine_type = DirectEngine if direct else Engine
-    engine = engine_type(run, None, planner(strategy))
+    engine = engine_type(run, None, planner(replan_strategy))
     ledger = _read_local(run, Path("groups") / identifier / "state.json")
     if ledger.get("version") != 1:
         raise ValueError("unsupported Engine ledger version")
@@ -993,7 +1033,10 @@ def replay(run, group_id=None):
         if recorded is not None and recorded["round"] != number:
             raise ValueError("replay requires consecutive completed rounds")
         request = engine._request(
-            model_state({**development, "rounds": rounds[:index], "attempts": prior})
+            model_state(
+                {**development, "rounds": rounds[:index], "attempts": prior},
+                research=research,
+            )
         )
         plan = request["plan"] if direct else enrich_request(request)["plan"]
         sent = provider_plans.get(number)
@@ -1003,7 +1046,7 @@ def replay(run, group_id=None):
                 attempts_by_round[number], prior, development["baseline"], direct
             )
         historical_route = _route(sent, direct=direct) if sent is not None else None
-        replanned_route = _route(plan, direct=direct)
+        replanned_route = _route(plan, direct=direct, research=research)
         row = {
             "round": number,
             "state": "observed" if recorded is not None else "unobserved",
@@ -1029,13 +1072,22 @@ def replay(run, group_id=None):
             row["replanned"]["development_memory"] = plan["development_memory"]
             if "operator_contracts" in plan:
                 row["replanned"]["operator_contracts"] = plan["operator_contracts"]
+        if research:
+            row["replanned"]["research"] = plan["research"]
         trace.append(row)
         if recorded is not None:
             prior.extend(attempts_by_round[number])
+    final_controls = []
+    if research and rounds:
+        final_controls = _retrospective_controls(
+            model_state({**development, "rounds": rounds, "attempts": prior})
+        )
     return {
         "version": 1,
         "group": identifier,
-        "strategy": strategy,
+        "strategy": recorded_strategy,
+        "recorded_strategy": recorded_strategy,
+        "replan_strategy": replan_strategy,
         "scope": "selected_group_development_replay",
         "claims": {
             "observed": "Outcomes are historical development measurements.",
@@ -1043,6 +1095,18 @@ def replay(run, group_id=None):
             "policy_effect": "Unmeasured. Replay provides no estimate of savings or new strategy performance.",
         },
         "rounds": trace,
+        **(
+            {
+                "retrospective": {
+                    "scope": "completed_development_without_new_recommendation",
+                    "through_round": len(rounds),
+                    "budget_exhausted": len(rounds) == development["limits"]["rounds"],
+                    "controls": final_controls,
+                }
+            }
+            if final_controls
+            else {}
+        ),
     }
 
 
@@ -1102,9 +1166,122 @@ def _markdown_route_evidence(label, route):
     return lines
 
 
+def _markdown_controls(controls):
+    lines = []
+    for row in controls:
+        responses = ", ".join(
+            f"`{reading['measure']}` {reading['reading']} / {reading['limit']}"
+            if reading["reading"] is not None
+            else f"`{reading['measure']}` unmeasured"
+            for reading in row["responses"]
+        )
+        lines.append(
+            f"- `{row['parent_id']}` → `{row['child_id']}` · "
+            f"{row['control'].replace('_', ' ')} · {row['verdict'].replace('_', ' ')}"
+            + (
+                f" · development readings and lower bounds {responses}"
+                if responses
+                else ""
+            )
+        )
+    return lines
+
+
+def _markdown_research(replanned):
+    research = replanned["research"]
+    lines = ["### Replanned research", ""]
+    for slot in replanned["recommendation"]["slots"]:
+        if question := slot.get("research_question"):
+            lines.append(
+                f"- Slot {slot['slot']} · {question['kind'].replace('_', ' ')} · "
+                f"{question['test']}"
+            )
+    if test := research.get("controlled_test"):
+        binding = test["binding"]
+        lost = ", ".join(
+            f"`{item['measure']}` {item['original']} → {item['observed']} (minimum {item['limit']})"
+            for item in test["response_losses"]
+        )
+        lines.append(
+            f"- Controlled hypothesis on `{test['parent_id']}` · "
+            f"`{binding['source_node']}.{binding['field']}` → "
+            f"`{binding['target_node']}.{binding['field']}` · "
+            f"restore {binding['candidate_value']} → {binding['reference_value']} · {lost}"
+        )
+    for item in research["source_math"]["items"][:2]:
+        text = (
+            f"- Source arithmetic `{item['node']}` · {item['kind'].replace('_', ' ')}"
+        )
+        if witness := item.get("rounding_witness"):
+            text += (
+                f" · synthetic local rounding result {witness['original_result']} → "
+                f"{witness['alternative_result']}"
+            )
+        lines.append(text)
+    for join in research["declared_stream_joins"][:2]:
+        lines.append(
+            f"- Declared stream join `{join['node']}` · "
+            + ", ".join(f"`{name}`" for name in join["streams"])
+        )
+    study = research.get("information_study") or {}
+    if study.get("status") == "observed":
+        lines.append(
+            f"- Information study · {study['coverage']['rows']} supplied development "
+            f"rows · {study['exact']['minimal_count']} inclusion-minimal exact subsets "
+            "not refuted by these rows."
+        )
+        for label in ("exact", "bounded"):
+            track = study.get(label)
+            if track and (witness := track.get("conflict")):
+                columns = ", ".join(study["columns"][i] for i in witness["columns"])
+                lines.append(
+                    f"  - {label.capitalize()} sample conflict on {columns or 'no signals'} · "
+                    f"minimum possible worst-case error {witness['minimum_worst_case_error']} "
+                    f"exceeds {track['max_error']}."
+                )
+            for cut in study.get("state_interfaces", {}).get(label, []):
+                encoded = ", ".join(study["columns"][i] for i in cut["encoded"])
+                retained = ", ".join(study["columns"][i] for i in cut["retained"])
+                ordered = cut["interval_state_minimum"]
+                n = cut["distinct_states"]
+                lines.append(
+                    f"  - {label.capitalize()} code for {encoded} with {retained} retained · "
+                    f"{cut['clique_lower_bound']}–{cut['coloring_upper_bound']} states "
+                    f"on this trace · {cut['tested_pairs']}/{n * (n - 1) // 2} pairs compared"
+                    + (f" · minimum {ordered} contiguous intervals" if ordered else "")
+                )
+    if schedule := research.get("schedule_study"):
+        cells = ", ".join(
+            f"{name} {cell['id']} ({cell['status']})" if cell else f"{name} missing"
+            for name, cell in schedule["cells"].items()
+        )
+        lines.append(f"- Computation and storage · {schedule['status']} · {cells}")
+        for key, change in schedule["contrasts"].items():
+            lines.append(f"  - {key.replace('_', ' ')} · {change:+} proxy units")
+    for item in research["contrasts"]["parent_transitions"][:2]:
+        for gate in item["gate_comparisons"]:
+            if gate["status"] not in ("recovered", "still_failed", "new_failure"):
+                continue
+            lines.append(
+                f"- Prior contrast `{item['parent_id']}` → `{item['child_id']}` "
+                f"({item['attribution']}) · `{gate['measure']}` "
+                f"{gate['before']} → {gate['after']} · {gate['status'].replace('_', ' ')}"
+                + (
+                    " · peak moved"
+                    if gate.get("peak_positions", {}).get("status") == "moved"
+                    else ""
+                )
+            )
+    lines.extend(_markdown_controls(research["previous_controls"]))
+    return [*lines, ""]
+
+
 def markdown(report):
     result = [
         f"# Development replay for {report['group']}",
+        "",
+        f"Recorded strategy — `{report.get('recorded_strategy', report['strategy'])}`",
+        f"Replanned strategy — `{report.get('replan_strategy', report['strategy'])}`",
         "",
         *(report["claims"].values()),
         "",
@@ -1152,6 +1329,24 @@ def markdown(report):
                 "quality failures have a recorded witness."
             )
             result.append("")
+        if "research" in replanned:
+            result.extend(_markdown_research(replanned))
+    if terminal := report.get("retrospective"):
+        result.extend(
+            [
+                f"## Retrospective controls through round {terminal['through_round']}",
+                "",
+                "Completed development evidence only."
+                + (
+                    " The proposal budget is exhausted."
+                    if terminal["budget_exhausted"]
+                    else ""
+                ),
+                "",
+                *_markdown_controls(terminal["controls"]),
+                "",
+            ]
+        )
     return "\n".join(result).rstrip()
 
 
@@ -1159,10 +1354,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="ispopt.workflow replay")
     parser.add_argument("run", type=Path)
     parser.add_argument("--group")
+    parser.add_argument(
+        "--strategy", choices=("research",), help="replan a guided group offline"
+    )
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
     args = parser.parse_args(argv)
     try:
-        report = replay(args.run, args.group)
+        report = replay(args.run, args.group, strategy=args.strategy)
     except (KeyError, ValueError, OSError) as error:
         parser.error(str(error))
     print(markdown(report) if args.format == "markdown" else dump(report))

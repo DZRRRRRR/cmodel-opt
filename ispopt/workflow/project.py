@@ -18,6 +18,7 @@ ASSETS = frozenset(
 STRATEGIES = {
     "direct": None,
     "released": "ispopt.explore.planner",
+    "research": "ispopt.workflow.research",
     "planner-b": "benchmark.explore_ab.planner_b",
     "planner-c": "benchmark.explore_ab.planner_c",
 }
@@ -158,6 +159,20 @@ class Project:
             released = STRATEGIES["released"]
             paths["planner:released"] = module_path(released)
             paths[f"planner:{self.strategy}"] = module_path(STRATEGIES[self.strategy])
+            if self.strategy == "research":
+                for component in (
+                    "contrasts",
+                    "source_math",
+                    "parameter_flow",
+                    "information",
+                    "state_codes",
+                    "model_context",
+                    "runtime",
+                    "factorial",
+                ):
+                    paths[f"planner:{component}"] = module_path(
+                        f"ispopt.workflow.{component}"
+                    )
         hashes = {}
         seen = {}
         for role, path in sorted(paths.items()):
@@ -177,7 +192,7 @@ class Project:
         if not self.plugin:
             from ispopt.explore.matf import Matf
 
-            return Matf()
+            return Matf(research=self.strategy == "research")
         if not trust_plugin:
             raise ValueError(
                 "a trusted local adapter requires --trust-local-adapter at init"

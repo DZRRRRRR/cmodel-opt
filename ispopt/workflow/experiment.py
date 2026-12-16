@@ -18,6 +18,7 @@ from ispopt.explore.engine import (
     commit_seed,
     fingerprint,
     read_json,
+    without_research_metadata,
 )
 
 from .project import Project, planner
@@ -27,7 +28,7 @@ def _visible(row, *, graph=False):
     fields = ("id", "parent", "round", "slot", "status", "category", "duplicate_of")
     data = {key: row[key] for key in fields if key in row}
     if graph:
-        data["graph"] = row["graph"]
+        data["graph"] = without_research_metadata(row["graph"])
     evaluation = row.get("evaluation", {})
     data["evaluation"] = {
         key: evaluation[key]
@@ -56,13 +57,22 @@ class DirectEngine(Engine):
                 "objective": {
                     k: v
                     for k, v in common["objective"].items()
-                    if k != "operator_contracts"
+                    if k not in ("operator_contracts", "information_columns")
                 },
                 "baseline": _visible(common["baseline"], graph=True),
                 "parents": [_visible(row, graph=True) for row in parents],
                 "history": [_visible(row) for row in history[-MAX_HISTORY_CONTEXT:]],
             },
         }
+
+
+class ResearchEngine(Engine):
+    """Apply the same private-data projection for a manual research request."""
+
+    def _request(self, state):
+        from .model_context import model_state
+
+        return super()._request(model_state(state, research=True))
 
 
 class CachedBaseline:
@@ -192,7 +202,9 @@ class Experiment:
         if readonly:
             return Engine(group_dir, adapter)
         plan = planner(group["strategy"])
-        cls = DirectEngine if group["strategy"] == "direct" else Engine
+        cls = {"direct": DirectEngine, "research": ResearchEngine}.get(
+            group["strategy"], Engine
+        )
         return cls(group_dir, adapter, plan)
 
     def _group(self, metadata, identity):

@@ -345,6 +345,7 @@ class CheckedAdapter:
                         assurance.development_checks(reading, self.controls),
                         probe_observations(reading),
                         assurance.gate_outcomes({"evaluation": reading}),
+                        reading.get("diagnostics", {}).get("information_trace"),
                     ]
                 )
 
@@ -429,7 +430,9 @@ class _Monitored:
     def _request(self, state):
         # Sanitize *before* the planner constructs any recommendations. Scrubbing
         # history afterwards alone leaves its copies of adapter errors exposed.
-        projected = model_state(state)
+        projected = model_state(
+            state, research=getattr(self.planner, "study_information", False)
+        )
         result = super()._request(projected)
         objective = result["context"]["objective"]
         result["response_schema"] = deepcopy(result["response_schema"])

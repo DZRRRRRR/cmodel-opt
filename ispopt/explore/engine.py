@@ -8,6 +8,7 @@ import json
 from math import isfinite
 import os
 from pathlib import Path
+import re
 import secrets
 import tempfile
 
@@ -20,6 +21,21 @@ MAX_ROUNDS = 20
 MAX_BATCH = 8
 MAX_HISTORY_CONTEXT = 12
 MAX_PARENT_CONTEXT = 4
+
+
+def without_research_metadata(value):
+    """Remove private trace fields even inside adapter-specific source metadata."""
+    if isinstance(value, dict):
+        return {
+            key: without_research_metadata(item)
+            for key, item in value.items()
+            if not isinstance(key, str)
+            or re.sub("[^a-z0-9]", "", key.casefold())
+            not in ("informationtrace", "informationcolumns", "informationstudy")
+        }
+    if isinstance(value, list):
+        return [without_research_metadata(item) for item in value]
+    return value
 
 
 class EvaluationBlocked(ValueError):
@@ -319,6 +335,10 @@ class Engine:
         }
         dev_context = context["objective"].get("development", {})
         dev_context.pop("seed", None)
+        # Neutral and legacy manual adapters may also carry research data.
+        # Only the research planner's separately projected baseline receives
+        # the computed study. No public task description contains trace fields.
+        context = without_research_metadata(context)
         if self.planner is None:
             from .planner import plan
 
@@ -334,6 +354,30 @@ class Engine:
         ):
             if "evaluation" in original:
                 row["evaluation"] = deepcopy(original["evaluation"])
+        if not getattr(planner, "study_information", False):
+            planner_context = without_research_metadata(planner_context)
+        # Some strategies need to inspect the code of a measured failure BEFORE
+        # recommending a repair. Resolve IDs against this group's earlier graphs
+        # only. Keep full diagnostics in history, never in the transmitted parents.
+        select = getattr(planner, "select_graphs", None)
+        if callable(select):
+            available_ids = [
+                name
+                for name, row in available.items()
+                if row.get("round", round_number) < round_number
+            ]
+            requested = select(
+                {**planner_context, "available_graph_ids": available_ids}
+            )
+            if not isinstance(requested, list) or any(
+                not isinstance(name, str) or name not in available_ids
+                for name in requested
+            ):
+                raise ValueError("planner requested an unavailable development graph")
+            ids = list(dict.fromkeys(requested))[:MAX_PARENT_CONTEXT]
+            planner_context["parents"] = [
+                deepcopy(brief_row(available[name], True)) for name in ids
+            ]
         proposal_plan = planner(planner_context)
         if not isinstance(proposal_plan, dict):
             raise ValueError("planner must return a JSON object")
@@ -352,9 +396,9 @@ class Engine:
                 ]
             )
         )
-        context["parents"] = [
-            brief_row(available[name], True) for name in ids[:MAX_PARENT_CONTEXT]
-        ]
+        context["parents"] = without_research_metadata(
+            [brief_row(available[name], True) for name in ids[:MAX_PARENT_CONTEXT]]
+        )
         keep = set(ids[:MAX_PARENT_CONTEXT])
         history = context["history"]
         context["history"] = [

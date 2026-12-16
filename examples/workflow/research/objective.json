@@ -1,0 +1,8 @@
+{
+  "graph": {
+    "input_frames": ["current", "guide_delta"],
+    "input_ranges": {"current": [0, 1014], "guide_delta": [-3, 3]}
+  },
+  "information_columns": ["current", "guide_delta", "original_output"],
+  "quality_limits": {"max": 5}
+}

@@ -7,7 +7,7 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     command = argv[0] if argv else None
     if command in ("-V", "--version"):
-        print("ispopt.workflow 2.0.0")
+        print("ispopt.workflow 2.1.0")
         return 0
     if command in ("-h", "--help"):
         print(
@@ -18,6 +18,7 @@ def main(argv=None):
             "  auto RUN             Execute or resume the frozen autonomous workflow.\n"
             "  inspect RUN          Observe saved progress and blockers without waiting.\n"
             "  verify               Validate the proof for a completed delivery.\n"
+            "  research             Analyze source structure and optional development signals offline.\n"
             "  replay               Review or replay recorded workflow learning.\n"
             "  promote MATRIX       Check strategy promotion and rollback evidence.\n"
             "Use --version for the CLI version and COMMAND --help for options.\n"
@@ -39,6 +40,11 @@ def main(argv=None):
         from .learning import main as learning_main
 
         return learning_main(argv[1:])
+
+    if command == "research":
+        from .research_cli import main as research_main
+
+        return research_main(argv[1:])
 
     if command == "promote":
         from .promotion import main as promotion_main
