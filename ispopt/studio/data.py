@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from .evolution import build_evolution, proposal_evidence
+from .research import group_research
 from .review import attempt_review, case_review, proposal_topics
 from ispopt.workflow.acceptance import classify_acceptance, positive_samples
 
@@ -556,6 +557,7 @@ def _group(state, group, baseline_graph, names, audit, baseline):
         )
         rows[row["id"]] = row
     result["evolution"] = build_evolution(result, baseline)
+    result["research"] = group_research(state, names)
     return result
 
 
@@ -924,6 +926,8 @@ _AUTO_DECISION_REASONS = (
     "thin_quality_margin",
     "unexplored_output_mechanism",
     "protect_sample_exact_frontier",
+    "joint_response_loss",
+    "parameter_binding_test",
 )
 _AUTO_EVENTS = (
     "prepared",
@@ -988,7 +992,7 @@ _AUTO_PROBES = (
     "texture_mild_reference",
     "border_and_impulse",
 )
-_STRATEGIES = ("direct", "released", "planner-b", "planner-c", "autonomous")
+_STRATEGIES = ("direct", "released", "planner-b", "planner-c", "autonomous", "research")
 _UNREAD = object()
 
 

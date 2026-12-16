@@ -195,6 +195,7 @@ function render() {
   write("footer-source", [project.id, project.source, "Studio JSON v" + dataset.version].filter(Boolean).join(" · "));
   write("search-summary", armLabel(group) + " · " + group.attempts.length + " 个候选");
   renderAutonomy();
+  StudioResearch.render({group, attempt: state.attempt});
   StudioRunEvidence.render({
     project, group, attempt: state.attempt,
     onGroup: useGroup,
@@ -1607,6 +1608,8 @@ const autonomyRoutes = {
 const autonomyReasons = {
   no_lower_cost_exact_anchor:"此前没有降成本且在开发样本上逐位一致的候选",
   low_cost_narrow_gate_failure:"有较低代理成本的候选，仅少量开发画质门槛未满足",
+  joint_response_loss:"多项开发探针共同失去响应，可检验是否存在共因",
+  parameter_binding_test:"融合路径疑似丢失核参数绑定，可用单变量实验检验",
   localized_structure_failure:"已有结构失败可定位到局部",
   repeated_development_gate:"开发数据重复触发同一画质门槛",
   recent_wasted_slots:"近期出现重复或无效提交",
@@ -1625,7 +1628,7 @@ const autonomyBlocks = {
   request_changed:"本轮请求与已冻结记录不一致",delivery_invalid:"交付包校验不通过"
 };
 const autonomyStrategies = {
-  direct:"直接提案",released:"闭环策略", "planner-b":"规划器 B","planner-c":"规划器 C",autonomous:"自主闭环"
+  direct:"直接提案",released:"闭环策略", "planner-b":"规划器 B","planner-c":"规划器 C",autonomous:"自主闭环",research:"算法研究"
 };
 const autonomyEvents = {
   prepared:"冻结启动授权",started:"启动自动优化",provider_attempt:"发起提案调用",provider_result:"提案调用返回",

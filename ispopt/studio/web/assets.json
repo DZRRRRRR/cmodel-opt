@@ -1,4 +1,4 @@
 {
-  "styles": ["styles.css", "quality.css", "run-evidence.css"],
-  "scripts": ["quality-math.js", "quality-input.js", "quality-viewer.js", "run-evidence.js", "app.js"]
+  "styles": ["styles.css", "quality.css", "run-evidence.css", "research.css"],
+  "scripts": ["quality-math.js", "quality-input.js", "quality-viewer.js", "run-evidence.js", "research.js", "app.js"]
 }

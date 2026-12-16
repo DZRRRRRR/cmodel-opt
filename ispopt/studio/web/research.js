@@ -1,0 +1,523 @@
+"use strict";
+
+const StudioResearch = (() => {
+  const kinds = {
+    linear_kernel:"线性核",separable_kernel:"可分离核",already_separated:"已分轴",intermediate_rounding:"中途舍入"
+  };
+  const attribution = {
+    single_node:"改动限于单节点",compound:"多处联动，无法单独归因",unattributable:"缺少足够改动证据"
+  };
+  const fields = {
+    body:"算式",inputs:"输入端口",ports:"端口",storage:"存储",bits:"位宽",signed:"符号",
+    level:"尺度",kind:"类型",t:"核参数 t",coord:"坐标映射"
+  };
+  const measurements = {
+    total:"总代价代理",logic:"逻辑",memory:"存储",routing:"布线",traffic:"访存",
+    lanes:"并行通道",cycles_per_frame_proxy:"每帧周期代理",peak_replicated_cache_bits:"复制缓存峰值（bit）",
+    mae:"MAE",p99:"P99",max:"最大误差",all_vs_original_mae:"整体 MAE",
+    pixel_vs_original_p99:"像素误差 P99",pixel_vs_original_max:"像素最大误差",
+    scene_vs_original_mae:"场景 MAE",clean_scene_mae_regression:"对干净参考的误差回归",
+    static_region_mae_regression:"静态区误差回归",motion_region_mae_regression:"运动区误差回归",
+    motion_ghost_regression:"拖影误差回归",read_noise_rmse_vs_input_ratio:"读噪 RMSE 比值",
+    static_reference_min_response:"静态参考响应",moving_patch_min_low_response:"低运动局部响应",
+    coarse_intervention_min_changed_pixels:"粗层干预后的变化像素",moving_patch_max_retention:"移动块残留",flash_max_response:"闪光响应"
+  };
+  const probes = {
+    motion_high:"高运动", motion_low:"低运动", border_and_impulse:"边界与脉冲",edge_shifted:"平移边缘",
+    edge_static:"静态边缘",flat_same:"相同平场",flat_mild_reference:"参考偏离平场",flash:"闪光",
+    ramp_opposite:"反向渐变",texture_static:"静态纹理",texture_mild_reference:"参考偏离纹理"
+  };
+  const scopes = {read_noise:"读出噪声",static_texture:"静态纹理",translation:"平移",reveal:"遮挡揭示",
+    local_motion:"局部运动",flash:"闪光",scene_cut:"切场",border:"边界"};
+  const gateStates = {
+    recovered:["恢复达标","good"],still_failed:["仍未达标","warn"],new_failure:["新增越界","warn"],
+    not_retested:["候选无读数",""],parent_not_measured:["父版本无读数",""],measured_change:["实测变化","info"]
+  };
+  const roundingMethods = {none:"恒等",division:"C 整数除法",truncating_division:"C 整数除法",right_shift:"右移"};
+  const storage = {line:"行缓存",frame:"帧缓存",inline:"内联",auto:"自动"};
+  const operations = {added:"新增",removed:"移除",modified:"修改"};
+  const rivals = {other_fused_path_change:"同批融合中的其他算式或数据路径改动"};
+  const informationLimits = {
+    supplied_development_trace_only:"仅限已提供的原版开发轨迹",
+    singleton_buckets_do_not_test_conflicts:"同键只有一条样本时，无法检验输出冲突",
+    population_quality_and_equivalence_unverified:"总体画质与算法等价性待验证",
+    realization_and_cost_unmeasured:"尚未测量实现成本"
+  };
+
+  const asObject = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const asList = (value, cap = 8) => Array.isArray(value) ? value.slice(0,cap) : [];
+  const text = value => typeof value === "string" && value.trim() ? value.trim().slice(0,240) : null;
+  const number = value => Number.isFinite(value) ? value.toLocaleString("zh-CN",{maximumFractionDigits:5}) : null;
+  const label = (dictionary, key) => typeof key === "string" && Object.hasOwn(dictionary,key) ? dictionary[key] : null;
+  const named = (dictionary, key) => label(dictionary,key) ?? text(key);
+  const version = id => id === "original" ? "原版" : text(id);
+
+  function el(tag, value, className) {
+    const node = document.createElement(tag);
+    if (value != null) node.textContent = value;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function article(title, children, className = "") {
+    const content = children.filter(Boolean);
+    if (!content.length) return null;
+    const node = el("article", null, "research-column " + className);
+    node.append(el("h3",title), ...content);
+    return node;
+  }
+
+  function paragraph(value, className = "research-note") {
+    return value ? el("p",value,className) : null;
+  }
+
+  function changes(before, after) {
+    const a = number(before);
+    const b = number(after);
+    return a == null && b == null ? null : (a ?? "无读数") + " → " + (b ?? "无读数");
+  }
+
+  function range(value) {
+    const {min, max, minimum_bits: bits} = asObject(value);
+    return [min,max].every(Number.isFinite)
+      ? "[" + number(min) + ", " + number(max) + "]" + (Number.isFinite(bits) ? " · 至少 " + number(bits) + " bit" : "")
+      : null;
+  }
+
+  function rounding(value, stage) {
+    const {method, divisor, bias} = asObject(value);
+    if (!Number.isFinite(divisor) || !Number.isFinite(bias)) return null;
+    const sum = "Σ(wᵢ·pᵢ)" + (bias ? (bias < 0 ? " − " : " + ") + number(Math.abs(bias)) : "");
+    const formula = divisor === 1 ? sum : "(" + sum + ") / " + number(divisor);
+    return el("code",stage + "  " + formula + (divisor === 1 ? "" : "  ·  " + (named(roundingMethods,method) || "整数运算")),"research-formula");
+  }
+
+  function tapRow(raw) {
+    const row = asObject(raw);
+    const direction = row.axis === "x" ? "横向" : row.axis === "y" ? "纵向" : null;
+    if (!direction) return null;
+    const entries = asList(row.taps,24).filter(pair => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite));
+    if (entries.length) return el("code",direction + "  " +
+      entries.map(([offset,weight]) => (offset > 0 ? "+" : "") + offset + "↦" + weight).join("  "),"research-formula");
+    return Number.isSafeInteger(row.tap_count) ? paragraph(direction + " · " + row.tap_count + " 个抽头") : null;
+  }
+
+  function kernelTaps(raw) {
+    const values = asList(raw,24).filter(tap => Array.isArray(tap) && tap.length === 3 && tap.every(Number.isFinite));
+    return values.length
+      ? el("code",values.map(([y,x,w]) => "(" + y + "," + x + ")↦" + w).join("  "),"research-formula")
+      : null;
+  }
+
+  function witness(raw) {
+    const row = asObject(raw);
+    const alternative = label({insert_early_half_up_rounding:"提前半入舍入",defer_existing_first_rounding:"推迟首段舍入"},row.alternative);
+    if (!alternative) return null;
+    const area = el("div",null,"research-witness");
+    const effect = changes(row.original_result,row.alternative_result);
+    if (!effect || !Number.isFinite(row.background) || !Number.isFinite(row.replacement)) {
+      area.append(el("strong","有局部算术反例"),el("p","改动为" + alternative + "。该记录未公开输入与结果。"));
+      return area;
+    }
+    const offsets = asList(row.replacement_axis_offsets,2);
+    const location = offsets.length === 2 && offsets.every(Number.isFinite) ? "，轴偏移 (" + offsets.join(", ") + ")" : "";
+    area.append(el("strong","局部算术反例"), el("code",effect,"research-reading"),
+      el("p","底值 " + number(row.background) + "，单点替换为 " + number(row.replacement) + location + "。" + alternative + "后得到右侧结果。"));
+    return area;
+  }
+
+  function operationCost(raw) {
+    const data = asObject(raw);
+    const original = asObject(data.direct_per_output);
+    const split = asObject(data.separated_per_output_at_one_reused_intermediate);
+    const add = changes(original.adds,split.adds);
+    const multiply = changes(original.constant_multiplies,split.constant_multiplies);
+    return paragraph(add && multiply ? "点积计数  加法 " + add + " · 常数乘法 " + multiply + "（按中间量复用计）" : null);
+  }
+
+  function baselineItem(raw, open) {
+    const row = asObject(raw);
+    const name = text(row.node);
+    const kind = label(kinds,row.kind);
+    if (!name || !kind) return null;
+    const chain = [row.source,row.upstream,row.node].map(text).filter(Boolean).join(" → ");
+    const alternative = witness(row.rounding_witness);
+    const intermediate = range(asObject(row.intermediate_range).output) || range(row.intermediate);
+    const content = [rounding(row.intermediate_rounding,"首段"), rounding(row.rounding,"输出"),
+      ...asList(row.axes,2).map(tapRow), kernelTaps(row.kernel), paragraph(intermediate ? "中间值 " + intermediate : null),
+      operationCost(row.cost_model), alternative].filter(Boolean);
+    if (!content.length) return null;
+    const details = el("details",null,"research-baseline-item");
+    details.open = open;
+    const summary = el("summary",null,"research-item-summary");
+    summary.append(el("code",chain),el("span",kind,"research-kind"));
+    details.append(summary,...content);
+    return details;
+  }
+
+  function columnSet(value) {
+    if (!Array.isArray(value) || value.length > 8 || !value.every(i => Number.isSafeInteger(i) && i >= 0 && i < 8)) return null;
+    return value.length ? value.map(i => "列 " + i).join(" + ") : "空组合（常量输出）";
+  }
+
+  function informationTrack(raw, title) {
+    const track = asObject(raw);
+    if (!Number.isSafeInteger(track.max_error)) return null;
+    const block = el("section",null,"research-info-track");
+    block.append(el("strong",title + " · 最大误差门槛 " + number(track.max_error)));
+    const conflict = asObject(track.conflict);
+    const conflictingColumns = columnSet(conflict.columns);
+    if (conflictingColumns && Number.isSafeInteger(conflict.minimum_worst_case_error)) {
+      const detail = el("div",null,"research-info-conflict");
+      detail.append(el("strong",conflictingColumns + " · 冲突误差下界 " + number(conflict.minimum_worst_case_error)));
+      const spread = number(conflict.output_gap);
+      const extraColumns = asList(conflict.distinguishing_columns).length ? columnSet(conflict.distinguishing_columns) : null;
+      const hint = paragraph([spread != null ? "同键输出差 " + spread : null,extraColumns ? "该反例可由 " + extraColumns + " 区分" : null].filter(Boolean).join(" · "));
+      if (hint) detail.append(hint);
+      block.append(detail);
+    }
+    const subsets = asList(track.minimal).flatMap(item => {
+      const row = asObject(item);
+      const columns = columnSet(row.columns);
+      const min = number(row.minimum_worst_case_error);
+      if (!columns || min == null) return [];
+      const counts = [Number.isSafeInteger(row.bucket_count) ? "同键桶 " + number(row.bucket_count) : null,
+        row.largest_bucket === 1 ? "全为单样本桶" : Number.isSafeInteger(row.largest_bucket) ? "最大桶 " + number(row.largest_bucket) + " 条" : null].filter(Boolean);
+      return [el("li",columns + " · 下界 " + min + (counts.length ? " · " + counts.join(" / ") : ""))];
+    });
+    if (subsets.length) {
+      const list = el("ul",null,"research-info-subsets");
+      list.append(...subsets);
+      const disclosure = el("details",null,"research-info-minimal");
+      disclosure.open = subsets.length <= 3;
+      const title = "样本未反驳的极小组合";
+      const count = Number.isSafeInteger(track.minimal_count) ? track.minimal_count : null;
+      disclosure.append(el("summary",title + (count == null ? "" : " · " + count + " 组")),list);
+      if (count > subsets.length) disclosure.append(paragraph("展开已记录的 " + subsets.length + " 组。"));
+      block.append(disclosure);
+    }
+    return block;
+  }
+
+  function stateInterfaces(raw) {
+    const study = asObject(raw);
+    const items = [["exact","逐位一致"],["bounded","有界近似"]].flatMap(([track,title]) =>
+      asList(study[track],2).flatMap(value => {
+        const cut = asObject(value);
+        const encoded = asList(cut.encoded).length ? columnSet(cut.encoded) : null;
+        const retained = Array.isArray(cut.retained) && !cut.retained.length ? "无保留列" : columnSet(cut.retained);
+        const {clique_lower_bound: lower, coloring_upper_bound: upper, distinct_states: states} = cut;
+        if (!encoded || !retained || ![lower,upper,states].every(Number.isSafeInteger) ||
+          !(1 <= lower && lower <= upper && upper <= states)) return [];
+        const row = el("div",null,"research-info-state");
+        const bound = lower === upper ? "样本上最少 " + number(lower) + " 个编码状态" :
+          "编码状态下界 " + number(lower) + " · 着色可行上界 " + number(upper);
+        const limit = Number.isSafeInteger(cut.max_error) ? "（最大误差 ≤ " + number(cut.max_error) + "）" : "";
+        const kept = cut.retained.length ? "保留 " + retained : retained;
+        row.append(el("strong",title + limit + " · " + encoded + " 编码 · " + kept + " · " + bound));
+        const total = states * (states - 1) / 2;
+        const coverage = Number.isSafeInteger(cut.tested_pairs) && cut.tested_pairs >= 0 && cut.tested_pairs <= total && total > 0
+          ? "同现对覆盖 " + number(cut.tested_pairs) + " / " + number(total) + "（" + number(100 * cut.tested_pairs / total) + "%）" : null;
+        const conflict = Number.isSafeInteger(cut.incompatible_pairs) ? "冲突 " + number(cut.incompatible_pairs) + " 对" : null;
+        const retainedStates = Number.isSafeInteger(cut.contexts) ? "保留列组合 " + number(cut.contexts) + " 种" : null;
+        const reused = Number.isSafeInteger(cut.reused_states) ? "跨组合复用 " + number(cut.reused_states) + " 个原状态" : null;
+        const interval = Number.isSafeInteger(cut.interval_state_minimum) ? "连续区间分区最少 " + number(cut.interval_state_minimum) + " 段" : null;
+        const note = paragraph([coverage,conflict,retainedStates,reused,interval].filter(Boolean).join(" · "));
+        if (note) row.append(note);
+        return [row];
+      })
+    );
+    if (!items.length) return null;
+    const area = el("section",null,"research-info-interfaces");
+    area.append(el("strong","编码状态与保留列"),...items);
+    return area;
+  }
+
+  function information(raw) {
+    const study = asObject(raw);
+    if (study.version !== 1 || study.status !== "observed") return null;
+    const exact = informationTrack(study.exact,"逐位一致");
+    const bounded = informationTrack(study.bounded,"有界近似");
+    if (!exact && !bounded) return null;
+    const coverage = asObject(study.coverage);
+    const counts = [[coverage.rows,"条样本"],[coverage.signal_columns,"个输入列"],
+      [coverage.subsets_examined,"个子集"],[coverage.full_signal_buckets,"个全列同键桶"]]
+      .flatMap(([value,name]) => Number.isSafeInteger(value) ? [number(value) + " " + name] : []);
+    const uniqueness = asList(coverage.one_to_one_columns).length ? columnSet(coverage.one_to_one_columns) : null;
+    const notes = asList(study.limitations).map(key => label(informationLimits,key)).filter(Boolean);
+    const area = el("section",null,"research-information");
+    area.append(el("h4","信息可辨识性"));
+    if (counts.length) area.append(paragraph(counts.join(" · ") + " · 列号从 0 开始"));
+    if (uniqueness) {
+      area.append(el("p",uniqueness + " 在样本中各自取值全不重复。无法用同键冲突检验这些单列，记住样本或得到零误差下界都不能证明泛化。","research-unique"));
+    }
+    area.append(...[exact,bounded,stateInterfaces(study.state_interfaces)].filter(Boolean));
+    if (notes.length) area.append(paragraph(notes.join("。") + "。"));
+    return area;
+  }
+
+  function gateName(raw) {
+    const g = asObject(raw);
+    const probe = named(probes,g.probe);
+    const measure = named(measurements,g.measure);
+    return [probe ? probe + "最大误差" : measure, !["overall","probe"].includes(g.scope) ? named(scopes,g.scope) : null].filter(Boolean).join(" · ");
+  }
+
+  function coordinates(value) {
+    return Array.isArray(value) && value.length === 2 && value.every(Number.isSafeInteger) ? "(" + value.join(", ") + ")" : null;
+  }
+
+  function gateList(raw) {
+    const list = el("ul",null,"research-gates");
+    for (const item of asList(raw,8)) {
+      const gate = asObject(item);
+      const name = gateName(gate);
+      const observed = changes(gate.before,gate.after);
+      const tag = label(gateStates,gate.status);
+      if (!name || !tag || !observed) continue;
+      const limit = number(gate.limit);
+      const reading = limit == null || !["min","max"].includes(gate.direction)
+        ? observed : observed + "  ｜  " + (gate.direction === "min" ? "≥ " : "≤ ") + limit;
+      const line = el("li",null,"research-gate");
+      line.append(el("strong",name),el("code",reading,"research-reading"),el("span",tag[0],"pill " + tag[1]));
+      const peak = asObject(gate.peak_positions);
+      const old = coordinates(peak.before);
+      const next = coordinates(peak.after);
+      if (old && next && ["same_position","moved"].includes(peak.status)) {
+        line.append(el("small",peak.status === "same_position" ? "同一峰值坐标 " + old : "峰值位置移动 " + old + " → " + next,"research-peak"));
+      } else if (old || next) {
+        line.append(el("small",(old ? "父版本峰 " + old : "候选峰 " + next) + " · 另一侧峰位置未记录","research-peak"));
+      }
+      list.append(line);
+    }
+    return list.childElementCount ? list : null;
+  }
+
+  function numerical(raw) {
+    const series = asObject(raw);
+    const values = Object.entries(measurements).flatMap(([key,name]) => {
+      const data = asObject(series[key]);
+      const reading = changes(data.before,data.after);
+      if (!reading) return [];
+      const item = el("span",null,"research-metric");
+      item.append(el("span",name),el("code",reading));
+      return [item];
+    });
+    if (!values.length) return null;
+    const strip = el("div",null,"research-metrics");
+    strip.append(...values);
+    return strip;
+  }
+
+  function fieldValue(value) {
+    return number(value) ?? (typeof value === "boolean" ? (value ? "是" : "否") : label(storage,value));
+  }
+
+  function isolatedField(raw) {
+    const item = asObject(raw);
+    const name = text(item.node);
+    const field = label(fields,item.field);
+    const before = fieldValue(item.before);
+    const after = fieldValue(item.after);
+    if (!name || !field) return null;
+    return name + " · " + field + (before != null && after != null ? "  " + before + " → " + after : "");
+  }
+
+  function graphChange(raw) {
+    const change = asObject(raw);
+    const rows = asList(change.locations,8).map(item => {
+      const location = asObject(item);
+      const action = label(operations,location.change);
+      const node = text(location.node);
+      if (!action || !node) return null;
+      const labels = asList(location.fields,12).map(field => label(fields,field)).filter(Boolean);
+      return action + " " + node + (labels.length ? " · " + labels.join("、") : "");
+    }).filter(Boolean);
+    if (change.output_changed === true) rows.push("输出节点变更");
+    if (change.node_order_changed === true) rows.push("共同节点顺序变更");
+    if (change.other_changes === true) rows.push("另有未展开字段");
+    if (!rows.length) return null;
+    const list = el("ul",null,"research-changes");
+    list.append(...rows.map(item => el("li",item)));
+    if (Number.isSafeInteger(change.location_count) && change.location_count > asList(change.locations).length) {
+      list.append(el("li","共 " + change.location_count + " 处节点改动","research-note"));
+    }
+    return list;
+  }
+
+  function comparison(raw, sibling = false) {
+    const row = asObject(raw);
+    const before = version(sibling ? row.left_id : row.parent_id);
+    const after = version(sibling ? row.right_id : row.child_id);
+    if (!before || !after) return null;
+    const nodes = graphChange(row.graph_change);
+    const resources = numerical(row.resource_changes);
+    const quality = numerical(row.quality_changes);
+    const gates = gateList(row.gate_comparisons);
+    const controls = asObject(row.controls);
+    const isolated = isolatedField(controls.isolated_field);
+    const basis = asObject(row.graph_change).basis;
+    const verdict = isolated ? "单字段对照" : label(attribution,row.attribution);
+    const context = [verdict, basis === "recorded_parent_delta" ? "依据记录中的父图差异" : null,
+      sibling && row.common_parent_id ? "共同父版本 " + version(row.common_parent_id) : null,
+      sibling && Number.isSafeInteger(controls.unchanged_node_count) ? controls.unchanged_node_count + " 个节点不变" : null].filter(Boolean);
+    const parts = [paragraph(context.join(" · ")),paragraph(isolated,"research-numbers"),nodes,resources,quality,gates].filter(Boolean);
+    if (!parts.length) return null;
+    const block = el(sibling ? "details" : "section",null,sibling ? "research-sibling" : "research-transition");
+    block.append(el(sibling ? "summary" : "h4",(sibling ? "同父对照" : "实际父图") + "  " + before + " → " + after),...parts);
+    return block;
+  }
+
+  function binding(raw) {
+    const row = asObject(raw);
+    const source = text(row.source_node);
+    const target = text(row.target_node);
+    const parameter = label(fields,row.field);
+    if (!source || !target || !parameter) return null;
+    const values = Number.isFinite(row.reference_value) && Number.isFinite(row.candidate_value)
+      ? "  " + changes(row.reference_value,row.candidate_value) : "";
+    const matches = Number.isSafeInteger(row.matched_contexts) ? " · " + row.matched_contexts + " 处局部算式匹配" : "";
+    return paragraph(source + " → " + target + " · " + parameter + values + matches,"research-numbers");
+  }
+
+  function retest(raw) {
+    const item = asObject(raw);
+    const name = gateName(item.gate);
+    if (!name) return null;
+    const locations = asList(item.locations,4).map(value => text(asObject(value).node)).filter(Boolean);
+    return paragraph("复测 " + name + (locations.length ? " · 涉及 " + [...new Set(locations)].join("、") : ""), "research-note");
+  }
+
+  function nextExperiment(raw) {
+    const row = asObject(raw);
+    const target = text(row.node);
+    const source = text(row.source_node);
+    const parameter = label(fields,row.field);
+    if (row.kind !== "parameter_binding_test" || !target || !source || !parameter) return null;
+    const value = number(row.reference_value);
+    const edit = "仅把 " + target + " 的" + parameter + " 设为" + (value == null ? " " + source + " 的绑定值" : " " + value) +
+      "，保留其余改动与开发门槛，和当前候选对照。";
+    const checks = asList(row.checks,6).map(gateName).filter(Boolean);
+    const alternative = label(rivals,row.rival);
+    const prediction = row.prediction === "all_checks_recover" ? "是否共同恢复达标。" : "是否恢复达标。";
+    const gates = asList(row.checks,6).map(item => {
+      const gate = asObject(item);
+      const name = gateName(gate);
+      const observed = number(gate.observed);
+      const limit = number(gate.limit);
+      if (name && observed != null && limit != null && ["min","max"].includes(gate.direction)) {
+        const original = number(gate.original);
+        return name + " " + observed + "（" + (original == null ? "" : "原版 " + original + " · ") +
+          "门槛 " + (gate.direction === "min" ? "≥ " : "≤ ") + limit + "）";
+      }
+      return null;
+    }).filter(Boolean);
+    const articles = [
+      paragraph(edit,"research-experiment"),
+      paragraph(checks.length ? "观察 " + [...new Set(checks)].join("、") + " " + prediction : null),
+      paragraph(gates.length ? gates.join(" · ") : null,"research-numbers"),
+      paragraph(alternative ? "竞争解释为" + alternative + "。单独恢复绑定后若仍越界，继续用单变量对照检验。" : null)
+    ].filter(Boolean);
+    const area = el("div",null,"research-next");
+    area.append(...articles);
+    return area;
+  }
+
+  function scheduleStudy(raw) {
+    const report = asObject(raw);
+    const status = label({
+      complete:"四格均通过开发门槛",
+      partial:"已有部分可比对照",
+      confounded:"算式与存储同时变化，现有读数无法拆分"
+    },report.status);
+    const cells = asObject(report.cells);
+    const contrasts = asObject(report.contrasts);
+    if (report.kind !== "schedule_factorial" || !status || !cells.A0 || !cells.B1) return null;
+
+    function cell(key) {
+      const reading = asObject(cells[key]);
+      const id = /^(original|c[0-9]{3,6})$/.test(reading.id) ? version(reading.id) : null;
+      if (!id) return el("td","缺测");
+      const cost = number(reading.cost);
+      const measured = reading.status === "passing" ? cost ?? "无成本读数" :
+        cost == null ? "未取得合格读数" : cost + "（未达标）";
+      return el("td",id + " · " + measured);
+    }
+
+    const table = el("table",null,"research-schedule-table");
+    const header = el("thead");
+    const title = el("tr");
+    title.append(...["计算版本","父版存储 0","候选存储 1"].map(value => el("th",value)));
+    header.append(title);
+    const grid = el("tbody");
+    for (const [row,name] of [["A","父版计算 A"],["B","候选计算 B"]]) {
+      const line = el("tr");
+      line.append(el("th",name),cell(row + "0"),cell(row + "1"));
+      grid.append(line);
+    }
+    table.append(header,grid);
+
+    const names = {
+      compute_at_0:"固定父版存储的计算差",
+      compute_at_1:"固定候选存储的计算差",
+      schedule_at_A:"固定父版计算的存储差",
+      schedule_at_B:"固定候选计算的存储差",
+      interaction:"交互项（两种存储下计算差之差）"
+    };
+    const differences = Object.entries(names).flatMap(([key,name]) => {
+      const value = number(contrasts[key]);
+      return value == null ? [] : [name + " " + (contrasts[key] > 0 ? "+" : "") + value];
+    });
+    return article("计算与存储四格对照",[
+      paragraph("已完成的同组开发记录 · " + status),
+      table,
+      differences.length ? paragraph("总代价代理差（后减前） · " + differences.join(" · ")) : null
+    ],"research-schedule");
+  }
+
+  function render({group,attempt} = {}) {
+    const panel = document.getElementById("research");
+    const link = document.getElementById("research-link");
+    const body = document.getElementById("research-body");
+    const caption = document.getElementById("research-context");
+    panel.hidden = true;
+    link.hidden = true;
+    body.replaceChildren();
+    caption.textContent = "";
+    const research = asObject(group?.research);
+    if (research.version !== 1 || research.status !== "observed") return;
+    const baselineData = asObject(research.baseline);
+    const baselineRows = asList(baselineData.items,8);
+    const firstWitness = baselineRows.findIndex(row => row?.rounding_witness);
+    const formulas = baselineRows.map((row,index) => baselineItem(row,index === 0 || index === firstWitness)).filter(Boolean);
+    const baseline = article(formulas.length ? "原版算式" : "原版研究",
+      [...formulas,information(baselineData.information_study)],"research-baseline");
+    const id = text(attempt?.id);
+    const candidates = asObject(research.candidates);
+    const selected = id && Object.hasOwn(candidates,id) ? asObject(candidates[id]) : {};
+    const transition = comparison(selected.parent_transition);
+    const peers = id ? asList(research.sibling_contrasts,16).filter(row => row?.left_id === id || row?.right_id === id) : [];
+    const bindings = asList(selected.parameter_bindings,4).map(binding).filter(Boolean);
+    const plannedChecks = new Set(asList(asObject(selected.next_experiment).checks,6).map(gateName));
+    const retests = asList(selected.retest_priorities,4).filter(row => !plannedChecks.has(gateName(row?.gate))).map(retest).filter(Boolean);
+    const experimentPlan = nextExperiment(selected.next_experiment);
+    const hypotheses = bindings.length || retests.length || experimentPlan ? el("section",null,"research-hypotheses") : null;
+    if (hypotheses) {
+      if (bindings.length) hypotheses.append(el("h4","可能的参数绑定损失"),...bindings);
+      if (experimentPlan || retests.length) {
+        hypotheses.append(el("h4",experimentPlan ? "下一实验 · 未测" : "下一轮复测"));
+        if (experimentPlan) hypotheses.append(experimentPlan);
+        if (retests.length) hypotheses.append(...retests);
+      }
+    }
+    const experiment = article("候选对照", [transition, hypotheses, ...peers.map(row => comparison(row,true))],"research-candidate");
+    const schedule = scheduleStudy(research.schedule_study);
+    if (!baseline && !experiment && !schedule) return;
+    body.append(...[baseline,experiment,schedule].filter(Boolean));
+    caption.textContent = [id ? "候选 " + id : "原版", research.retrospective ? "开发记录回看" : "开发证据", formulas.length ? "算式为静态分析" : null].filter(Boolean).join(" · ");
+    panel.hidden = false;
+    link.hidden = false;
+  }
+
+  return {render};
+})();
