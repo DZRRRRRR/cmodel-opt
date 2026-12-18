@@ -76,11 +76,125 @@ test("renders section through the shared selection and the standalone asset mani
   const manifest = JSON.parse(readFileSync(resolve(web,"assets.json"),"utf8"));
   assert.match(html,/id="research-link" href="#research" hidden/);
   assert.match(html,/id="research" class="panel research" aria-labelledby="research-title" hidden/);
-  assert.match(app,/StudioResearch\.render\(\{group, attempt: state\.attempt, onCandidate: openCandidateReview, quality: project\.quality\}\)/);
+  assert.match(app,/const prestudies = record\(project\.autonomy\?\.prestudy\)/);
+  assert.match(app,/const investigations = record\(project\.autonomy\?\.investigation\)/);
+  assert.match(app,/StudioResearch\.render\(\{\s*group, attempt: state\.attempt, onCandidate: openCandidateReview, quality: project\.quality,\s*prestudy: Object\.hasOwn\(prestudies,group\.id\) \? prestudies\[group\.id\] : null/);
   assert.match(app,/function openCandidateReview\(id\) \{\s*useAttempt\(id\)/);
   assert.ok(manifest.scripts.indexOf("research.js") < manifest.scripts.indexOf("app.js"));
   assert.notEqual(manifest.scripts.indexOf("research.js"),-1);
   assert.ok(manifest.styles.includes("research.css"));
+});
+
+test("shows the seven deep investigation stages, measured revisions and only actual round candidates", () => {
+  const {render,nodes} = fixture();
+  const group = {id:"single-01",attempts:[
+    {id:"c001",round:1},{id:"c002",round:2},{id:"LEAK_CANDIDATE",round:2}
+  ]};
+  const steps = ["understood","modeled","challenged","invented"].map((status,index) =>
+    ({index:index + 1,status,prompt:"LEAK_PROMPT"}));
+  const measured = {
+    index:5,id:"d1",status:"information_loss",source:"declared_subproblem",
+    checked:4096,domainSize:"4096",buckets:127,ambiguousBuckets:96,minimumWorstError:"1",
+    maxError:"1",tolerance:"0",repairBits:2,decoderViolation:false,witness:"LEAK_WITNESS",
+  };
+  const investigation = [
+    {round:1,stop:"fallback",steps:[{index:1,status:"invalid_response",error:"LEAK_ERROR"}],selected:["d1"]},
+    {round:2,stop:"concluded",steps:[
+      ...steps,measured,
+      {...measured,index:6,status:"supported",source:"source_exhaustive",ambiguousBuckets:0,
+        minimumWorstError:"0",maxError:"0",repairBits:null},
+      {...measured,index:7,id:"d2",status:"decoder_violation",source:"source_sampled",decoderViolation:true},
+      {index:8,status:"concluded"}
+    ],selected:["d1","d2","LEAK_SELECTION"]}
+  ];
+  const opened = [];
+  render({group,investigation,attempt:{id:"c002"},onCandidate:id => opened.push(id)});
+  const body = nodes.get("research-body");
+  const descendants = node => [node,...node.children.flatMap(descendants)];
+  assert.equal(nodes.get("research").hidden,false);
+  assert.match(nodes.get("research-context").textContent,/实施前深研记录/);
+  assert.match(body.textContent,/第 2 轮.*理解原理.*建立数学模型.*挑战设计假设.*发明多种替代原理.*数学推导与主动证伪.*筛选有价值的算法结构 d1.*进入现有工程实现与实验闭环/);
+  assert.match(body.textContent,/d1.*发现信息丢失.*歧义桶 96 \/ 127.*解码最坏误差下界 1.*低位修复建议.*最低 2 位/);
+  assert.match(body.textContent,/d1.*声明条件下获得支持.*原版参考穷举复核.*解码最坏误差下界 0/);
+  assert.match(body.textContent,/d2.*发现解码器依赖违例.*同一可见值下替代式输出不同/);
+  assert.match(body.textContent,/本轮工程候选 c002.*候选按实际轮次列出.*路线继承待工程记录确认.*下一步/);
+  assert.match(body.textContent,/第 1 轮.*深研回退.*理解原理 响应无效.*建立数学模型 暂无记录/);
+  assert.match(body.textContent,/整图等价性、开发画质与实现成本需由工程评测验证/);
+  assert.doesNotMatch(body.textContent,/LEAK_/);
+  const candidate = descendants(body).find(node => node.attributes["aria-label"] === "查看第 2 轮工程候选 c002");
+  assert.equal(candidate.attributes["aria-current"],"true");
+  candidate.onclick();
+  assert.deepEqual(opened,["c002"]);
+  render({group});
+  assert.equal(nodes.get("research").hidden,true);
+  assert.equal(body.textContent,"");
+});
+
+test("shows public pre-search calls, scoped formula checks, rankings, and declared candidate links", () => {
+  const {render,nodes} = fixture();
+  const group = {id:"theory",attempts:[
+    {id:"c001",prestudyRoute:"r3"},{id:"c002",prestudyRoute:"r2"},{id:"c003"},
+    {id:"LEAK_CANDIDATE",prestudyRoute:"r1"}
+  ]};
+  const hashes = {requestHash:"a".repeat(64),responseHash:"b".repeat(64)};
+  const prestudy = {
+    status:"ready",calls:2,
+    stages:[
+      {phase:"behavior",status:"completed",startedAt:"2026-12-19T05:59:59.127Z",
+        endedAt:"2026-12-19T06:00:00.127Z",durationMs:1000,...hashes,
+        usage:{inputTokens:23,responseBytes:190,unknown:"LEAK_USAGE"},prompt:"LEAK_PROMPT"},
+      {phase:"critique",status:"completed",startedAt:"2026-12-19T06:00:00.127Z",
+        endedAt:"2026-12-19T06:00:02.128Z",durationMs:2001,usage:{outputTokens:34}}
+    ],
+    routes:[
+      {id:"r1",status:"shortlisted",verdict:"advance",check:null,reason:"LEAK_REASON"},
+      {id:"r2",status:"contradicted",verdict:"advance",check:{status:"counterexample",
+        checked:4,domain_size:"4",max_error:"3",tolerance:"0",witness:"LEAK_WITNESS"}},
+      {id:"r3",status:"shortlisted",verdict:"advance",check:{status:"sampled_domain",
+        checked:4096,domain_size:"18446744073709551616",max_error:"0",tolerance:"0"}},
+      {id:"r4",status:"rejected",verdict:"reject",check:null}
+    ],selected:["r3","r1"]
+  };
+  const opened = [];
+  render({group,prestudy,attempt:{id:"c001"},onCandidate:id => opened.push(id)});
+  const body = nodes.get("research-body");
+  const descendants = node => [node,...node.children.flatMap(descendants)];
+  assert.equal(nodes.get("research").hidden,false);
+  assert.equal(nodes.get("research-link").hidden,false);
+  assert.match(nodes.get("research-context").textContent,/实施前预研记录/);
+  assert.match(body.textContent,/已生成路线建议.*记录模型调用 2 次/);
+  assert.match(body.textContent,/从输入输出推导.*调用完成.*开始 2026-12-19 05:59:59 UTC.*耗时 1,000 ms.*输入 token 23.*对照原版质疑.*输出 token 34/);
+  assert.match(body.textContent,new RegExp("请求 " + hashes.requestHash + ".*响应记录 " + hashes.responseHash));
+  assert.match(body.textContent,/r1.*入选第 2 位.*无局部算式读数/);
+  assert.match(body.textContent,/r2.*局部反例否决.*发现局部反例 · 已查 4 \/ 4 点 · 最大观察误差 3 · 声明容差 0/);
+  assert.match(body.textContent,/r3.*入选第 1 位.*已查 4,096 \/ 18,446,744,073,709,551,616 点.*候选申报.*c001/);
+  assert.match(body.textContent,/r4.*评审否决/);
+  assert.match(body.textContent,/抽样结论覆盖已测点.*整图等价性、画质和实现成本仍待验证/);
+  assert.match(body.textContent,/按声明的算法原理逐字关联，实际实现仍需核对/);
+  assert.doesNotMatch(body.textContent,/LEAK_|c002|c003/);
+  const candidate = descendants(body).find(node => node.attributes["aria-label"] === "查看申报路线 r3 的候选 c001");
+  assert.equal(candidate.attributes["aria-current"],"true");
+  candidate.onclick();
+  assert.deepEqual(opened,["c001"]);
+});
+
+test("shows pending or invalid pre-search stages without inventing outcomes and resets on group switch", () => {
+  const {render,nodes} = fixture();
+  const body = nodes.get("research-body");
+  render({group:{id:"before"},prestudy:{status:"pending",calls:0,stages:[],routes:[],selected:[]}});
+  assert.match(body.textContent,/等待预研.*记录模型调用 0 次/);
+  assert.doesNotMatch(body.textContent,/调用完成|路线筛选|候选申报/);
+  render({group:scenario(),prestudy:{status:"fallback",calls:1,stages:[
+    {phase:"behavior",status:"invalid_response",durationMs:6,responseHash:"LEAK_HASH"}
+  ],routes:[],selected:[]}});
+  assert.match(body.textContent,/预研回退.*记录模型调用 1 次.*从输入输出推导.*响应无效.*耗时 6 ms.*原版算式/);
+  assert.doesNotMatch(body.textContent,/对照原版质疑|路线筛选|LEAK_HASH/);
+  render({group:scenario()});
+  assert.doesNotMatch(body.textContent,/实施前预研|模型调用|候选申报/);
+  assert.match(body.textContent,/原版算式/);
+  render({group:{id:"legacy"}});
+  assert.equal(nodes.get("research").hidden,true);
+  assert.equal(body.textContent,"");
 });
 
 test("distinguishes actual parent, sibling control, probe recovery and moving peaks", () => {

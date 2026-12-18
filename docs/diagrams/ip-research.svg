@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 1140" width="1040" height="1140" role="img" aria-labelledby="title desc">
+ <title id="title">跨 IP 算法研究与工程验证闭环</title>
+ <desc id="desc">从功能、数学建模、假设挑战到多路线发明。局部反例触发研究内循环。只有经过筛选的机制进入工程，开发测量进入下一轮，留出只在锁定后打开。</desc>
+ <defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#376a92"/></marker>
+  <marker id="back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#167363"/></marker>
+  <style>
+   text{font-family:Arial,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',sans-serif;fill:#173252}
+   .title{font-weight:700;font-size:30px}.sub{font-size:16px;fill:#455e75}.name{font-weight:700;font-size:20px}.tag{fill:#2e6089;font-weight:700;font-size:15px}
+   .node{fill:#f1f6fc;stroke:#aac2d9}.hint{font-size:15px;fill:#246457}.green{fill:#146557}.amber{fill:#95541b}
+   .n{fill:#245781;font-weight:bold;font-size:19px}.arrow,.back{stroke:#376a92;fill:none;stroke-width:2;marker-end:url(#arrow)}
+   .back{stroke:#167363;marker-end:url(#back)}
+  </style>
+ </defs>
+ <rect width="1040" height="1140" fill="white" rx="16"/>
+ <text x="38" y="49" class="title">跨 IP 算法研究与工程验证闭环</text>
+ <text x="38" y="79" class="sub">适配器描述本模块的行为与限制。研究引擎统一管理证据、反例、竞争路线和交接。</text>
+ <rect x="40" y="102" width="960" height="72" rx="10" fill="#173652"/>
+ <text x="64" y="132" style="fill:#fff;font-size:18px;font-weight:bold">启动前一次冻结</text>
+ <text x="64" y="155" style="fill:#e4f1ff;font-size:16px">原版、接口、状态与 IQ　 /　开发与独立留出边界　 /　质量门槛　 /　吞吐与资源口径　 /　模型授权</text>
+ <path d="M375 174V202" class="arrow"/>
+ <path d="M375 288V315" class="arrow"/>
+ <path d="M375 401V428" class="arrow"/>
+ <path d="M375 514V541" class="arrow"/>
+ <path d="M375 627V654" class="arrow"/>
+ <path d="M375 754V781" class="arrow"/>
+ <path d="M375 867V894" class="arrow"/>
+ <path d="M375 980V1020" class="arrow"/>
+ <rect x="70" y="202" width="610" height="86" rx="10" class="node"/>
+ <text x="91" y="238" class="n">01</text><text x="141" y="237" class="name">理解原理</text>
+ <text x="141" y="265" class="sub">从输出追溯关键机制，区分源码事实、作用推断与未知项</text>
+ <rect x="70" y="315" width="610" height="86" rx="10" class="node"/>
+ <text x="91" y="351" class="n">02</text><text x="141" y="350" class="name">建立数学模型</text>
+ <text x="141" y="378" class="sub">绑定源节点与变量，固定定义域、参考式、状态和不变量</text>
+ <rect x="70" y="428" width="610" height="86" rx="10" class="node"/>
+ <text x="91" y="464" class="n">03</text><text x="141" y="463" class="name">挑战设计假设</text>
+ <text x="141" y="491" class="sub">给出竞争解释，构造可区分输入，预先说明怎样会被推翻</text>
+ <rect x="70" y="541" width="610" height="86" rx="10" class="node"/>
+ <text x="91" y="577" class="n">04</text><text x="141" y="576" class="name">发明多种替代原理</text>
+ <text x="141" y="604" class="sub">提出不同机制，说明能移除什么计算、存储或传输及新增代价</text>
+ <rect x="70" y="654" width="610" height="100" rx="10" fill="#e7f6f2" stroke="#7eafa4"/>
+ <text x="91" y="690" class="n green">05</text><text x="141" y="689" class="name green">数学推导与主动证伪</text>
+ <text x="141" y="716" class="sub">同一组可见信息能否对应不同的正确输出？</text>
+ <text x="141" y="738" class="sub">检验误差下界、隐藏依赖与替代式，修改后在原问题上重测</text>
+ <rect x="70" y="781" width="610" height="86" rx="10" fill="#fff6eb" stroke="#c9a178"/>
+ <text x="91" y="817" class="n amber">06</text><text x="141" y="816" class="name amber">筛选有价值的算法结构</text>
+ <text x="141" y="844" class="sub">比较至少两条已检验路线，只交接最近一次获支持的方案</text>
+ <rect x="70" y="894" width="610" height="86" rx="10" fill="#e7f6f2" stroke="#7eafa4"/>
+ <text x="91" y="930" class="n green">07</text><text x="141" y="929" class="name green">进入工程实现与实验闭环</text>
+ <text x="141" y="957" class="sub">改写与编译、真实父图对照、质量回归、资源分项和预测核验</text>
+ <path d="M680 924H981V241H680" class="back"/>
+ <rect x="709" y="300" width="250" height="180" rx="10" fill="#f1f8f6"/>
+ <text x="730" y="333" class="name green">工程反馈</text>
+ <text x="730" y="366" class="hint">本组已完成的开发测量</text>
+ <text x="730" y="393" class="hint">＋ 上轮研究结论和反例</text>
+ <text x="730" y="426" class="hint">解释预测落空的原因</text>
+ <text x="730" y="453" class="hint">回到原理和数学模型</text>
+ <path d="M680 718H922V616H696V665H680" class="back"/>
+ <text x="714" y="652" class="tag green">研究内循环</text>
+ <text x="714" y="678" class="hint">修复表示或换原理</text>
+ <text x="714" y="702" class="hint">固定参考式和定义域</text>
+ <path d="M680 824H713" class="arrow"/>
+ <rect x="714" y="781" width="245" height="86" rx="10" fill="#fff6eb" stroke="#c9a178"/>
+ <text x="731" y="815" class="tag amber">无入选或结论不完整</text>
+ <text x="731" y="843" class="sub">停止交接，保留研究记录</text>
+ <rect x="40" y="1020" width="960" height="86" rx="10" fill="#173652"/>
+ <text x="65" y="1055" style="fill:white;font-size:19px;font-weight:bold">开发结束后统一锁定　→　一次独立验收　→　保留或回退</text>
+ <text x="65" y="1083" style="fill:#e4f1ff;font-size:16px">留出不回流。局部检验只覆盖声明域内的已测点。成本代理与芯片综合结果分开报告。</text>
+</svg>

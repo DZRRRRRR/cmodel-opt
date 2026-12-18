@@ -63,6 +63,7 @@ class WorkflowBundleTests(unittest.TestCase):
                             self.assertIn(target, names)
                 for relative in (
                     "docs/studio/index.html",
+                    "docs/studio/prestudy.html",
                     "docs/studio/workflow-v2.html",
                     "docs/studio/preview.png",
                     "docs/studio/quality.png",
@@ -71,12 +72,39 @@ class WorkflowBundleTests(unittest.TestCase):
                     "docs/autonomy-validation.md",
                     "docs/autonomy-comparison.md",
                     "docs/algorithm-research.md",
+                    "docs/ip-research.md",
+                    "docs/diagrams/ip-research.mmd",
+                    "docs/diagrams/ip-research.svg",
+                    "examples/workflow/matf-deep-research.json",
+                    "examples/workflow/matf-prestudy.json",
                     "examples/workflow/matf-research.json",
                     "examples/workflow/research/graph.json",
                     "examples/workflow/research/objective.json",
                     "examples/workflow/research/trace.json",
                     "ispopt/workflow/research.py",
                     "ispopt/workflow/research_cli.py",
+                    "ispopt/workflow/prestudy.py",
+                    "ispopt/workflow/study_evidence.py",
+                    "ispopt/workflow/theory.py",
+                    "ispopt/workflow/theory_check.py",
+                    "ispopt/workflow/distinguish.py",
+                    "ispopt/workflow/foundation.py",
+                    "ispopt/workflow/investigation.py",
+                    "ispopt/workflow/investigation_evidence.py",
+                    "ispopt/workflow/oracle.py",
+                    "ispopt/workflow/research_notebook.py",
+                    "tests/test_workflow_deep_delivery.py",
+                    "tests/test_workflow_distinguish.py",
+                    "tests/test_workflow_foundation.py",
+                    "tests/test_workflow_investigation.py",
+                    "tests/test_workflow_investigation_evidence.py",
+                    "tests/test_workflow_oracle.py",
+                    "tests/test_workflow_research_notebook.py",
+                    "tests/test_workflow_prestudy.py",
+                    "tests/test_workflow_prestudy_delivery.py",
+                    "tests/test_workflow_study_evidence.py",
+                    "tests/test_workflow_theory.py",
+                    "tests/test_workflow_theory_check.py",
                     "ispopt/studio/research.py",
                     "tests/studio_research.test.js",
                     "docs/studio/evolution.schema.json",
@@ -136,6 +164,7 @@ class WorkflowBundleTests(unittest.TestCase):
                         )
                 for relative in (
                     "index.html",
+                    "prestudy.html",
                     "preview.png",
                     "quality.png",
                     "autonomy.png",
@@ -203,6 +232,43 @@ class WorkflowBundleTests(unittest.TestCase):
                     slot["design"]["falsifier_result"]["status"], "falsified"
                 )
                 self.assertEqual(slot["checks"]["failed"], [])
+                prestudy_html = bundle.read(
+                    prefix + "docs/studio/prestudy.html"
+                ).decode()
+                embedded = re.search(
+                    r'<script type="application/json" id="studio-data">(.*?)</script>',
+                    prestudy_html,
+                    re.DOTALL,
+                )
+                self.assertIsNotNone(embedded)
+                prestudy = json.loads(embedded[1])
+                self.assertEqual(html_document(prestudy, templates), prestudy_html)
+                (prestudy_case,) = prestudy["cases"]
+                self.assertEqual(prestudy_case["intent"], "smoke")
+                self.assertIn("脚本流程验收", prestudy_case["title"])
+                (investigation,) = prestudy_case["autonomy"]["investigation"][
+                    "single-01"
+                ]
+                self.assertEqual(investigation["selected"], ["d1"])
+                self.assertEqual(
+                    [step["status"] for step in investigation["steps"]],
+                    [
+                        "understood",
+                        "modeled",
+                        "challenged",
+                        "invented",
+                        "information_loss",
+                        "supported",
+                        "information_loss",
+                        "concluded",
+                    ],
+                )
+                self.assertEqual(
+                    prestudy_case["evidence"]["trace"]["investigation"]["single-01"],
+                    [investigation],
+                )
+                self.assertNotIn("PRESTUDY_", prestudy_html)
+                self.assertNotIn("DEEP_FIXTURE_", prestudy_html)
                 reports = {
                     name
                     for name in names
@@ -249,6 +315,7 @@ class WorkflowBundleTests(unittest.TestCase):
                 "inspect",
                 "verify",
                 "research",
+                "study",
                 "replay",
                 "promote",
             ):

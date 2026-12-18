@@ -62,6 +62,15 @@ RUNTIME = (
     "assurance.py",
     "model_context.py",
     "research.py",
+    "prestudy.py",
+    "study_evidence.py",
+    "theory.py",
+    "theory_check.py",
+    "foundation.py",
+    "oracle.py",
+    "distinguish.py",
+    "investigation.py",
+    "investigation_evidence.py",
     "research_agenda.py",
     "challenges.py",
     "../intcode.py",
@@ -274,6 +283,8 @@ def _matf_profile(state):
 
 def _task_card(run, manifest, identity, runtime, policy):
     from .promotion import qualification_profile
+    from .prestudy import policy_card
+    from .foundation import policy_card as deep_policy
 
     config = manifest["config"]
     group = manifest["groups"][0]["id"]
@@ -311,6 +322,16 @@ def _task_card(run, manifest, identity, runtime, policy):
         "mode": config["mode"],
         "intent": config["intent"],
         "selection": config["selection"],
+        **(
+            {"prestudy": policy_card(config["prestudy"])}
+            if "prestudy" in config
+            else {}
+        ),
+        **(
+            {"deepResearch": deep_policy(config["deepResearch"])}
+            if "deepResearch" in config
+            else {}
+        ),
         "provider": identity,
         "identity": _frozen_identity(manifest, first, runtime),
         "qualification": qualification,
@@ -519,11 +540,24 @@ def _cache_response(proposal):
 
 
 class GuidedProvider:
-    def __init__(self, provider, journal, group, direct):
+    def __init__(self, provider, journal, group, direct, prestudy=None, deep=None):
         self.provider = provider
         self.journal = journal
         self.group = group
         self.direct = direct
+        self.prestudy = prestudy
+        self.deep = deep
+
+    def _fresh_provider(self):
+        state = self.journal.state
+        try:
+            current, identity = _provider(state["provider"]["kind"])
+        except (OSError, ValueError):
+            raise Blocked("provider_unavailable") from None
+        if identity != state["provider"]:
+            raise Blocked("provider_changed")
+        _check_runtime(state)
+        return current
 
     def propose(self, request):
         state = self.journal.state
@@ -545,18 +579,55 @@ class GuidedProvider:
         )
         if retry > PROVIDER_FAILURE_LIMIT:
             raise Blocked("provider_retries_exhausted")
-        try:
-            current, identity = _provider(state["provider"]["kind"])
-        except (OSError, ValueError):
-            raise Blocked("provider_unavailable") from None
-        if identity != state["provider"]:
-            raise Blocked("provider_changed")
-        _check_runtime(state)
         sent = request
         if not self.direct:
             from .guidance import enrich_request
 
             sent = enrich_request(deepcopy(request))
+            if self.deep:
+                from .investigation import guide
+
+                try:
+                    guide(
+                        sent, self.deep, self.journal, self.group, self._fresh_provider
+                    )
+                    if not sent["plan"]["investigation"]["selected"]:
+                        raise Blocked("research_inconclusive")
+                except Blocked:
+                    raise
+                except (
+                    OSError,
+                    KeyError,
+                    ValueError,
+                    TypeError,
+                    IndexError,
+                    RecursionError,
+                    OverflowError,
+                ):
+                    raise Blocked("investigation_changed") from None
+            if round_number == 1 and self.prestudy is not None:
+                from .prestudy import guide
+
+                try:
+                    guide(
+                        sent,
+                        self.prestudy,
+                        self.journal,
+                        self.group,
+                        self._fresh_provider,
+                    )
+                except Blocked:
+                    raise
+                except (
+                    OSError,
+                    KeyError,
+                    ValueError,
+                    TypeError,
+                    RecursionError,
+                    OverflowError,
+                ):
+                    raise Blocked("prestudy_changed") from None
+        current = self._fresh_provider()
         details = {"group": self.group, "round": round_number, "retry": retry}
         self.journal.event(
             "provider_attempt",
@@ -600,6 +671,41 @@ class GuidedProvider:
 def _verify_round_origins(run, journal, metadata):
     state = journal.state
     events = state["events"]
+    if "deepResearch" in state["taskCard"] or any(
+        e["kind"] in ("investigation_attempt", "investigation_result") for e in events
+    ):
+        from .investigation import verify_records as verify_investigation
+
+        try:
+            if "deepResearch" not in state["taskCard"]:
+                raise ValueError
+            verify_investigation(run, state)
+        except (
+            OSError,
+            KeyError,
+            TypeError,
+            ValueError,
+            IndexError,
+            RecursionError,
+            OverflowError,
+        ):
+            raise Blocked("investigation_changed") from None
+    if "prestudy" in state["taskCard"] or any(
+        event["kind"] in ("prestudy_attempt", "prestudy_result") for event in events
+    ):
+        from .prestudy import verify_records
+
+        try:
+            verify_records(run, state)
+        except (
+            OSError,
+            KeyError,
+            TypeError,
+            ValueError,
+            RecursionError,
+            OverflowError,
+        ):
+            raise Blocked("prestudy_changed") from None
     phases = {event["kind"] for event in events}
     if (
         metadata["phase"] != "search"
@@ -724,12 +830,20 @@ def _record_rounds(journal, status):
                 ledger = read_json(
                     journal.path.parent / "groups" / key[0] / "state.json"
                 )
+                extra = {}
+                if key[1] == 1 and "prestudy" in state["taskCard"]:
+                    from .prestudy import declarations
+
+                    extra["prestudyDeclarations"] = declarations(
+                        journal.path.parent, state, key[0], ledger
+                    )
                 journal.event(
                     "round_completed",
                     "search",
                     group=key[0],
                     round=number,
                     evidenceHash=_round_evidence(ledger, number),
+                    **extra,
                 )
 
 
@@ -738,11 +852,26 @@ def _search(experiment, journal, provider, status, metadata):
     while True:
         _verify_round_origins(experiment.directory, journal, metadata)
         _record_rounds(journal, status)
+        if "deepResearch" in metadata["config"]:
+            from .investigation import reports
+
+            for timeline in reports(journal.state).values():
+                if (
+                    timeline
+                    and timeline[-1]["stop"] != "in_progress"
+                    and not timeline[-1]["selected"]
+                ):
+                    raise Blocked("research_inconclusive")
         group = min(status["groups"], key=lambda row: row["status"]["completed_rounds"])
         if group["status"]["completed_rounds"] >= budget:
             return
         wrapper = GuidedProvider(
-            provider, journal, group["id"], group["strategy"] == "direct"
+            provider,
+            journal,
+            group["id"],
+            group["strategy"] == "direct",
+            metadata["config"].get("prestudy"),
+            metadata["config"].get("deepResearch"),
         )
         for _ in range(PROVIDER_FAILURE_LIMIT):
             result = experiment.search("run", group["id"], wrapper, 1)
@@ -753,6 +882,9 @@ def _search(experiment, journal, provider, status, metadata):
                 "provider_unavailable",
                 "guidance_changed",
                 "request_changed",
+                "prestudy_changed",
+                "investigation_changed",
+                "research_inconclusive",
             ):
                 if result["provider_error"] == f"Blocked: {reason}":
                     raise Blocked(reason)
@@ -865,6 +997,23 @@ def _card_markdown(card):
         f"Provider {card['provider']['kind']} ({card['provider']['fingerprint']}).",
         f"Selection policy {card['selection']}. Cost unit {card['costUnit']}.",
         f"Budget {budget['rounds']} rounds × {budget['batch']} slots per group. Total {budget['totalSlots']} slots.",
+        *(
+            [
+                "Research precedes each candidate batch. Interpret the original, model its laws, challenge assumptions, and invent competing mechanisms.",
+                f"Each group uses up to four foundation calls and {card['deepResearch']['maxStepsPerRound']} research steps per round. Research uses no engineering slots.",
+                f"The approved behavior brief, projected source and prior development evidence are model-visible. Brief SHA-256 {card['deepResearch']['briefHash']}.",
+            ]
+            if "deepResearch" in card
+            else []
+        ),
+        *(
+            [
+                f"Independent research adds at most 2 model calls per group ({2 * len(card['groups'])} total) before the first candidate batch.",
+                f"The behavior call receives the approved brief and output limits. The critique sees the projected source. Brief SHA-256 {card['prestudy']['briefHash']}.",
+            ]
+            if "prestudy" in card
+            else []
+        ),
         f"IQ asset SHA-256 {card['assets']['iq']}. Quality asset SHA-256 {card['assets']['quality']}.",
         "",
         *[

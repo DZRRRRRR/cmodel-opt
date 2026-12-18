@@ -3,7 +3,7 @@
 const StudioRunEvidence = (() => {
   const stages = {
     N0:"规格冻结", N1:"基线复现", N2:"语义与图", N3:"成本热点",
-    N4:"提案调用", N5:"静态检查", N6:"局部探针", N7:"开发评测",
+    N4:"研究与提案调用", N5:"静态检查", N6:"局部探针", N7:"开发评测",
     N8:"双轨筛选", N9:"结构复核", N10:"全组锁定", N11:"独立验收"
   };
   const statuses = {passed:"通过",failed:"失败",blocked:"阻断",cancelled:"取消",unknown:"未记录"};
@@ -12,7 +12,7 @@ const StudioRunEvidence = (() => {
     not_measured:"未测量", invalid:"候选无效", duplicate:"重复候选", compile_failed:"编译失败",
     compile_error:"编译异常", quality_failed:"画质未达标", execution_error:"执行错误",
     evaluation_error:"评测异常", interrupted:"执行中断", timeout:"执行超时",
-    transport_error:"传输失败", invalid_measurement:"测量结果无效", infra_error:"执行环境异常",
+    transport_error:"传输失败", invalid_response:"响应无效", invalid_measurement:"测量结果无效", infra_error:"执行环境异常",
     missing_breakdown:"无资源分项测量", not_cheaper:"候选代理成本未低于原版",
     no_valid_graph:"未产出有效候选图", cost_mismatch:"独立评测成本与锁定值不一致",
     exact_required:"未达到锁定的逐位一致门槛", inconsistent_exact:"误差与逐位一致声明矛盾",
@@ -46,6 +46,17 @@ const StudioRunEvidence = (() => {
     distinct_splits:"数据划分分离",independent_holdout:"独立留出",sample_contract:"样本合同",
     numeric_quality_limits:"数值画质门槛",operator_semantics:"算子语义约束",structured_design:"结构化设计",
     required_regressions:"冻结的回归项",proxy_breakdown:"代理资源分项",cost_risk_bound:"成本风险上限"
+  };
+  const researchPreparation = ["理解原理","建立数学模型","挑战设计假设","发明多种替代原理"];
+  const researchOutcomes = {
+    understood:"已记录原理",modeled:"已记录数学模型",challenged:"已质疑设计假设",invented:"已记录替代原理",
+    information_loss:"发现信息丢失",decoder_violation:"发现解码器依赖违例",reference_mismatch:"参考式与原版读取不符",
+    arithmetic_mismatch:"发现算术反例",supported:"声明条件下获得支持",concluded:"已提交筛选",duplicate:"重复检验",
+    invalid_response:"响应无效",transport_error:"传输失败",interrupted:"执行中断"
+  };
+  const researchSources = {
+    source_exhaustive:"原版参考穷举复核",source_sampled:"原版参考抽样复核",
+    reference_mismatch:"原版参考复核不符",declared_subproblem:"模型声明的局部子问题"
   };
   const selections = new Map();
   const unavailable = "未记录";
@@ -108,9 +119,9 @@ const StudioRunEvidence = (() => {
     return value ? el("code",value) : null;
   }
 
-  function status(value) {
+  function status(value, label) {
     const state = known(statuses,value) ? value : "unknown";
-    return el("span",statuses[state],"evidence-status " + state);
+    return el("span",label ?? statuses[state],"evidence-status " + state);
   }
 
   function button(title, action, className) {
@@ -284,7 +295,8 @@ const StudioRunEvidence = (() => {
       const states = Object.keys(statuses).map(name =>
         [name,items.filter(item => (known(statuses,item.status) ? item.status : "unknown") === name).length]
       );
-      const counts = states.filter(([,count]) => count).map(([name,count]) => statuses[name] + " " + count);
+      const counts = states.filter(([,count]) => count).map(([name,count]) =>
+        (id === "N4" && name === "passed" ? "已完成" : statuses[name]) + " " + count);
       control.append(el("span",counts.length ? counts.join(" / ") : unavailable));
       tabs.append(control);
     }
@@ -295,11 +307,13 @@ const StudioRunEvidence = (() => {
       list.setAttribute("role","group");
       list.setAttribute("aria-label",stages[stage] + "节点记录");
       for (const node of stageRows) {
-        const label = [identifier(node.group) ?? "全组",identifier(node.candidateId)].filter(Boolean).join(" · ");
+        const call = researchCall(node);
+        const label = call ? call.title : [identifier(node.group) ?? "全组",
+          stage === "N4" ? "提案调用" : identifier(node.candidateId)].filter(Boolean).join(" · ");
         const control = button(label,() => select(stage,node.nodeId,node.nodeId),"evidence-node-choice");
         control.dataset.evidenceFocus = node.nodeId;
         control.setAttribute("aria-pressed",String(node === selected));
-        control.append(status(node.status));
+        control.append(status(node.status,call && node.status === "passed" ? "已记录" : null));
         list.append(control);
       }
       const goToParent = parent => {
@@ -318,6 +332,42 @@ const StudioRunEvidence = (() => {
       section.append(flow);
     }
     container.replaceChildren(section);
+  }
+
+  function publicDecimal(value) {
+    return typeof value === "string" && /^(?:0|[1-9][0-9]{0,19})$/.test(value)
+      ? value.replace(/\B(?=(\d{3})+(?!\d))/g,",") : null;
+  }
+
+  function researchCall(node) {
+    if (node.stage !== "N4") return null;
+    const data = object(node.artifacts);
+    const step = object(data.step);
+    const outcome = known(researchOutcomes,step.status);
+    if (outcome && Number.isInteger(step.index) && step.index >= 1 && step.index <= 16) {
+      const route = typeof step.id === "string" && /^d[1-8]$/.test(step.id) ? step.id : null;
+      const phase = researchPreparation[step.index - 1] ?? (step.status === "concluded" ? "筛选算法结构" : "数学检验");
+      return {
+        title:["深研第 " + step.index + " 步",phase,route].filter(Boolean).join(" · "), record:step,
+        facts:[
+          ["轮次",measurement(data.round)],["阶段结果",outcome],["参考范围",known(researchSources,step.source)],
+          ["已检验点",measurement(step.checked)],["声明域点数",publicDecimal(step.domainSize)],
+          ["歧义桶 / 总桶",Number.isSafeInteger(step.ambiguousBuckets) && Number.isSafeInteger(step.buckets)
+            ? number(step.ambiguousBuckets) + " / " + number(step.buckets) : null],
+          ["解码最坏误差下界",publicDecimal(step.minimumWorstError)],
+          ["替代式最大观察误差",publicDecimal(step.maxError)],["声明容差",publicDecimal(step.tolerance)],
+          ["已测点上的低位修复建议", measurement(step.repairBits," 位")],
+          ["同一可见值下替代式输出不同",step.decoderViolation === true ? "是" : null]
+        ]
+      };
+    }
+    const stage = object(data.stage);
+    const phase = known({behavior:"从输入输出推导",critique:"对照原版质疑"},stage.phase);
+    const disposition = known({completed:"调用完成",invalid_response:"响应无效",transport_error:"传输失败",interrupted:"执行中断"},stage.status);
+    if (!phase || !disposition) return null;
+    const selected = Array.isArray(data.selected) ? data.selected.filter(id => typeof id === "string" && /^r[1-4]$/.test(id)).slice(0,2) : [];
+    return {title:"预研 · " + phase,record:stage,facts:[["阶段结果",disposition],
+      ["入选路线",selected.join("、") || null]]};
   }
 
   function artifactFacts(stage, data) {
@@ -361,10 +411,17 @@ const StudioRunEvidence = (() => {
     const panel = el("article",null,"evidence-node-detail");
     panel.setAttribute("aria-live","polite");
     const tool = object(node.toolIdentity);
+    const call = researchCall(node);
     const heading = el("div",null,"evidence-node-heading");
-    heading.append(el("h4",node.stage + " · " + stages[node.stage]),status(node.status));
+    const title = call?.title ?? (node.stage === "N4" ? "提案调用" : stages[node.stage]);
+    heading.append(el("h4",node.stage + " · " + title),status(node.status,call && node.status === "passed" ? "已记录" : null));
     panel.append(heading);
     const data = object(node.artifacts);
+    const usage = object(call?.record.usage);
+    const values = call ? [...call.facts,["耗时",measurement(call.record.durationMs," ms")],
+      ["输入 token",measurement(usage.inputTokens)],["输出 token",measurement(usage.outputTokens)],
+      ["请求字节",measurement(usage.requestBytes)],["响应字节",measurement(usage.responseBytes)]
+    ].filter(([,value]) => value != null) : artifactFacts(node.stage,data);
     panel.append(facts([
       ["记录 ID",code(identifier(node.nodeId))],
       ["策略组",identifier(node.group) ?? "全组"],
@@ -375,7 +432,7 @@ const StudioRunEvidence = (() => {
       [node.stage === "N11" ? "监督器开启登记" : "开始",time(node.startedAt)],
       [node.stage === "N11" ? "监督器结果登记" : "结束",time(node.endedAt)],
       ...(node.status !== "passed" || node.failureClass ? [["原因",failure(node.failureClass)]] : []),
-      ...artifactFacts(node.stage,data)
+      ...values
     ]));
     if (node.stage === "N11") {
       panel.append(el("p","登记区间可能包含流程中断、恢复和产物写入。"));
@@ -400,6 +457,11 @@ const StudioRunEvidence = (() => {
     const artifacts = Object.entries(data)
       .filter(([key,value]) => identifier(key) && digest(value))
       .map(([key,value]) => [key === "hash" ? "节点产物摘要" : key,code(value)]);
+    if (call) {
+      for (const [label, value] of [["请求摘要",call.record.requestHash],["响应记录摘要",call.record.responseHash]]) {
+        if (digest(value)) artifacts.push([label,code(value)]);
+      }
+    }
     if (artifacts.length) panel.append(detail("查看产物摘要",facts(artifacts)));
     return panel;
   }

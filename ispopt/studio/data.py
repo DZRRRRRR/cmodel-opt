@@ -898,6 +898,9 @@ def archive_case(stage, previews=False, full_frame=None):
 _AUTO_PHASES = ("prepare", "search", "lock", "audit", "delivery")
 _AUTO_STATES = ("prepared", "running", "blocked", "delivered")
 _AUTO_REASONS = (
+    "investigation_changed",
+    "research_inconclusive",
+    "prestudy_changed",
     "provider_retries_exhausted",
     "provider_changed",
     "workflow_failed",
@@ -1270,9 +1273,34 @@ def autonomy_view(raw, groups=()):
             if decision:
                 event["decision"] = decision
         events.append(event)
+    study, investigations = {}, {}
+    if "deepResearch" in _obj(telemetry.get("taskCard")):
+        from ispopt.workflow.investigation import reports as research_reports
+
+        try:
+            investigations = research_reports(telemetry)
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            IndexError,
+            OverflowError,
+            RecursionError,
+        ):
+            pass
+    if "prestudy" in _obj(telemetry.get("taskCard")):
+        from ispopt.workflow.prestudy import reports
+
+        try:
+            study = reports(telemetry)
+        except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
+            # Never forward an unchecked journal field to an offline page.
+            pass
     return {
         "version": 1,
         "execution": execution,
+        **({"prestudy": study} if study else {}),
+        **({"investigation": investigations} if investigations else {}),
         "reason": _enum(telemetry.get("reason"), _AUTO_REASONS),
         "card": card,
         "events": events,
@@ -1382,6 +1410,23 @@ def workflow_case(path, ordinal, *, read=_read, autonomy_record=_UNREAD):
     autonomy = autonomy_view(autonomy_record, groups)
     if autonomy:
         result["autonomy"] = autonomy
+        for group in groups:
+            study = autonomy.get("prestudy", {}).get(group["id"])
+            if not study or not study["selected"]:
+                continue
+            events = _items(_obj(autonomy_record).get("events"))
+            for event in map(_obj, events):
+                if (
+                    event.get("kind") != "round_completed"
+                    or event.get("group") != group["id"]
+                    or event.get("round") != 1
+                ):
+                    continue
+                declared = _obj(event.get("prestudyDeclarations"))
+                for row in group["attempts"]:
+                    route = declared.get(row["id"])
+                    if row["round"] == 1 and route in study["selected"]:
+                        row["prestudyRoute"] = route
         card = autonomy["card"] or {}
         frozen_thresholds = _obj(card.get("quality")).get("thresholds")
         if isinstance(frozen_thresholds, dict):

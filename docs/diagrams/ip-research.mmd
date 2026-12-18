@@ -1,0 +1,24 @@
+flowchart TB
+    adapter["一次接入 IP 适配器<br/>原版与 IQ · 接口和状态 · 开发数据 · 质量门槛 · 成本工具 · 隔离留出"]
+    a["① 理解原理<br/>从可观测输出反查机制、证据和未知项"]
+    b["② 建立数学模型<br/>变量绑定、定义域、函数或状态转移、不变量<br/>受支持的整数 C 子集独立核对原式"]
+    c["③ 挑战设计假设<br/>必要条件、竞争解释、可区分输入对、反证标准"]
+    d["④ 发明多种替代原理<br/>至少两条路线，分别说明省掉的工作和新增代价"]
+    e["⑤ 数学推导与主动证伪<br/>固定原式与域 · 试验可见信号 · 求必然误差下界 · 复验替代式"]
+    f{"⑥ 筛选有价值的算法结构<br/>至少两条已测试路线<br/>只选最近一次获支持的机制"}
+    g["⑦ 进入工程实现与实验闭环<br/>改写候选 · 对比实际父图 · 开发质量与成本 · 验证预测"]
+    hold["保留反例与失败位置<br/>无结论时停止交接"]
+    deliver["冻结选择 · 独立验收一次 · 通过则保留，失败则回退"]
+    adapter --> a --> b --> c --> d --> e
+    e -->|反例或隐藏依赖，修改表示再检验| e
+    e -->|比较竞争路线| f
+    f -->|形成非空结论| g
+    f -->|无可靠候选| hold
+    g -->|下一轮，带回新证据和上一轮研究结论| a
+    g -->|开发完成| deliver
+    classDef science fill:#eff6ff,stroke:#84a7cc,color:#152943
+    classDef decision fill:#fff7ed,stroke:#c7a171,color:#644120
+    classDef engineering fill:#ecf8f3,stroke:#80b2a2,color:#164538
+    class a,b,c,d,e science
+    class f,hold decision
+    class adapter,g,deliver engineering

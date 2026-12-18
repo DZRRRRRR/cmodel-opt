@@ -58,6 +58,39 @@ const StudioResearch = (() => {
   const inquiryFailureReasons = new Set([
     "图引用了未在前序声明的节点","节点输出超出所声明的数值范围","候选槽位没有提交"
   ]);
+  const prestudyStates = {
+    ready:["已生成路线建议","good"],no_selection:["无入选路线","warn"],pending:["等待预研",""],
+    in_progress:["预研进行中","info"],fallback:["预研回退","warn"]
+  };
+  const prestudyPhases = {behavior:"从输入输出推导",critique:"对照原版质疑"};
+  const prestudyPhaseStates = {
+    completed:["调用完成","good"],invalid_response:["响应无效","warn"],
+    transport_error:["调用失败","warn"],interrupted:["调用中断","warn"]
+  };
+  const prestudyRouteStates = {
+    shortlisted:["通过筛选","info"],rejected:["评审否决","warn"],needs_revision:["需修改假设","warn"],
+    contradicted:["局部反例否决","warn"],invalid_claim:["算式声明无效","warn"]
+  };
+  const prestudyChecks = {counterexample:"发现局部反例",exhaustive_domain:"声明域穷举通过",sampled_domain:"抽样未发现反例"};
+  const prestudyUsage = {
+    requestBytes:"请求字节",responseBytes:"响应字节",inputTokens:"输入 token",outputTokens:"输出 token"
+  };
+  const investigationPreparation = {
+    understood:"理解原理",modeled:"建立数学模型",challenged:"挑战设计假设",invented:"发明多种替代原理"
+  };
+  const investigationResults = {
+    information_loss:["发现信息丢失","warn"],decoder_violation:["发现解码器依赖违例","warn"],
+    reference_mismatch:["参考式与原版读取不符","warn"],arithmetic_mismatch:["发现算术反例","warn"],
+    supported:["声明条件下获得支持","good"]
+  };
+  const investigationSources = {
+    source_exhaustive:"原版参考穷举复核",source_sampled:"原版参考抽样复核",
+    reference_mismatch:"原版参考复核不符",declared_subproblem:"模型声明的局部子问题"
+  };
+  const investigationStops = {
+    concluded:["已提交筛选","good"],stalled:["重复检验后停止","warn"],step_limit:["达到检验步数上限","info"],
+    fallback:["深研回退","warn"],in_progress:["深研进行中","info"]
+  };
 
   const asObject = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
   const asList = (value, cap = 8) => Array.isArray(value) ? value.slice(0,cap) : [];
@@ -576,7 +609,234 @@ const StudioResearch = (() => {
     return article("研究假设 DAG",[paragraph("同组已完成轮次 · 状态对应最新候选"),cards],"research-inquiry");
   }
 
-  function render({group,attempt,onCandidate,quality} = {}) {
+  const studyCount = value => Number.isSafeInteger(value) && value >= 0 ? number(value) : null;
+  const studyDecimal = value => typeof value === "string" && /^(?:0|[1-9][0-9]{0,19})$/.test(value)
+    ? value.replace(/\B(?=(\d{3})+(?!\d))/g,",") : null;
+
+  function studyTime(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)$/.test(value)) return null;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date.toISOString().slice(0,19).replace("T"," ") + " UTC" : null;
+  }
+
+  function prestudyStage(raw) {
+    const row = asObject(raw);
+    const title = label(prestudyPhases,row.phase);
+    const phaseState = label(prestudyPhaseStates,row.status);
+    if (!title || !phaseState) return null;
+    const [status,tone] = phaseState;
+    const stage = el("li",null,"research-prestudy-card");
+    const head = el("div",null,"research-prestudy-row");
+    head.append(el("strong",title),el("span",status,"pill " + tone));
+    stage.append(head);
+    const start = studyTime(row.startedAt);
+    const end = studyTime(row.endedAt);
+    const duration = studyCount(row.durationMs);
+    const timing = [start && "开始 " + start,end && "结束 " + end,duration != null ? "耗时 " + duration + " ms" : null].filter(Boolean);
+    if (timing.length) stage.append(paragraph(timing.join(" · ")));
+    const counters = asObject(row.usage);
+    const usage = Object.entries(prestudyUsage).flatMap(([key,name]) => {
+      const value = studyCount(counters[key]);
+      return value == null ? [] : [name + " " + value];
+    });
+    if (usage.length) stage.append(paragraph(usage.join(" · ")));
+    const hashes = [["请求",row.requestHash],["响应记录",row.responseHash]]
+      .filter(([,value]) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value));
+    if (hashes.length) {
+      const details = el("details",null,"research-prestudy-digests");
+      details.append(el("summary","请求与响应记录摘要"),
+        ...hashes.map(([name,value]) => el("code",name + " " + value,"research-formula")));
+      stage.append(details);
+    }
+    return stage;
+  }
+
+  function prestudyReading(raw) {
+    const check = asObject(raw);
+    const outcome = label(prestudyChecks,check.status);
+    if (!outcome) return null;
+    const checked = studyCount(check.checked);
+    const domain = studyDecimal(check.domain_size);
+    const error = studyDecimal(check.max_error);
+    const tolerance = studyDecimal(check.tolerance);
+    const coverage = checked != null && domain != null ? "已查 " + checked + " / " + domain + " 点" : null;
+    const metrics = [outcome,coverage,error != null ? "最大观察误差 " + error : null,
+      tolerance != null ? "声明容差 " + tolerance : null];
+    return paragraph(metrics.filter(Boolean).join(" · "),"research-numbers");
+  }
+
+  function prestudySection(raw,group,activeCandidate,onCandidate) {
+    const report = asObject(raw);
+    const reportState = label(prestudyStates,report.status);
+    if (!reportState) return null;
+    const [status,tone] = reportState;
+    const calls = studyCount(report.calls);
+    const summary = el("div",null,"research-prestudy-row");
+    summary.append(el("span",status,"pill " + tone));
+    if (calls != null) summary.append(el("span","记录模型调用 " + calls + " 次","research-note"));
+    const cards = asList(report.stages,2).map(prestudyStage).filter(Boolean);
+    const stages = cards.length ? el("ol",null,"research-prestudy-cards") : null;
+    if (stages) stages.append(...cards);
+    const routes = new Map(asList(report.routes,4).map(asObject).filter(row =>
+      typeof row.id === "string" && /^r[1-4]$/.test(row.id) && label(prestudyRouteStates,row.status))
+      .map(row => [row.id,row]));
+    const selected = [...new Set(asList(report.selected,2).filter(id => routes.get(id)?.status === "shortlisted"))];
+    const declarations = new Map(selected.map(id => [id,new Set()]));
+    for (const attempt of asList(group?.attempts,Infinity).map(asObject)) {
+      if (typeof attempt.id === "string" && /^c[0-9]{3,6}$/.test(attempt.id)) {
+        declarations.get(attempt.prestudyRoute)?.add(attempt.id);
+      }
+    }
+    const routeList = routes.size ? el("ul",null,"research-prestudy-cards") : null;
+    let hasDeclarations = false;
+    for (const route of routes.values()) {
+      const [result,resultTone] = prestudyRouteStates[route.status];
+      const priority = selected.indexOf(route.id);
+      const card = el("li",null,"research-prestudy-card");
+      const head = el("div",null,"research-prestudy-row");
+      head.append(el("code",route.id),el("span",result,"pill " + resultTone));
+      if (priority !== -1) {
+        card.className += " selected";
+        head.append(el("span","入选第 " + (priority + 1) + " 位","pill good"));
+      }
+      card.append(head);
+      const reading = prestudyReading(route.check);
+      if (reading) card.append(reading);
+      else if (route.status === "shortlisted") card.append(paragraph("无局部算式读数"));
+      const candidates = declarations.get(route.id);
+      if (candidates?.size) {
+        hasDeclarations = true;
+        const references = el("div",null,"research-prestudy-row");
+        references.append(el("span","候选申报","research-note"));
+        for (const id of candidates) {
+          const interactive = typeof onCandidate === "function";
+          const link = el(interactive ? "button" : "code",id,"research-prestudy-candidate");
+          if (interactive) {
+            link.type = "button";
+            link.onclick = () => onCandidate(id);
+            link.setAttribute("aria-label","查看申报路线 " + route.id + " 的候选 " + id);
+          }
+          if (id === activeCandidate) link.setAttribute("aria-current","true");
+          references.append(link);
+        }
+        card.append(references);
+      }
+      routeList.append(card);
+    }
+    return article("实施前预研",[summary,stages,routeList && el("h4","路线筛选"),routeList,
+      routeList && paragraph("算式检查以模型声明的表达式与输入域为准，抽样结论覆盖已测点。入选是后续提案的路线建议，整图等价性、画质和实现成本仍待验证。"),
+      hasDeclarations && paragraph("候选申报按声明的算法原理逐字关联，实际实现仍需核对。")
+    ],"research-prestudy");
+  }
+
+  function investigationMeasurement(row) {
+    const [outcome,tone] = investigationResults[row.status];
+    const card = el("li",null,"research-prestudy-card");
+    const head = el("div",null,"research-prestudy-row");
+    head.append(el("code",row.id),el("span",outcome,"pill " + tone));
+    card.append(head);
+    const checked = studyCount(row.checked);
+    const size = studyDecimal(row.domainSize);
+    const buckets = studyCount(row.buckets);
+    const ambiguous = studyCount(row.ambiguousBuckets);
+    const lowerBound = studyDecimal(row.minimumWorstError);
+    const error = studyDecimal(row.maxError);
+    const tolerance = studyDecimal(row.tolerance);
+    const reading = [
+      label(investigationSources,row.source),
+      checked != null && size != null ? "已查 " + checked + " / " + size + " 点" : null,
+      buckets != null && ambiguous != null ? "歧义桶 " + ambiguous + " / " + buckets : null,
+      lowerBound != null ? "解码最坏误差下界 " + lowerBound : null,
+      error != null ? "替代式最大观察误差 " + error : null,
+      tolerance != null ? "声明容差 " + tolerance : null,
+      row.decoderViolation === true ? "同一可见值下替代式输出不同" : null
+    ].filter(Boolean);
+    if (reading.length) card.append(paragraph(reading.join(" · "),"research-numbers"));
+    if (Number.isInteger(row.repairBits) && row.repairBits >= 1 && row.repairBits <= 16) {
+      card.append(paragraph("低位修复建议 · 在已测点上，附加单个变量的最低 " +
+        row.repairBits + " 位可区分参考结果。"));
+    }
+    return card;
+  }
+
+  function investigationPhase(title,status,tone) {
+    const phase = el("li",null,"research-investigation-phase");
+    phase.append(el("strong",title),el("span",status,"pill " + tone));
+    return phase;
+  }
+
+  function investigationRound(report,group,activeCandidate,onCandidate,open) {
+    const [stop,tone] = investigationStops[report.stop];
+    const steps = asList(report.steps,16).map(asObject);
+    const readings = steps.filter(row => typeof row.id === "string" &&
+      /^d[1-8]$/.test(row.id) && label(investigationResults,row.status));
+    const outcomes = new Map(readings.map(row => [row.id,row.status]));
+    const selected = outcomes.size >= 2 && !["in_progress","fallback"].includes(report.stop)
+      ? [...new Set(asList(report.selected,2).filter(id => outcomes.get(id) === "supported"))] : [];
+    const candidates = asList(group?.attempts,Infinity).filter(row =>
+      row?.round === report.round && typeof row.id === "string" && /^c\d{3,6}$/.test(row.id));
+    const round = el("details",null,"research-investigation-round");
+    round.open = open;
+    const headline = el("summary",null,"research-prestudy-row");
+    headline.append(el("strong","第 " + report.round + " 轮"),el("span",stop,"pill " + tone));
+    const stages = el("ol",null,"research-investigation-phases");
+    for (const [index,[status,title]] of Object.entries(investigationPreparation).entries()) {
+      const row = steps[index];
+      const failure = label(prestudyPhaseStates,row?.status);
+      stages.append(investigationPhase(title,...(row?.index === index + 1 && row.status === status
+        ? ["有阶段记录","good"] : failure || ["暂无记录",""])));
+    }
+    const last = steps[steps.length - 1];
+    const testFailure = steps.length > 4 && report.stop === "fallback" && label(prestudyPhaseStates,last?.status);
+    stages.append(investigationPhase("数学推导与主动证伪",...(testFailure ||
+      (readings.length ? [readings.length + " 次检验","info"] : ["暂无检验",""]))));
+    const screening = selected.length ? [selected.join("、"),"good"] :
+      report.stop === "in_progress" ? ["等待筛选",""] :
+      outcomes.size < 2 ? ["已测路线不足两条",""] : ["无入选路线",""];
+    stages.append(investigationPhase("筛选有价值的算法结构",...screening));
+    stages.append(investigationPhase("进入现有工程实现与实验闭环",...(candidates.length
+      ? [candidates.length + " 个本轮候选","info"] : ["暂无候选记录",""])));
+    round.append(headline,stages);
+    if (readings.length) {
+      const cards = el("ul",null,"research-prestudy-cards");
+      cards.append(...readings.map(investigationMeasurement));
+      round.append(el("h4","数学检验读数"),cards);
+    }
+    if (candidates.length) {
+      const references = el("div",null,"research-prestudy-row");
+      references.append(el("strong","本轮工程候选"));
+      for (const {id} of candidates) {
+        const interactive = typeof onCandidate === "function";
+        const link = el(interactive ? "button" : "code",id,"research-prestudy-candidate");
+        if (interactive) {
+          link.type = "button";
+          link.setAttribute("aria-label","查看第 " + report.round + " 轮工程候选 " + id);
+          link.onclick = () => onCandidate(id);
+        }
+        if (id === activeCandidate) link.setAttribute("aria-current","true");
+        references.append(link);
+      }
+      round.append(references,paragraph("候选按实际轮次列出。路线继承待工程记录确认。"));
+    }
+    const next = report.stop === "in_progress" ? "继续深研并记录检验结果。" :
+      candidates.length ? "打开本轮工程候选，核对实际改动与开发评测。" :
+      selected.length ? "入选路线可作为工程提案输入，等待本轮候选记录。" :
+      "本轮未筛出可交接的路线，工程提案已暂停。请在私有研究记录中查看反例和阶段结果。";
+    round.append(paragraph("下一步 · " + next));
+    return round;
+  }
+
+  function investigationSection(raw,group,activeCandidate,onCandidate) {
+    const rounds = asList(raw,20).map(asObject).filter(report => Number.isInteger(report.round)
+      && report.round >= 1 && report.round <= 20 && label(investigationStops,report.stop))
+      .sort((left,right) => right.round - left.round);
+    return article("实施前深研",[
+      ...rounds.map((report,index) => investigationRound(report,group,activeCandidate,onCandidate,index === 0)),
+      rounds.length && paragraph("读数覆盖声明域内已测输入。整图等价性、开发画质与实现成本需由工程评测验证。")
+    ],"research-investigation");
+  }
+
+  function render({group,attempt,onCandidate,quality,prestudy,investigation} = {}) {
     const panel = document.getElementById("research");
     const link = document.getElementById("research-link");
     const body = document.getElementById("research-body");
@@ -585,8 +845,10 @@ const StudioResearch = (() => {
     link.hidden = true;
     body.replaceChildren();
     caption.textContent = "";
-    const research = asObject(group?.research);
-    if (research.version !== 1 || research.status !== "observed") return;
+    const data = asObject(group?.research);
+    const research = data.version === 1 && data.status === "observed" ? data : {};
+    const prestudyEvidence = prestudySection(prestudy,group,attempt?.id,onCandidate);
+    const investigationEvidence = investigationSection(investigation,group,attempt?.id,onCandidate);
     const baselineData = asObject(research.baseline);
     const baselineRows = asList(baselineData.items,8);
     const firstWitness = baselineRows.findIndex(row => row?.rounding_witness);
@@ -614,10 +876,13 @@ const StudioResearch = (() => {
     const experiment = article("候选对照", [transition, hypotheses, ...peers.map(row => comparison(row,true))],"research-candidate");
     const schedule = scheduleStudy(research.schedule_study);
     const inquiry = inquiryStudy(research.inquiry_graph,group,id,onCandidate,quality?.thresholds);
-    const sections = [baseline,experiment,schedule,inquiry].filter(Boolean);
+    const sections = [investigationEvidence,prestudyEvidence,baseline,experiment,schedule,inquiry].filter(Boolean);
     if (!sections.length) return;
     body.append(...sections);
-    caption.textContent = [id ? "候选 " + id : "原版", research.retrospective ? "开发记录回看" : "开发证据", formulas.length ? "算式为静态分析" : null].filter(Boolean).join(" · ");
+    caption.textContent = [research.version ? (id ? "候选 " + id : "原版") : null,
+      research.version ? (research.retrospective ? "开发记录回看" : "开发证据") : null,
+      formulas.length ? "算式为静态分析" : null,prestudyEvidence ? "实施前预研记录" : null,
+      investigationEvidence ? "实施前深研记录" : null].filter(Boolean).join(" · ");
     panel.hidden = false;
     link.hidden = false;
   }

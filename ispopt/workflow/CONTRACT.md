@@ -1,4 +1,4 @@
-# ISP optimization workflow 2.2 · project v1 · delivery v2
+# ISP optimization workflow 2.3 · project v1 · delivery v2
 
 This interface packages experiment setup, search, comparison, acceptance, and handoff. A local run keeps private working state for reproducibility. The shareable deliverable contains process evidence, metrics, and the decision. Candidate source, sample contents and model inputs are private working state.
 
@@ -65,6 +65,15 @@ The public objective can use **audit_sample_unit** with **samples** or **frame_p
 
 Evaluation fields are **passes**, **exact**, positive **cost**, **error** (finite nonnegative **mae**, **p99**, **max**) and optional **diagnostics** following the existing exploration engine shape. Adapters can attach evidence that is safe to expose to their system planner. Audit-only data must stay in the audit return value. Models submit task-native graph objects or supported graph edits. The adapter must reject unsupported forms before compiling. A trusted graph/compiler adapter is required for each representation. The workflow does not turn arbitrary C into a safe or editable model.
 
+### Independent research modes
+
+A managed single-arm research project may opt into exactly one of two extensions. Both bind the owner-authorized brief and the implementation to the frozen protocol. Neither extension changes the engineering quality policy or grants access to holdout material.
+
+- [Deep research](../../docs/ip-research.md) uses `deepResearch` with `version=1`, a nonempty `brief` of at most 2000 characters, and `maxStepsPerRound` in 3–12. Each round starts with four requests whose phase is `understand`, `model`, `challenge`, then `invent`. The following `investigate` requests may test and repair a representation or conclude. Each provider receives a fresh JSON request with its own response schema and projected development context. The source node, bindings, reference law and input domain are fixed for each route. At least two routes must be tested. Only routes supported in their latest test can be selected. Missing or inconclusive research stops before implementation. The public trace includes `investigation[group]` with the measured coverage and outcome of each step.
+- Behavior-first research uses `prestudy` with `version=1`, `maxCalls=2` and an approved behavior-only `brief`. Only the first round can call the behavior and critique phases. A failed optional phase falls back to ordinary research. The public trace includes `prestudy[group]`. A first-round candidate may attribute an idea through an exact principle match in a valid new inquiry. This declaration alone does not establish adoption.
+
+Private files store accepted artifacts. Dispatch is journaled before transport. The public response digest binds the sanitized stored artifact to the request, protocol, run and group. The shared verifier checks structure, chronology, projections, numerical bounds and selection consistency. It cannot recover private text or prove a claim's applicability to the whole IP. Provider requests for research are recorded separately from engineering calls and submitted slots.
+
 ### Optional research input
 
 Declare ordered, unique, model-visible signal names under `objective.information_columns`. The last name must be `original_output`. Supply `evaluation.diagnostics.information_trace` on the original development baseline with integer `version=1`, matching `columns` and a rectangular `rows` array of 1–512 rows, each containing 1–8 signals and one target. Each value must be a signed 32-bit integer. See the [example objective](../../examples/workflow/research/objective.json) and [synthetic rows](../../examples/workflow/research/trace.json).
@@ -101,6 +110,7 @@ All commands run from the repository checkout via **python3 -m ispopt.workflow**
 | prepare RUN PROJECT --provider PROVIDER [--trust-local-adapter] [--isolation MODE] [--worker-timeout SECONDS] [--require-pilot] | Freeze the autonomous task, runtime and provider, reproduce the baseline and show the task card without calling the provider |
 | auto RUN [PROJECT --provider PROVIDER] [--trust-local-adapter] [--require-pilot] | Start or resume autonomous search, lock, independent audit and atomic portable delivery. A new project also accepts the preparation worker options |
 | inspect RUN | Read the saved position, blocker and recovery guidance without waiting for the writer |
+| study RUN [--group GROUP] [--private] [--format markdown] | Read the research record. Private mode includes confidential hypotheses, mathematical laws and witnesses |
 | research --matf | Read the bundled original graph without invoking any evaluator |
 | research --graph FILE [--objective FILE] [--trace FILE] | Analyze a version 1 graph and optional development trace. A trace requires matching declarations in the objective |
 | replay RUN [--group GROUP] [--strategy research] | Recompute planning against the saved development history available before each round. The optional override applies only to guided groups |

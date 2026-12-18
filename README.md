@@ -2,7 +2,17 @@
 
 启动前确定 CModel、IQ、可编辑范围、画质门槛、模型、预算和选择规则。启动后，AI 根据源码和开发实测提出结构改动，程序负责编译评测、反馈、锁定、独立盲验和打包。各轮无需人工选择父版本、放行候选或批准盲验。
 
-**[下载 Workflow 2.2 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+**[下载 Workflow 2.3 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+
+## 七步研究怎样复用到不同 IP
+
+[跨 IP 研究与接入手册](docs/ip-research.md) · [七步流程图](docs/diagrams/ip-research.svg) · [Mermaid 源文件](docs/diagrams/ip-research.mmd) · [离线深研页面](docs/studio/prestudy.html#research) · [深研配置示例](examples/workflow/matf-deep-research.json)
+
+选择 `deepResearch` 后，AI 在每轮候选实现前依次**理解原理、建立数学模型、挑战设计假设、发明多种替代原理、数学推导与主动证伪、筛选有价值的算法结构**，再进入现有工程实现与实验闭环。项目适配器负责原版和候选的真实执行、质量规则与成本。相同研究协议可用于不同 IP。
+
+例如，两路独立舍入后求差，只传差值会合并正确结果不同的输入。研究引擎能找到这对输入，计算任何解码器都无法突破的误差下界，并寻找补充少量低位的修复方案。在同一参考式和定义域上复验，再与另一条机制比较。未正式筛出可研究的结构时，不派发工程候选。
+
+**查看一次完整研究。** 下载并打开[离线页面](docs/studio/prestudy.html#research)，选择「算法研究」。它展示固定软件夹具的反例、修复、竞争路线和工程交接。真实项目可用 `python3 -m ispopt.workflow study RUN --private --format markdown` 在本机查看模型推导和具体输入对。当前数学工具支持有界整数子问题，不能自动证明任意 C++、完整状态空间或芯片面积收益。
 
 ## 先看 AI 如何研究算法
 

@@ -4,6 +4,8 @@
 
 先看 [N0–N11 软件回退示例](studio/workflow-v2.html) 和 [审查整改与验收矩阵](industrial-acceptance.md)。[既有 MATF 历史研究](studio/index.html) 展示实际算法轨迹，保留原始版本的证据范围。两份工作台 HTML 均可下载后离线打开。
 
+如需执行[跨 IP 七步研究](ip-research.md)，在项目里启用 `deepResearch`。每个开发轮次都会先形成一份可审查的研究结论，然后进入下图的 N4 候选提案。项目方在准备阶段确认功能说明和模型可见的内容。研究记录可在[独立工作台示例](studio/prestudy.html#research)中查看。
+
 ## 1. 决策链
 
 ```mermaid

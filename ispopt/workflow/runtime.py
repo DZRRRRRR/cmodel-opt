@@ -528,6 +528,8 @@ class _Guided(_Monitored, Engine):
 
 
 class ManagedExperiment(Experiment):
+    supports_prestudy = True
+
     def __init__(self, directory, policy, journal=None):
         super().__init__(directory)
         self.policy = policy

@@ -195,6 +195,9 @@ def _slot(key, row, objective):
 
 
 def _trace(run, journal, summary):
+    from .prestudy import declarations, reports
+    from .investigation import reports as investigations
+
     calls, slots, audit = [], [], []
     by_key = {}
     events = journal["events"]
@@ -237,7 +240,16 @@ def _trace(run, journal, summary):
     for group in summary["groups"]:
         key = group["id"]
         state = read_json(run / "groups" / key / "state.json")
-        slots.extend(_slot(key, row, state["objective"]) for row in state["attempts"])
+        declared = (
+            declarations(run, journal, key, state)
+            if "prestudy" in journal["taskCard"]
+            else {}
+        )
+        for row in state["attempts"]:
+            slot = _slot(key, row, state["objective"])
+            if row["id"] in declared:
+                slot["prestudyRoute"] = declared[row["id"]]
+            slots.append(slot)
         opened = [e for e in events if e["kind"] == "audit_group" and e["group"] == key]
         recorded = [
             e for e in events if e["kind"] == "audit_recorded" and e["group"] == key
@@ -264,6 +276,12 @@ def _trace(run, journal, summary):
         # A killed coordinator may recover a committed lock with no finish timestamp.
         "lockedAt": locked[-1]["at"] if locked else None,
         "calls": calls,
+        **({"prestudy": reports(journal)} if "prestudy" in journal["taskCard"] else {}),
+        **(
+            {"investigation": investigations(journal)}
+            if "deepResearch" in journal["taskCard"]
+            else {}
+        ),
         "slots": slots,
         "audit": audit,
     }
@@ -475,9 +493,15 @@ def _check_steps(slot):
 
 
 def _check_slot(slot, group, row, display, known, calls, trace):
-    _keys(
-        slot, _SLOT_FIELDS | ({"probeReadings"} if "probeReadings" in slot else set())
-    )
+    _keys(slot, _SLOT_FIELDS | (slot.keys() & {"probeReadings", "prestudyRoute"}))
+    if "prestudyRoute" in slot or "prestudyRoute" in display:
+        _require(
+            row["round"] == 1
+            and "prestudy" in trace
+            and slot["proposalHash"] is not None
+            and slot.get("prestudyRoute") == display.get("prestudyRoute")
+            and slot.get("prestudyRoute") in trace["prestudy"][group["id"]]["selected"]
+        )
     _require(slot["group"] == group["id"] and slot["id"] == row["id"])
     _require(slot["parent"] == display["parent"])
     _require(slot["failureClass"] in _FAILURES[row["category"]])
@@ -567,6 +591,8 @@ def _check_trace(trace, summary, card, case):
             "calls",
             "slots",
             "audit",
+            *({"prestudy"} if "prestudy" in card else set()),
+            *({"investigation"} if "deepResearch" in card else set()),
         },
     )
     _interval(trace["preparedFrom"], trace["preparedAt"])
@@ -576,6 +602,56 @@ def _check_trace(trace, summary, card, case):
     groups = {g["id"]: g for g in summary["groups"]}
     views = {g["id"]: g for g in case["groups"]}
     calls = _check_calls(trace, case, groups, summary["budget"])
+    if "deepResearch" in card:
+        from .investigation_evidence import validate_round
+
+        _keys(trace["investigation"], groups)
+        _require(
+            fingerprint(trace["investigation"])
+            == fingerprint(case["autonomy"].get("investigation"))
+        )
+        for key, rounds in trace["investigation"].items():
+            _require(
+                isinstance(rounds, list) and len(rounds) == summary["budget"]["rounds"]
+            )
+            earliest = trace["preparedAt"]
+            for turn, report in enumerate(rounds, 1):
+                validate_round(
+                    report,
+                    limit=card["deepResearch"]["maxStepsPerRound"],
+                    complete=True,
+                )
+                _require(
+                    report["round"] == turn
+                    and report["stop"] == "concluded"
+                    and report["selected"]
+                )
+                _interval(earliest, report["steps"][0]["startedAt"])
+                last = report["steps"][-1]
+                _interval(
+                    last["endedAt"] or last["startedAt"],
+                    calls[key, turn][0]["startedAt"],
+                )
+                earliest = calls[key, turn][-1]["endedAt"]
+    else:
+        _require("investigation" not in case["autonomy"])
+    if "prestudy" in card:
+        from .study_evidence import validate_report
+
+        _keys(trace["prestudy"], groups)
+        _require(
+            fingerprint(trace["prestudy"])
+            == fingerprint(case["autonomy"].get("prestudy"))
+        )
+        for key, report in trace["prestudy"].items():
+            validate_report(report, complete=True)
+            _interval(trace["preparedAt"], report["stages"][0]["startedAt"])
+            last = report["stages"][-1]
+            _interval(
+                last["endedAt"] or last["startedAt"], calls[key, 1][0]["startedAt"]
+            )
+    else:
+        _require("prestudy" not in case["autonomy"])
     _require(
         isinstance(trace["slots"], list)
         and len(trace["slots"]) == card["budget"]["totalSlots"]
@@ -799,7 +875,56 @@ def _assemble(trace, summary, card, delivery, studio):
         review = {"original": n2}
         selection[key] = []
         previous_round = []
+        if "prestudy" in trace:
+            report = trace["prestudy"][key]
+            for stage in report["stages"]:
+                success = stage["status"] == "completed"
+                critique = stage["phase"] == "critique"
+                study_node = add(
+                    4,
+                    f"{key}/prestudy/{stage['phase']}",
+                    [n2, *previous_round] if critique else [n0],
+                    {
+                        "stage": stage,
+                        "routes": report["routes"] if critique else [],
+                        "selected": report["selected"] if critique else [],
+                    },
+                    group=key,
+                    status="passed" if success else "failed",
+                    failure=None if success else stage["status"],
+                    owner="provider",
+                    started=stage["startedAt"],
+                    ended=stage["endedAt"],
+                    tool=card["provider"]["kind"],
+                    tool_version=card["provider"]["fingerprint"],
+                )
+                previous_round = [study_node]
         for turn in range(1, summary["budget"]["rounds"] + 1):
+            if "investigation" in trace:
+                report = trace["investigation"][key][turn - 1]
+                for step in report["steps"]:
+                    failed = step["status"] in (
+                        "invalid_response",
+                        "transport_error",
+                        "interrupted",
+                    )
+                    research_node = add(
+                        4,
+                        f"{key}/r{turn}/investigate/{step['index']}",
+                        [n0, n3, *previous_round]
+                        if step["index"] == 1
+                        else previous_round,
+                        {"round": turn, "step": step},
+                        group=key,
+                        status="failed" if failed else "passed",
+                        failure=step["status"] if failed else None,
+                        owner="provider",
+                        tool=card["provider"]["kind"],
+                        tool_version=card["provider"]["fingerprint"],
+                        started=step["startedAt"],
+                        ended=step["endedAt"],
+                    )
+                    previous_round = [research_node]
             dispatched = None
             for call in calls[key, turn]:
                 success = call["disposition"] == "received"
@@ -931,6 +1056,11 @@ def _assemble(trace, summary, card, delivery, studio):
                         "deltaHash": slot["deltaHash"],
                         "structureHash": slot["structureHash"],
                         "hypothesisHash": slot["hypothesisHash"],
+                        **(
+                            {"prestudyRoute": slot["prestudyRoute"]}
+                            if "prestudyRoute" in slot
+                            else {}
+                        ),
                         "design": slot["design"],
                         "measurementHash": slot["measurementHash"],
                         "reviewHash": fingerprint(

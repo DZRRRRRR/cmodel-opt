@@ -16,6 +16,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 _LEDGER_ROOT = Path("benchmark/results/explore_ab")
 _INDEX = Path("docs/studio/index.html")
 _WORKFLOW = Path("docs/studio/workflow-v2.html")
+_PRESTUDY = Path("docs/studio/prestudy.html")
 _SEALED = Path("examples/workflow/verified-delivery/studio.json")
 _DATA = re.compile(
     r'<script type="application/json" id="studio-data">(.*?)</script>', re.DOTALL
@@ -199,11 +200,14 @@ def with_research(preview, ledgers):
     return result
 
 
-def refresh(root, *, check=False):
-    index, workflow = root / _INDEX, root / _WORKFLOW
-    preview = with_research(embedded_preview(index), root / _LEDGER_ROOT)
-    sealed = _json((root / _SEALED).read_text(encoding="utf-8"))
-    outputs = {index: html_document(preview), workflow: html_document(sealed)}
+def refresh(root, *, check=False, prestudy_only=False):
+    prestudy = root / _PRESTUDY
+    outputs = {prestudy: html_document(embedded_preview(prestudy))}
+    if not prestudy_only:
+        index, workflow = root / _INDEX, root / _WORKFLOW
+        preview = with_research(embedded_preview(index), root / _LEDGER_ROOT)
+        sealed = _json((root / _SEALED).read_text(encoding="utf-8"))
+        outputs.update({index: html_document(preview), workflow: html_document(sealed)})
     stale = [
         path
         for path, content in outputs.items()
@@ -219,12 +223,15 @@ def refresh(root, *, check=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="verify without writing")
     parser.add_argument(
-        "--check", action="store_true", help="verify both pages without writing"
+        "--prestudy-only",
+        action="store_true",
+        help="rebuild just the embedded public prestudy fixture",
     )
     args = parser.parse_args(argv)
     try:
-        refresh(_ROOT, check=args.check)
+        refresh(_ROOT, check=args.check, prestudy_only=args.prestudy_only)
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"Studio refresh failed: {error}\n")
 

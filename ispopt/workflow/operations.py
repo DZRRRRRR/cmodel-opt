@@ -186,6 +186,19 @@ def doctor(manifest, provider_kind=None, *, isolation="process", worker_timeout=
             ),
             "requiresTrustLocalAdapter": bool(project.plugin),
         }
+        if "prestudy" in project.config:
+            from .prestudy import policy_card
+
+            report["project"]["prestudy"] = {
+                **policy_card(project.config["prestudy"]),
+                "maxTotalCalls": 2 * len(groups),
+            }
+        if "deepResearch" in project.config:
+            from .foundation import policy_card
+
+            report["project"]["deepResearch"] = policy_card(
+                project.config["deepResearch"]
+            )
         try:
             hashes = project.frozen()
             fixture = _fixture_adapter(project)
@@ -500,6 +513,9 @@ _BLOCK_CODES = frozenset(
         "sandbox_project_unavailable",
         "sandbox_source_changed",
         "frozen_inputs_changed",
+        "prestudy_changed",
+        "investigation_changed",
+        "research_inconclusive",
     }
 )
 
@@ -587,6 +603,8 @@ def _journal_worker(journal):
 def _recovery(phase, execution, blocker, groups):
     if execution == "delivered":
         return "verify_delivery"
+    if blocker == "research_inconclusive":
+        return "inspect_research_no_candidate_dispatched"
     if blocker == "provider_retries_exhausted" or (
         execution is not None
         and any(row["pending"] and row["pending"]["retryExhausted"] for row in groups)
@@ -602,6 +620,8 @@ def _recovery(phase, execution, blocker, groups):
         "group_identity_changed",
         "lineage_changed",
         "measurement_changed",
+        "prestudy_changed",
+        "investigation_changed",
     ):
         return "review_ledger_integrity"
     if blocker in (
@@ -674,6 +694,27 @@ def _snapshot(run, root):
                 )
     completed = sum(row["completedRounds"] for row in groups)
     attempted = sum(row["attemptedSlots"] for row in groups)
+    if journal and "deepResearch" in metadata["config"]:
+        from .investigation import reports as investigations
+
+        deep = investigations(journal)
+        for row in groups:
+            row["investigation"] = [
+                {
+                    "round": r["round"],
+                    "stop": r["stop"],
+                    "steps": len(r["steps"]),
+                    "selected": r["selected"],
+                }
+                for r in deep[row["id"]]
+            ]
+    if journal and "prestudy" in metadata["config"]:
+        from .prestudy import reports
+
+        study = reports(journal)
+        for row in groups:
+            report = study[row["id"]]
+            row["prestudy"] = {k: report[k] for k in ("status", "calls", "selected")}
     return {
         "status": "observed",
         "phase": phase,
@@ -710,7 +751,14 @@ def inspect(run):
         raise SnapshotError("run_not_ready") from error
     except OSError as error:
         raise SnapshotError("run_ledger_unavailable") from error
-    except (ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        IndexError,
+        AttributeError,
+        RecursionError,
+    ) as error:
         raise SnapshotError("invalid_run_ledger") from error
     raise SnapshotError("snapshot_changing")
 
@@ -738,6 +786,14 @@ def _markdown(report, command):
                 f"- Budget: {project['groups']} groups × {budget['rounds']} rounds × {budget['batch']} slots = {project['totalSlots']} slots"
             )
             lines.append(f"- Declared dependencies: {project['declaredDependencies']}")
+            if deep := project.get("deepResearch"):
+                lines.append(
+                    f"- Independent research uses four preparation calls and up to {deep['maxStepsPerRound']} mathematical research steps before each batch."
+                )
+            if study := project.get("prestudy"):
+                lines.append(
+                    f"- Behavior-first research adds up to {study['maxTotalCalls']} calls across all groups."
+                )
         if worker := report["worker"]:
             lines.append(
                 f"- Worker: {worker['mode']}, {worker['backend']}, {worker['timeoutSeconds']} seconds per operation"
@@ -789,6 +845,14 @@ def _markdown(report, command):
             f"{'recorded' if row['locked'] else 'pending'}; acceptance: {row['acceptance']}; "
             f"retained: {row['retained'] or 'pending/uncertain'}"
         )
+        if study := row.get("prestudy"):
+            lines.append(
+                f"  - Behavior-first research used {study['calls']} calls · {study['status']}"
+            )
+        for deep in row.get("investigation", []):
+            lines.append(
+                f"  - Research round {deep['round']} · {deep['steps']} steps · {deep['stop']} · selected {', '.join(deep['selected']) or 'none'}"
+            )
         if pending := row["pending"]:
             attempts = pending.get("providerAttempts", pending["providerFailures"])
             lines.append(

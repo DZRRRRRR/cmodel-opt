@@ -109,6 +109,7 @@ class Project:
                 "budget",
                 "selection",
             },
+            optional={"prestudy", "deepResearch"},
         )
         self.directory = directory
         self.config = config
@@ -137,6 +138,24 @@ class Project:
             raise ValueError("unknown workflow strategy")
         if config["mode"] == "comparison" and self.strategy == "direct":
             raise ValueError("comparisons require a system strategy")
+        if "prestudy" in config:
+            from .prestudy import policy_card
+
+            if config["mode"] != "single" or self.strategy != "research":
+                raise ValueError("prestudy requires a single-arm research project")
+            policy_card(config["prestudy"])
+        if "deepResearch" in config:
+            from .foundation import policy_card
+
+            if (
+                config["mode"] != "single"
+                or self.strategy != "research"
+                or "prestudy" in config
+            ):
+                raise ValueError(
+                    "deepResearch requires a standalone managed research project"
+                )
+            policy_card(config["deepResearch"])
         if not isinstance(self.adapter_spec, str):
             raise ValueError("invalid project adapter")
         self.plugin = _PLUGIN.fullmatch(self.adapter_spec)
@@ -172,6 +191,31 @@ class Project:
             paths[f"planner:{self.strategy}"] = module_path(STRATEGIES[self.strategy])
             if self.strategy == "research":
                 paths["planner:intcode"] = module_path("ispopt.intcode")
+                if "prestudy" in self.config:
+                    for name in (
+                        "theory",
+                        "theory_check",
+                        "prestudy",
+                        "study_evidence",
+                    ):
+                        paths[f"planner:{name}"] = module_path(
+                            f"ispopt.workflow.{name}"
+                        )
+                if "deepResearch" in self.config:
+                    for name in (
+                        "theory",
+                        "theory_check",
+                        "prestudy",
+                        "study_evidence",
+                        "foundation",
+                        "oracle",
+                        "distinguish",
+                        "investigation",
+                        "investigation_evidence",
+                    ):
+                        paths[f"planner:{name}"] = module_path(
+                            f"ispopt.workflow.{name}"
+                        )
                 for component in (
                     "challenges",
                     "inquiry",

@@ -203,7 +203,13 @@ function render() {
   write("footer-source", [project.id, project.source, "Studio JSON v" + dataset.version].filter(Boolean).join(" · "));
   write("search-summary", armLabel(group) + " · " + group.attempts.length + " 个候选");
   renderAutonomy();
-  StudioResearch.render({group, attempt: state.attempt, onCandidate: openCandidateReview, quality: project.quality});
+  const prestudies = record(project.autonomy?.prestudy);
+  const investigations = record(project.autonomy?.investigation);
+  StudioResearch.render({
+    group, attempt: state.attempt, onCandidate: openCandidateReview, quality: project.quality,
+    prestudy: Object.hasOwn(prestudies,group.id) ? prestudies[group.id] : null,
+    investigation: Object.hasOwn(investigations,group.id) ? investigations[group.id] : null,
+  });
   StudioRunEvidence.render({
     project, group, attempt: state.attempt,
     onGroup: useGroup,

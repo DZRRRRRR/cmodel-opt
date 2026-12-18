@@ -607,6 +607,7 @@
         "probeStatus": {"enum":["passed","failed","unknown"]},
         "steps": {"type":"array","items":{"$ref":"#/$defs/step"},"minItems":0,"maxItems":4},
         "checks": {"anyOf":[{"$ref":"#/$defs/checks"},{"type":"null"}]},
+        "prestudyRoute": {"$ref":"#/$defs/prestudyRouteId"},
         "design": {"anyOf":[{"$ref":"#/$defs/design"},{"type":"null"}]},
         "historicalGates": {"anyOf":[{"$ref":"#/$defs/historicalGates"},{"type":"null"}]},
         "gateOutcomes": {
@@ -660,6 +661,207 @@
       "required": ["group","startedAt","endedAt","evidenceHash"],
       "additionalProperties": false
     },
+    "prestudyUsage": {
+      "type": "object",
+      "properties": {
+        "requestBytes": {"$ref":"#/$defs/count"},
+        "responseBytes": {"$ref":"#/$defs/count"},
+        "inputTokens": {"$ref":"#/$defs/count"},
+        "outputTokens": {"$ref":"#/$defs/count"}
+      },
+      "additionalProperties": false
+    },
+    "prestudyStage": {
+      "type": "object",
+      "properties": {
+        "phase": {"enum":["behavior","critique"]},
+        "status": {"enum":["completed","invalid_response","transport_error","interrupted"]},
+        "startedAt": {"$ref":"#/$defs/time"},
+        "endedAt": {"anyOf":[{"$ref":"#/$defs/time"},{"type":"null"}]},
+        "durationMs": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "requestHash": {"$ref":"#/$defs/digest"},
+        "responseHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "usage": {"$ref":"#/$defs/prestudyUsage"}
+      },
+      "required": ["phase","status","startedAt","endedAt","durationMs","requestHash","responseHash","usage"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties":{"status":{"const":"completed"}}},
+          "then": {"properties":{"responseHash":{"$ref":"#/$defs/digest"}}},
+          "else": {"properties":{"responseHash":{"type":"null"}}}
+        },
+        {
+          "if": {"properties":{"status":{"const":"interrupted"}}},
+          "then": {"properties":{"endedAt":{"type":"null"},"durationMs":{"type":"null"},"usage":{"maxProperties":0}}},
+          "else": {"properties":{"endedAt":{"$ref":"#/$defs/time"},"durationMs":{"$ref":"#/$defs/count"}}}
+        }
+      ]
+    },
+    "prestudyDecimal": {"type":"string","maxLength":20,"pattern":"^(0|[1-9][0-9]{0,19})$"},
+    "prestudyCheck": {
+      "type": "object",
+      "properties": {
+        "status": {"enum":["counterexample","exhaustive_domain","sampled_domain"]},
+        "checked": {"type":"integer","minimum":1,"maximum":4096},
+        "domain_size": {"type":"string","maxLength":20,"pattern":"^[1-9][0-9]{0,19}$"},
+        "max_error": {"$ref":"#/$defs/prestudyDecimal"},
+        "tolerance": {"$ref":"#/$defs/prestudyDecimal"}
+      },
+      "required": ["status","checked","domain_size","max_error","tolerance"],
+      "additionalProperties": false
+    },
+    "prestudyRouteId": {"enum":["r1","r2","r3","r4"]},
+    "prestudyRoute": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref":"#/$defs/prestudyRouteId"},
+        "verdict": {"enum":["advance","reject","revise"]},
+        "status": {"enum":["shortlisted","rejected","needs_revision","contradicted","invalid_claim"]},
+        "check": {"anyOf":[{"$ref":"#/$defs/prestudyCheck"},{"type":"null"}]}
+      },
+      "required": ["id","verdict","status","check"],
+      "additionalProperties": false
+    },
+    "prestudyRoutes": {"type":"array","items":{"$ref":"#/$defs/prestudyRoute"},"maxItems":4,"uniqueItems":true},
+    "prestudySelected": {"type":"array","items":{"$ref":"#/$defs/prestudyRouteId"},"maxItems":2,"uniqueItems":true},
+    "prestudyReport": {
+      "type": "object",
+      "properties": {
+        "status": {"enum":["fallback","ready","no_selection"]},
+        "calls": {"type":"integer","minimum":1,"maximum":2},
+        "stages": {
+          "type": "array",
+          "prefixItems": [
+            {"$ref":"#/$defs/prestudyStage","properties":{"phase":{"const":"behavior"}}},
+            {"$ref":"#/$defs/prestudyStage","properties":{"phase":{"const":"critique"}}}
+          ],
+          "minItems": 1,
+          "maxItems": 2
+        },
+        "routes": {"$ref":"#/$defs/prestudyRoutes"},
+        "selected": {"$ref":"#/$defs/prestudySelected"}
+      },
+      "required": ["status","calls","stages","routes","selected"],
+      "additionalProperties": false
+    },
+    "investigationId": {"enum":["d1","d2","d3","d4","d5","d6","d7","d8"]},
+    "investigationFailure": {"enum":["invalid_response","transport_error","interrupted"]},
+    "investigationMeasurementStatus": {
+      "enum": ["information_loss","decoder_violation","reference_mismatch","arithmetic_mismatch","supported"]
+    },
+    "investigationStep": {
+      "type": "object",
+      "properties": {
+        "index": {"type":"integer","minimum":1,"maximum":16},
+        "status": {
+          "anyOf": [
+            {"$ref":"#/$defs/investigationMeasurementStatus"},
+            {"$ref":"#/$defs/investigationFailure"},
+            {"enum":["understood","modeled","challenged","invented","concluded","duplicate"]}
+          ]
+        },
+        "id": {"anyOf":[{"$ref":"#/$defs/investigationId"},{"type":"null"}]},
+        "source": {"enum":["source_exhaustive","source_sampled","reference_mismatch","declared_subproblem",null]},
+        "checked": {"type":["integer","null"],"minimum":1,"maximum":4096},
+        "domainSize": {"type":["string","null"],"maxLength":20,"pattern":"^[1-9][0-9]{0,19}$"},
+        "buckets": {"type":["integer","null"],"minimum":1,"maximum":4096},
+        "ambiguousBuckets": {"type":["integer","null"],"minimum":0,"maximum":2048},
+        "minimumWorstError": {"anyOf":[{"$ref":"#/$defs/prestudyDecimal"},{"type":"null"}]},
+        "maxError": {"anyOf":[{"$ref":"#/$defs/prestudyDecimal"},{"type":"null"}]},
+        "tolerance": {"anyOf":[{"$ref":"#/$defs/prestudyDecimal"},{"type":"null"}]},
+        "repairBits": {"type":["integer","null"],"minimum":1,"maximum":16},
+        "decoderViolation": {"type":["boolean","null"]},
+        "startedAt": {"$ref":"#/$defs/time"},
+        "endedAt": {"anyOf":[{"$ref":"#/$defs/time"},{"type":"null"}]},
+        "requestHash": {"$ref":"#/$defs/digest"},
+        "responseHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
+        "durationMs": {"anyOf":[{"$ref":"#/$defs/count"},{"type":"null"}]},
+        "usage": {"$ref":"#/$defs/prestudyUsage"}
+      },
+      "required": [
+        "index","status","id","source","checked","domainSize","buckets","ambiguousBuckets",
+        "minimumWorstError","maxError","tolerance","repairBits","decoderViolation",
+        "startedAt","endedAt","requestHash","responseHash","durationMs","usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties":{"status":{"$ref":"#/$defs/investigationMeasurementStatus"}}},
+          "then": {
+            "properties": {
+              "id": {"type":"string"},
+              "source": {"type":"string"},
+              "checked": {"type":"integer"},
+              "domainSize": {"type":"string"},
+              "buckets": {"type":"integer"},
+              "ambiguousBuckets": {"type":"integer"},
+              "minimumWorstError": {"type":"string"},
+              "maxError": {"type":"string"},
+              "tolerance": {"type":"string"},
+              "decoderViolation": {"type":"boolean"}
+            }
+          },
+          "else": {
+            "properties": {
+              "id": {"type":"null"},
+              "source": {"type":"null"},
+              "checked": {"type":"null"},
+              "domainSize": {"type":"null"},
+              "buckets": {"type":"null"},
+              "ambiguousBuckets": {"type":"null"},
+              "minimumWorstError": {"type":"null"},
+              "maxError": {"type":"null"},
+              "tolerance": {"type":"null"},
+              "repairBits": {"type":"null"},
+              "decoderViolation": {"type":"null"}
+            }
+          }
+        },
+        {
+          "if": {"properties":{"status":{"$ref":"#/$defs/investigationFailure"}}},
+          "then": {"properties":{"responseHash":{"type":"null"}}},
+          "else": {"properties":{"responseHash":{"$ref":"#/$defs/digest"}}}
+        },
+        {
+          "if": {"properties":{"status":{"const":"interrupted"}}},
+          "then": {"properties":{"endedAt":{"type":"null"},"durationMs":{"type":"null"},"usage":{"maxProperties":0}}},
+          "else": {"properties":{"endedAt":{"$ref":"#/$defs/time"},"durationMs":{"$ref":"#/$defs/count"}}}
+        }
+      ]
+    },
+    "investigationReport": {
+      "type": "object",
+      "properties": {
+        "round": {"$ref":"#/$defs/round"},
+        "steps": {
+          "type": "array",
+          "prefixItems": [
+            {"$ref":"#/$defs/investigationStep","properties":{"status":{"anyOf":[{"const":"understood"},{"$ref":"#/$defs/investigationFailure"}]}}},
+            {"$ref":"#/$defs/investigationStep","properties":{"status":{"anyOf":[{"const":"modeled"},{"$ref":"#/$defs/investigationFailure"}]}}},
+            {"$ref":"#/$defs/investigationStep","properties":{"status":{"anyOf":[{"const":"challenged"},{"$ref":"#/$defs/investigationFailure"}]}}},
+            {"$ref":"#/$defs/investigationStep","properties":{"status":{"anyOf":[{"const":"invented"},{"$ref":"#/$defs/investigationFailure"}]}}}
+          ],
+          "items": {
+            "$ref": "#/$defs/investigationStep",
+            "properties": {"status":{"not":{"enum":["understood","modeled","challenged","invented"]}}}
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "selected": {
+          "type": "array",
+          "items": {"$ref":"#/$defs/investigationId"},
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "stop": {"enum":["concluded","stalled","step_limit","fallback","in_progress"]}
+      },
+      "required": ["round","steps","selected","stop"],
+      "additionalProperties": false,
+      "if": {"properties":{"stop":{"enum":["fallback","in_progress"]}}},
+      "then": {"properties":{"selected":{"maxItems":0}}}
+    },
     "trace": {
       "type": "object",
       "properties": {
@@ -669,7 +871,26 @@
         "lockedAt": {"anyOf":[{"$ref":"#/$defs/time"},{"type":"null"}]},
         "calls": {"type":"array","items":{"$ref":"#/$defs/call"},"minItems":1,"maxItems":1200},
         "slots": {"type":"array","items":{"$ref":"#/$defs/slot"},"minItems":1,"maxItems":3200},
-        "audit": {"type":"array","items":{"$ref":"#/$defs/audit"},"minItems":1,"maxItems":20}
+        "audit": {"type":"array","items":{"$ref":"#/$defs/audit"},"minItems":1,"maxItems":20},
+        "prestudy": {
+          "type": "object",
+          "propertyNames": {"$ref":"#/$defs/group"},
+          "additionalProperties": {"$ref":"#/$defs/prestudyReport"},
+          "minProperties": 1,
+          "maxProperties": 20
+        },
+        "investigation": {
+          "type": "object",
+          "propertyNames": {"$ref":"#/$defs/group"},
+          "additionalProperties": {
+            "type": "array",
+            "items": {"$ref":"#/$defs/investigationReport"},
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "minProperties": 1,
+          "maxProperties": 20
+        }
       },
       "required": ["preparedFrom","preparedAt","lockingAt","lockedAt","calls","slots","audit"],
       "additionalProperties": false
@@ -856,6 +1077,27 @@
       "required": ["hash","requestHash","responseHash","attempt","round","durationMs","inputTokens","outputTokens"],
       "additionalProperties": false
     },
+    "N4PrestudyArtifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "stage": {"$ref":"#/$defs/prestudyStage"},
+        "routes": {"$ref":"#/$defs/prestudyRoutes"},
+        "selected": {"$ref":"#/$defs/prestudySelected"}
+      },
+      "required": ["hash","stage","routes","selected"],
+      "additionalProperties": false
+    },
+    "N4InvestigationArtifacts": {
+      "type": "object",
+      "properties": {
+        "hash": {"$ref":"#/$defs/digest"},
+        "step": {"$ref":"#/$defs/investigationStep"},
+        "round": {"$ref":"#/$defs/round"}
+      },
+      "required": ["hash","step","round"],
+      "additionalProperties": false
+    },
     "N5Artifacts": {
       "type": "object",
       "properties": {
@@ -931,7 +1173,8 @@
         "hypothesisHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
         "design": {"anyOf":[{"$ref":"#/$defs/design"},{"type":"null"}]},
         "measurementHash": {"anyOf":[{"$ref":"#/$defs/digest"},{"type":"null"}]},
-        "reviewHash": {"$ref":"#/$defs/digest"}
+        "reviewHash": {"$ref":"#/$defs/digest"},
+        "prestudyRoute": {"$ref":"#/$defs/prestudyRouteId"}
       },
       "required": ["hash","parent","deltaHash","structureHash","hypothesisHash","design","measurementHash","reviewHash"],
       "additionalProperties": false
@@ -1035,6 +1278,7 @@
                 "not_measured",
                 "missing_breakdown",
                 "transport_error",
+                "invalid_response",
                 "interrupted",
                 "no_valid_graph",
                 "not_cheaper",
@@ -1117,6 +1361,37 @@
             "candidateId": {"type":"null"},
             "artifacts": {"$ref":"#/$defs/N4Artifacts"}
           }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N4"},
+            "nodeId": {"pattern":"^N4/(single|direct|system)-(0[1-9]|10)/prestudy/(behavior|critique)$"},
+            "owner": {"const":"provider"},
+            "group": {"$ref":"#/$defs/group"},
+            "candidateId": {"type":"null"},
+            "status": {"enum":["passed","failed"]},
+            "failureClass": {"enum":[null,"invalid_response","transport_error","interrupted"]},
+            "artifacts": {"$ref":"#/$defs/N4PrestudyArtifacts"}
+          }
+        },
+        {
+          "properties": {
+            "stage": {"const":"N4"},
+            "nodeId": {"pattern":"^N4/(single|direct|system)-(0[1-9]|10)/r([1-9]|1[0-9]|20)/investigate/([1-9]|1[0-6])$"},
+            "owner": {"const":"provider"},
+            "group": {"$ref":"#/$defs/group"},
+            "candidateId": {"type":"null"},
+            "status": {"enum":["passed","failed"]},
+            "failureClass": {"anyOf":[{"type":"null"},{"$ref":"#/$defs/investigationFailure"}]},
+            "artifacts": {"$ref":"#/$defs/N4InvestigationArtifacts"}
+          },
+          "if": {
+            "properties": {
+              "artifacts": {"properties":{"step":{"properties":{"status":{"$ref":"#/$defs/investigationFailure"}}}}}
+            }
+          },
+          "then": {"properties":{"status":{"const":"failed"}}},
+          "else": {"properties":{"status":{"const":"passed"}}}
         },
         {
           "properties": {

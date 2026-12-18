@@ -474,6 +474,31 @@ def _validate_card(card, summary, version):
     )
     if version == 2 and "fixedProbes" in card:
         extra.add("fixedProbes")
+    if version == 2 and "prestudy" in card:
+        extra.add("prestudy")
+        study = card["prestudy"]
+        _keys(study, {"version", "maxCalls", "briefHash"}, code)
+        _check(
+            _count(study["version"], 1, 1)
+            and _count(study["maxCalls"], 2, 2)
+            and _digest(study["briefHash"])
+            and card["mode"] == "single"
+            and all(row.get("strategy") == "research" for row in card["groups"]),
+            code,
+        )
+    if version == 2 and "deepResearch" in card:
+        extra.add("deepResearch")
+        deep = card["deepResearch"]
+        _keys(deep, {"version", "maxStepsPerRound", "briefHash"}, code)
+        _check(
+            "prestudy" not in card
+            and _count(deep["version"], 1, 1)
+            and _count(deep["maxStepsPerRound"], 3, 12)
+            and _digest(deep["briefHash"])
+            and card["mode"] == "single"
+            and all(row.get("strategy") == "research" for row in card["groups"]),
+            code,
+        )
     _keys(card, _CARD_FIELDS | present | extra, code)
     _check(card.get("costUnit") in _UNITS, code)
     _check(

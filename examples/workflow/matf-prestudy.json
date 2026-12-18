@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "mode": "single",
+  "intent": "exploration",
+  "adapter": "matf-arch",
+  "assets": "matf-arch-v1",
+  "strategy": "research",
+  "prestudy": {
+    "version": 1,
+    "maxCalls": 2,
+    "brief": "输入两帧亮度图像，输出当前帧的降噪结果。静止区域应减少随机噪声并保留细节和边缘。物体或相机运动时应跟随当前画面，避免重影。发生场景切换时，新画面不应受到前一场景的干扰。"
+  },
+  "budget": {
+    "rounds": 3,
+    "batch": 2,
+    "repeats": 1
+  },
+  "selection": "exact-preferred"
+}

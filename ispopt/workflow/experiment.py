@@ -120,6 +120,8 @@ def _public_phase(phase):
 
 
 class Experiment:
+    supports_prestudy = False
+
     def __init__(self, directory):
         self.directory = Path(directory).resolve()
         self.manifest = self.directory / "experiment.json"
@@ -140,6 +142,12 @@ class Experiment:
 
     def _init(self, project_file, trust_plugin):
         project = Project.load(project_file)
+        if {
+            "prestudy",
+            "deepResearch",
+        } & project.config.keys() and not self.supports_prestudy:
+            feature = "prestudy" if "prestudy" in project.config else "deepResearch"
+            raise ValueError(f"{feature} requires workflow prepare/auto")
         hashes = project.frozen()
         groups = project.groups()
         plans = {group["strategy"]: planner(group["strategy"]) for group in groups}

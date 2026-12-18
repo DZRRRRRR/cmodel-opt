@@ -36,22 +36,23 @@ FILES = {
     "docs": (
         "algorithm-research.md area-interface.md autonomous-workflow.md autonomy-comparison.md autonomy-validation.md "
         "exploration-loop.md exploration-strategy.md industrial-acceptance.md "
-        "industrial-review-astra.md hypothesis.md isolation.md learning.md operations.md "
+        "industrial-review-astra.md hypothesis.md ip-research.md isolation.md learning.md operations.md "
         "production-workflow.md promotion.md semantics.md studio.md verification.md workflow.md workflow-adapter.md"
     ),
     "docs/contracts": "delivery-v2.schema.json nodes-v1.schema.json",
     "docs/diagrams": (
         "algorithm-research.mmd algorithm-research.svg "
         "exploration-architecture.mmd exploration-architecture.svg "
-        "exploration-flow.mmd exploration-flow.svg"
+        "exploration-flow.mmd exploration-flow.svg ip-research.mmd ip-research.svg"
     ),
     "docs/studio": (
         "acceptance.md engineering-review.md evolution.schema.json review.schema.json index.html "
-        "workflow-v2.html autonomy.png preview.png quality.png"
+        "prestudy.html workflow-v2.html autonomy.png preview.png quality.png"
     ),
     "examples/workflow": (
         "adapter.py adaptive_provider.py area.py auto-smoke.sh comparison.json dev.json "
-        "fake_provider.py holdout.py iq.json matf-arch.json matf-autonomous.json matf-research.json original.c "
+        "fake_provider.py holdout.py iq.json matf-arch.json matf-autonomous.json matf-deep-research.json "
+        "matf-prestudy.json matf-research.json original.c "
         "operator-knowledge.json project.json promotion-matrix.json quality.json sample_identity.py "
         "smoke.sh studio-smoke.sh train.json"
     ),
@@ -73,9 +74,10 @@ FILES = {
     "ispopt/workflow": (
         "__init__.py __main__.py CONTRACT.md acceptance.py area.py assurance.py autonomous.py cli.py "
         "experiment.py guidance.py hypothesis.py learning.py model_context.py operations.py project.py promotion.py provenance.py "
-        "challenges.py inquiry.py research_agenda.py "
+        "challenges.py distinguish.py foundation.py inquiry.py investigation.py investigation_evidence.py oracle.py research_agenda.py research_notebook.py "
         "contrasts.py factorial.py information.py parameter_flow.py research.py research_cli.py source_math.py state_codes.py "
-        "review.py runtime.py semantics.py verification.py worker.py worker_entry.py"
+        "prestudy.py review.py runtime.py semantics.py study_evidence.py theory.py theory_check.py "
+        "verification.py worker.py worker_entry.py"
     ),
     "scripts": "check_workflow_release.py package_workflow.py",
     "tests": (
@@ -95,6 +97,10 @@ FILES = {
         "test_workflow_operations.py test_workflow_portability.py "
         "test_workflow_promotion.py test_workflow_provenance.py test_workflow_review.py "
         "test_workflow_runtime.py test_workflow_sample_identity.py test_workflow_semantics.py "
+        "test_workflow_prestudy.py test_workflow_prestudy_delivery.py test_workflow_study_evidence.py "
+        "test_workflow_theory.py test_workflow_theory_check.py "
+        "test_workflow_deep_delivery.py test_workflow_distinguish.py test_workflow_foundation.py test_workflow_investigation.py "
+        "test_workflow_investigation_evidence.py test_workflow_oracle.py test_workflow_research_notebook.py "
         "test_workflow_verification.py test_workflow_worker.py"
     ),
 }
@@ -123,6 +129,12 @@ python3 -m ispopt.workflow research --graph examples/workflow/research/graph.jso
 
 要把研究证据交给下一轮 AI，在准备任务前选择 [research 策略](examples/workflow/matf-research.json)。
 默认策略保持不变。研究发现不能代替开发评测、独立验收或物理面积测量。
+
+要在托管单组研究中增加两个独立模型步骤，使用 [MATF 前置研究清单](examples/workflow/matf-prestudy.json)。
+准备任务时会冻结行为简报和调用上限。运行时先仅凭行为简报提出路线，再参考原始算法逐条反驳，保留通过筛选的路线供候选搜索参考。
+另一个可独立启用的 [MATF 深入研究清单](examples/workflow/matf-deep-research.json) 让模型复原功能、建立数学模型、挑战假设并提出不同算法路线，再使用每轮单独预算进行检验。
+工具在声明的整数输入域中查找中间表示相同而原输出不同的输入对，并把发现交给下一次模型修正。`python3 -m ispopt.workflow study RUN` 显示阶段、调用和筛选结果。本地所有者可用 `study RUN --private --format markdown` 查看研究笔记。[深入研究交付软件夹具](docs/studio/prestudy.html)
+[跨 IP 深入研究手册](docs/ip-research.md)
 
 ```sh
 python3 -m venv .venv

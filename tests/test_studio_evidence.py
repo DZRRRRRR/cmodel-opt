@@ -180,6 +180,30 @@ byText("N10 · direct-lock").click();
 assert.equal(pairedView.group.id,"direct-01");
 assert.equal(body.querySelectorAll("button").find(node => node.dataset.evidenceFocus === "direct-lock")?.focused,true);
 
+const investigated = structuredClone(project);
+investigated.evidence.nodes.push(
+  {stage:"N4",nodeId:"prep",status:"passed",group:group.id,parentArtifacts:[],artifacts:{hash:digest,
+    round:1,step:{index:1,status:"understood",durationMs:3}}},
+  {stage:"N4",nodeId:"measure",status:"passed",group:group.id,parentArtifacts:[{nodeId:"prep",hash:digest}],
+    artifacts:{hash:digest2,round:1,step:{index:5,status:"information_loss",id:"d1",source:"source_sampled",
+      checked:4096,domainSize:"18446744073709551616",ambiguousBuckets:2,buckets:2,minimumWorstError:"1",
+      maxError:"2",tolerance:"0",repairBits:2,durationMs:7,usage:{inputTokens:17,outputTokens:0},
+      requestHash:digest2,responseHash:digest3,reason:"PRIVATE_REASON"}}},
+  {stage:"N4",nodeId:"call",status:"passed",group:group.id,parentArtifacts:[{nodeId:"measure",hash:digest2}],
+    artifacts:{hash:digest3,round:1,attempt:1,durationMs:11}},
+);
+viewer.render({project:investigated,group,attempt:candidate});
+byText("研究与提案调用").click();
+assert.match(body.textContent,/N4 · 深研第 1 步 · 理解原理 已记录.*阶段结果 已记录原理.*耗时 3 ms/);
+byText("深研第 5 步").click();
+assert.match(body.textContent,/N4 · 深研第 5 步 · 数学检验 · d1 已记录.*阶段结果 发现信息丢失/);
+assert.match(body.textContent,/原版参考抽样复核.*已检验点 4,096.*声明域点数 18,446,744,073,709,551,616/);
+assert.match(body.textContent,/歧义桶 \/ 总桶 2 \/ 2.*解码最坏误差下界 1.*替代式最大观察误差 2.*声明容差 0.*低位修复建议 2 位/);
+assert.match(body.textContent,/耗时 7 ms.*输入 token 17.*输出 token 0.*请求摘要.*响应记录摘要/);
+assert.doesNotMatch(body.textContent,/PRIVATE_REASON/);
+body.querySelectorAll("button").find(button => button.dataset.evidenceFocus === "call").click();
+assert.match(body.textContent,/N4 · 提案调用.*提案调用 1.*耗时 11 ms/);
+
 const app = fs.readFileSync(process.argv[2],"utf8");
 vm.runInContext(app.slice(0,app.lastIndexOf("\nbindEvents();")),runtime);
 const graphLayout = vm.runInContext("graphLayout",runtime);

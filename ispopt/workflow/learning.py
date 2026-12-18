@@ -1025,6 +1025,11 @@ def replay(run, group_id=None, *, strategy=None):
         raise ValueError("unsupported Engine ledger version")
     journal = _read_local(run, Path("autonomy.json"), optional=True) or {}
     provider_plans = _provider_plans(journal.get("events", []), identifier)
+    recorded_research = {}
+    if "deepResearch" in manifest.get("config", {}):
+        from .investigation import reports
+
+        recorded_research = {r["round"]: r for r in reports(journal)[identifier]}
     development = {
         field: ledger[field] for field in ("task", "objective", "baseline", "limits")
     }
@@ -1080,6 +1085,8 @@ def replay(run, group_id=None, *, strategy=None):
                 row["replanned"]["operator_contracts"] = plan["operator_contracts"]
         if research:
             row["replanned"]["research"] = plan["research"]
+        if number in recorded_research:
+            row["historical"]["investigation"] = recorded_research[number]
         trace.append(row)
         if recorded is not None:
             prior.extend(attempts_by_round[number])
@@ -1337,6 +1344,15 @@ def markdown(report):
                 "",
             ]
         )
+        if study := historical.get("investigation"):
+            result.extend(
+                [
+                    f"Recorded research · {len(study['steps'])} steps · {study['stop']} · "
+                    f"selected {', '.join(study['selected']) or 'none'}. "
+                    "Offline planning did not repeat these model calls.",
+                    "",
+                ]
+            )
         if row["observed"]:
             result.extend(
                 [
