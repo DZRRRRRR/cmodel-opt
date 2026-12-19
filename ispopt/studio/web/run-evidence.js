@@ -339,8 +339,32 @@ const StudioRunEvidence = (() => {
       ? value.replace(/\B(?=(\d{3})+(?!\d))/g,",") : null;
   }
 
+  function leadResearchCall(node) {
+    const data = object(node.artifacts);
+    const step = object(data.step);
+    const nodeId = identifier(node.nodeId);
+    if (node.stage !== "N4" || typeof StudioResearch === "undefined" ||
+        !Number.isSafeInteger(data.round) || data.round < 1 ||
+        !nodeId || !["lead","reviewer"].includes(step.role)) return null;
+    const entry = StudioResearch.describeLeadStep(step);
+    if (!entry || !entry.id.startsWith("r" + data.round + "a")) return null;
+    const roundPath = "/r" + data.round + "/";
+    if (!nodeId.endsWith(roundPath + "lead/" + step.index) &&
+        !nodeId.endsWith(roundPath + step.role + "/" + step.index)) return null;
+    return {
+      id:entry.id,
+      title:[entry.id,entry.role,entry.action].join(" · "),record:step,
+      facts:[
+        ["轮次",measurement(data.round)],["行动结果",entry.outcome[0]],["上游引用",entry.parents.join("、") || null],
+        ["参考范围",entry.source],["已检验点",entry.checked]
+      ]
+    };
+  }
+
   function researchCall(node) {
     if (node.stage !== "N4") return null;
+    const lead = leadResearchCall(node);
+    if (lead) return lead;
     const data = object(node.artifacts);
     const step = object(data.step);
     const outcome = known(researchOutcomes,step.status);
@@ -811,5 +835,29 @@ const StudioRunEvidence = (() => {
     );
   }
 
-  return {render,validate};
+  function leadRecords(project,group) {
+    const records = new Map();
+    for (const node of rows(project.evidence?.nodes)) {
+      if (node.group !== group.id) continue;
+      const call = leadResearchCall(node);
+      if (call) records.set(call.id,node.nodeId);
+    }
+    return records;
+  }
+
+  function openNode(context,nodeId) {
+    const {project,group} = context;
+    const evidence = object(project.evidence);
+    const node = rows(evidence.nodes).find(row => row.nodeId === nodeId && row.group === group.id);
+    if (!node || !known(stages,node.stage)) return;
+    selections.set(scopeKey(evidence,group.id),{stage:node.stage,nodeId});
+    render(context);
+    const body = document.getElementById("run-evidence-body");
+    const control = Array.from(body.querySelectorAll("button"))
+      .find(item => item.dataset.evidenceFocus === nodeId);
+    control?.focus({preventScroll:true});
+    control?.scrollIntoView({block:"nearest"});
+  }
+
+  return {render,validate,leadRecords,openNode};
 })();

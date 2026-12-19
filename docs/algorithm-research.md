@@ -1,5 +1,7 @@
 # 从原版 CModel 到可验证的结构假设
 
+新项目可采用 [Astra 主导的自主研究](lead-research.md)，从任意假设或实验开始，按证据决定下一步。
+
 **如需从原理开始自主研究，请用[跨 IP 七步深研](ip-research.md)。** [查看七步记录](studio/prestudy.html#research)可以直接追踪一次反例与修复。下列入口用于已有源码分析和研究轨迹复盘。 想看原版有哪些计算可以改，先跑静态研究。想追问某次降本来自哪里，打开 [MATF 工作台](studio/index.html)，选择「算法研究」。想让 AI 在下一轮主动使用这些证据，在启动前把项目的 `strategy` 设为 `research`。已有项目继续使用原策略。
 
 [研究流程图可编辑源](diagrams/algorithm-research.mmd) · [MATF 研究项目](../examples/workflow/matf-research.json) · [适配器契约](../ispopt/workflow/CONTRACT.md) · [软件验收边界](industrial-acceptance.md)

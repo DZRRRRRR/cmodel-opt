@@ -64,6 +64,20 @@ class WorkflowBundleTests(unittest.TestCase):
                 for relative in (
                     "docs/studio/index.html",
                     "docs/studio/prestudy.html",
+                    "docs/studio/lead-demo.html",
+                    "docs/studio/lead-research.html",
+                    "docs/lead-research.md",
+                    "docs/diagrams/lead-research.svg",
+                    "docs/diagrams/lead-research.mmd",
+                    "ispopt/workflow/lead.py",
+                    "ispopt/workflow/lead_evidence.py",
+                    "ispopt/workflow/lab_probe.py",
+                    "examples/workflow/matf-lead-research.json",
+                    "examples/workflow/lead_demo_adapter.py",
+                    "scripts/lead_demo.py",
+                    "tests/test_workflow_lead.py",
+                    "tests/test_workflow_lead_delivery.py",
+                    "tests/test_workflow_lab_probe.py",
                     "docs/studio/workflow-v2.html",
                     "docs/studio/preview.png",
                     "docs/studio/quality.png",
@@ -306,7 +320,7 @@ class WorkflowBundleTests(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(version.returncode, 0, version.stderr)
-            self.assertRegex(version.stdout, r"^ispopt\.workflow 2\.[0-9]+\.[0-9]+")
+            self.assertRegex(version.stdout, r"^ispopt\.workflow 3\.[0-9]+\.[0-9]+")
             for command in (
                 "scaffold",
                 "doctor",

@@ -193,6 +193,30 @@ def doctor(manifest, provider_kind=None, *, isolation="process", worker_timeout=
                 **policy_card(project.config["prestudy"]),
                 "maxTotalCalls": 2 * len(groups),
             }
+        if "leadResearch" in project.config:
+            from .lead import policy_card
+
+            config = project.config["leadResearch"]
+            report["project"]["leadResearch"] = policy_card(config)
+            if provider_kind is not None:
+                from .autonomous import _role_identities
+
+                try:
+                    report["project"]["leadResearch"]["providers"] = _role_identities(
+                        config
+                    )
+                except (OSError, ValueError, TypeError, RecursionError):
+                    add(
+                        "blockers",
+                        "invalid_research_provider",
+                        "Configure each research role separately using ISPOPT_LEAD_ and, if selected, ISPOPT_REVIEWER_.",
+                    )
+            if config.get("developmentProbes"):
+                add(
+                    "prepareChecks",
+                    "lead_probe_disclosure",
+                    "Selected roles may see signal names, ranges, aggregate statistics and limited witnesses derived from the declared original development observations.",
+                )
         if "deepResearch" in project.config:
             from .foundation import policy_card
 
@@ -515,6 +539,7 @@ _BLOCK_CODES = frozenset(
         "frozen_inputs_changed",
         "prestudy_changed",
         "investigation_changed",
+        "lead_research_changed",
         "research_inconclusive",
     }
 )
@@ -622,6 +647,7 @@ def _recovery(phase, execution, blocker, groups):
         "measurement_changed",
         "prestudy_changed",
         "investigation_changed",
+        "lead_research_changed",
     ):
         return "review_ledger_integrity"
     if blocker in (
@@ -694,6 +720,22 @@ def _snapshot(run, root):
                 )
     completed = sum(row["completedRounds"] for row in groups)
     attempted = sum(row["attemptedSlots"] for row in groups)
+    if journal and "leadResearch" in metadata["config"]:
+        from .lead import reports as lead_reports
+
+        lab = lead_reports(journal)
+        for row in groups:
+            row["leadResearch"] = [
+                {
+                    "round": r["round"],
+                    "stop": r["stop"],
+                    "actions": len(r["steps"]),
+                    "selected": r["selected"],
+                    "lastAction": r["steps"][-1]["action"],
+                    "lastStatus": r["steps"][-1]["status"],
+                }
+                for r in lab[row["id"]]
+            ]
     if journal and "deepResearch" in metadata["config"]:
         from .investigation import reports as investigations
 
@@ -786,6 +828,10 @@ def _markdown(report, command):
                 f"- Budget: {project['groups']} groups × {budget['rounds']} rounds × {budget['batch']} slots = {project['totalSlots']} slots"
             )
             lines.append(f"- Declared dependencies: {project['declaredDependencies']}")
+            if lead := project.get("leadResearch"):
+                lines.append(
+                    f"- Lead-directed research · {', '.join(lead['providers'])} · up to {lead['maxActionsPerRound']} actions per round · development probes {lead['developmentProbes']}"
+                )
             if deep := project.get("deepResearch"):
                 lines.append(
                     f"- Independent research uses four preparation calls and up to {deep['maxStepsPerRound']} mathematical research steps before each batch."
@@ -848,6 +894,10 @@ def _markdown(report, command):
         if study := row.get("prestudy"):
             lines.append(
                 f"  - Behavior-first research used {study['calls']} calls · {study['status']}"
+            )
+        for turn in row.get("leadResearch", []):
+            lines.append(
+                f"  - Lead research round {turn['round']} · {turn['actions']} actions · {turn['lastAction']} {turn['lastStatus']} · {turn['stop']} · selected {', '.join(turn['selected']) or 'none'}"
             )
         for deep in row.get("investigation", []):
             lines.append(

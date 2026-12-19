@@ -899,6 +899,7 @@ _AUTO_PHASES = ("prepare", "search", "lock", "audit", "delivery")
 _AUTO_STATES = ("prepared", "running", "blocked", "delivered")
 _AUTO_REASONS = (
     "investigation_changed",
+    "lead_research_changed",
     "research_inconclusive",
     "prestudy_changed",
     "provider_retries_exhausted",
@@ -1273,7 +1274,21 @@ def autonomy_view(raw, groups=()):
             if decision:
                 event["decision"] = decision
         events.append(event)
-    study, investigations = {}, {}
+    study, investigations, lead = {}, {}, {}
+    if "leadResearch" in _obj(telemetry.get("taskCard")):
+        from ispopt.workflow.lead import reports as lead_reports
+
+        try:
+            lead = lead_reports(telemetry)
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            IndexError,
+            OverflowError,
+            RecursionError,
+        ):
+            pass
     if "deepResearch" in _obj(telemetry.get("taskCard")):
         from ispopt.workflow.investigation import reports as research_reports
 
@@ -1301,6 +1316,7 @@ def autonomy_view(raw, groups=()):
         "execution": execution,
         **({"prestudy": study} if study else {}),
         **({"investigation": investigations} if investigations else {}),
+        **({"leadResearch": lead} if lead else {}),
         "reason": _enum(telemetry.get("reason"), _AUTO_REASONS),
         "card": card,
         "events": events,

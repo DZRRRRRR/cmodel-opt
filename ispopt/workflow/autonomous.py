@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 import fcntl
 import json
+import os
 from math import isfinite
 from pathlib import Path
 import secrets
@@ -69,6 +70,9 @@ RUNTIME = (
     "foundation.py",
     "oracle.py",
     "distinguish.py",
+    "lead.py",
+    "lead_evidence.py",
+    "lab_probe.py",
     "investigation.py",
     "investigation_evidence.py",
     "research_agenda.py",
@@ -230,9 +234,30 @@ def _frozen_identity(meta, first, runtime):
     }
 
 
-def _provider(kind):
-    provider = get_provider(kind)
+def _provider(kind, *, role=None):
+    if role is None:
+        provider = get_provider(kind)
+    else:
+        if role not in ("lead", "reviewer"):
+            raise ValueError("unknown research role")
+        prefix = f"ISPOPT_{role.upper()}_"
+        env = {
+            "ISPOPT_" + k[len(prefix) :]: v
+            for k, v in os.environ.items()
+            if k.startswith(prefix)
+        }
+        provider = get_provider(kind, env=env)
     if kind == "local":
+        # A trusted local command needs only its own role configuration. Keep any
+        # other workflow endpoint keys or command lines out of its environment.
+        other_roles = ("ISPOPT_LEAD_", "ISPOPT_REVIEWER_")
+        if role or any(k.startswith(other_roles) for k in os.environ):
+            provider.process_env = {
+                k: v
+                for k, v in os.environ.items()
+                if not k.startswith("ISPOPT_")
+                or (k.startswith(prefix) if role else not k.startswith(other_roles))
+            }
         executable = which(provider.argv[0])
         if not executable:
             raise Blocked("provider_unavailable")
@@ -259,6 +284,28 @@ def _provider(kind):
     return provider, {"kind": kind, "fingerprint": fingerprint(identity)}
 
 
+def _role_identities(config):
+    return {
+        role: _provider(config[role], role=role)[1]
+        for role in ("lead", "reviewer")
+        if role in config
+    }
+
+
+def _research_card(config, identities=None):
+    from .lead import policy_card
+    from .lead_evidence import validate_policy
+
+    data = policy_card(config)
+    if identities is None:
+        identities = _role_identities(config)
+    if {k: v["kind"] for k, v in identities.items()} != data["providers"]:
+        raise Blocked("task_card_changed")
+    data["providers"] = identities
+    validate_policy(data)
+    return data
+
+
 def _matf_profile(state):
     graph = state["baseline"]["graph"]
     objective = state["objective"]
@@ -281,7 +328,7 @@ def _matf_profile(state):
     }
 
 
-def _task_card(run, manifest, identity, runtime, policy):
+def _task_card(run, manifest, identity, runtime, policy, role_identities=None):
     from .promotion import qualification_profile
     from .prestudy import policy_card
     from .foundation import policy_card as deep_policy
@@ -330,6 +377,11 @@ def _task_card(run, manifest, identity, runtime, policy):
         **(
             {"deepResearch": deep_policy(config["deepResearch"])}
             if "deepResearch" in config
+            else {}
+        ),
+        **(
+            {"leadResearch": _research_card(config["leadResearch"], role_identities)}
+            if "leadResearch" in config
             else {}
         ),
         "provider": identity,
@@ -433,6 +485,8 @@ def _prepare(run, project_path, provider_kind, trust, delivery, policy, require_
     if delivery.exists() or delivery.is_symlink():
         raise Blocked("delivery_conflict")
     _, identity = _provider(provider_kind)
+    lead_config = Project.load(Path(project_path)).config.get("leadResearch")
+    roles = _role_identities(lead_config) if lead_config else None
     runtime = _runtime(policy)
     with tempfile.TemporaryDirectory(prefix=".autonomy-", dir=run.parent) as stage:
         staged = Path(stage) / "run"
@@ -440,6 +494,10 @@ def _prepare(run, project_path, provider_kind, trust, delivery, policy, require_
         experiment.init(project_path, trust_plugin=trust)
         meta = read_json(experiment.manifest)
         if _runtime(policy) != runtime or _provider(provider_kind)[1] != identity:
+            raise Blocked("provider_changed")
+        if meta["config"].get("leadResearch") != lead_config or (
+            roles is not None and roles != _role_identities(lead_config)
+        ):
             raise Blocked("provider_changed")
         journal = Journal(
             staged,
@@ -452,7 +510,7 @@ def _prepare(run, project_path, provider_kind, trust, delivery, policy, require_
                 "deliveryId": secrets.token_hex(24),
                 "runBinding": fingerprint(str(run)),
                 "preparedFrom": started,
-                "taskCard": _task_card(staged, meta, identity, runtime, policy),
+                "taskCard": _task_card(staged, meta, identity, runtime, policy, roles),
                 "events": [],
                 "pendingResponse": None,
             },
@@ -526,7 +584,14 @@ def _validate_prepared(run, journal, project_path, provider_kind, delivery):
         or _execution_policy(policy.get("mode"), policy.get("timeoutSeconds")) != policy
     ):
         raise Blocked("task_card_changed")
-    expected = _task_card(run, metadata, state["provider"], state["runtime"], policy)
+    expected = _task_card(
+        run,
+        metadata,
+        state["provider"],
+        state["runtime"],
+        policy,
+        state["taskCard"].get("leadResearch", {}).get("providers"),
+    )
     if fingerprint(expected) != fingerprint(state["taskCard"]):
         raise Blocked("task_card_changed")
     _verify_round_origins(run, journal, metadata)
@@ -540,21 +605,33 @@ def _cache_response(proposal):
 
 
 class GuidedProvider:
-    def __init__(self, provider, journal, group, direct, prestudy=None, deep=None):
+    def __init__(
+        self, provider, journal, group, direct, prestudy=None, deep=None, lead=None
+    ):
         self.provider = provider
         self.journal = journal
         self.group = group
         self.direct = direct
         self.prestudy = prestudy
         self.deep = deep
+        self.lead = lead
 
-    def _fresh_provider(self):
+    def _fresh_provider(self, role=None):
         state = self.journal.state
         try:
-            current, identity = _provider(state["provider"]["kind"])
+            expected = (
+                state["taskCard"]["leadResearch"]["providers"][role]
+                if role
+                else state["provider"]
+            )
+            current, identity = (
+                _provider(expected["kind"], role=role)
+                if role
+                else _provider(expected["kind"])
+            )
         except (OSError, ValueError):
             raise Blocked("provider_unavailable") from None
-        if identity != state["provider"]:
+        if identity != expected:
             raise Blocked("provider_changed")
         _check_runtime(state)
         return current
@@ -584,6 +661,26 @@ class GuidedProvider:
             from .guidance import enrich_request
 
             sent = enrich_request(deepcopy(request))
+            if self.lead:
+                from .lead import guide
+
+                try:
+                    if not guide(
+                        sent, self.lead, self.journal, self.group, self._fresh_provider
+                    ):
+                        raise Blocked("research_inconclusive")
+                except Blocked:
+                    raise
+                except (
+                    OSError,
+                    KeyError,
+                    ValueError,
+                    TypeError,
+                    IndexError,
+                    RecursionError,
+                    OverflowError,
+                ):
+                    raise Blocked("lead_research_changed") from None
             if self.deep:
                 from .investigation import guide
 
@@ -671,6 +768,23 @@ class GuidedProvider:
 def _verify_round_origins(run, journal, metadata):
     state = journal.state
     events = state["events"]
+    if "leadResearch" in state["taskCard"] or any(
+        e["kind"] in ("lead_attempt", "lead_result") for e in events
+    ):
+        from .lead import verify_records as verify_lead
+
+        try:
+            verify_lead(run, state)
+        except (
+            OSError,
+            KeyError,
+            ValueError,
+            TypeError,
+            IndexError,
+            RecursionError,
+            OverflowError,
+        ):
+            raise Blocked("lead_research_changed") from None
     if "deepResearch" in state["taskCard"] or any(
         e["kind"] in ("investigation_attempt", "investigation_result") for e in events
     ):
@@ -852,6 +966,12 @@ def _search(experiment, journal, provider, status, metadata):
     while True:
         _verify_round_origins(experiment.directory, journal, metadata)
         _record_rounds(journal, status)
+        if "leadResearch" in metadata["config"]:
+            from .lead import reports as lead_reports
+
+            for timeline in lead_reports(journal.state).values():
+                if timeline and timeline[-1]["stop"] not in ("handoff", "in_progress"):
+                    raise Blocked("research_inconclusive")
         if "deepResearch" in metadata["config"]:
             from .investigation import reports
 
@@ -872,6 +992,7 @@ def _search(experiment, journal, provider, status, metadata):
             group["strategy"] == "direct",
             metadata["config"].get("prestudy"),
             metadata["config"].get("deepResearch"),
+            metadata["config"].get("leadResearch"),
         )
         for _ in range(PROVIDER_FAILURE_LIMIT):
             result = experiment.search("run", group["id"], wrapper, 1)
@@ -884,6 +1005,7 @@ def _search(experiment, journal, provider, status, metadata):
                 "request_changed",
                 "prestudy_changed",
                 "investigation_changed",
+                "lead_research_changed",
                 "research_inconclusive",
             ):
                 if result["provider_error"] == f"Blocked: {reason}":
@@ -995,6 +1117,18 @@ def _card_markdown(card):
         "",
         f"Protocol {card['protocolHash']}.",
         f"Provider {card['provider']['kind']} ({card['provider']['fingerprint']}).",
+        *(
+            [
+                f"Research lead chooses actions, up to {card['leadResearch']['maxActionsPerRound']} per round. No mandatory stage sequence.",
+                f"Approved brief SHA-256 {card['leadResearch']['briefHash']}. Development probe excerpts enabled: {card['leadResearch']['developmentProbes']}.",
+                *(
+                    f"{role} — {identity['kind']} · {identity['fingerprint']}"
+                    for role, identity in card["leadResearch"]["providers"].items()
+                ),
+            ]
+            if "leadResearch" in card
+            else []
+        ),
         f"Selection policy {card['selection']}. Cost unit {card['costUnit']}.",
         f"Budget {budget['rounds']} rounds × {budget['batch']} slots per group. Total {budget['totalSlots']} slots.",
         *(
@@ -1184,11 +1318,19 @@ def execute(
             _check_runtime(state)
             if phase != "audited":
                 try:
+                    if phase == "search" and "leadResearch" in metadata["config"]:
+                        if (
+                            _role_identities(metadata["config"]["leadResearch"])
+                            != state["taskCard"]["leadResearch"]["providers"]
+                        ):
+                            raise Blocked("provider_changed")
                     provider, identity = (
                         _provider(state["provider"]["kind"])
                         if phase == "search"
                         else (None, state["provider"])
                     )
+                except Blocked:
+                    raise
                 except (OSError, ValueError):
                     raise Blocked("provider_unavailable") from None
                 if identity != state["provider"]:

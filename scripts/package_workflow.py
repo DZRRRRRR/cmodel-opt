@@ -36,22 +36,22 @@ FILES = {
     "docs": (
         "algorithm-research.md area-interface.md autonomous-workflow.md autonomy-comparison.md autonomy-validation.md "
         "exploration-loop.md exploration-strategy.md industrial-acceptance.md "
-        "industrial-review-astra.md hypothesis.md ip-research.md isolation.md learning.md operations.md "
+        "industrial-review-astra.md hypothesis.md ip-research.md lead-research.md isolation.md learning.md operations.md "
         "production-workflow.md promotion.md semantics.md studio.md verification.md workflow.md workflow-adapter.md"
     ),
     "docs/contracts": "delivery-v2.schema.json nodes-v1.schema.json",
     "docs/diagrams": (
-        "algorithm-research.mmd algorithm-research.svg "
+        "algorithm-research.mmd algorithm-research.svg lead-research.mmd lead-research.svg "
         "exploration-architecture.mmd exploration-architecture.svg "
         "exploration-flow.mmd exploration-flow.svg ip-research.mmd ip-research.svg"
     ),
     "docs/studio": (
         "acceptance.md engineering-review.md evolution.schema.json review.schema.json index.html "
-        "prestudy.html workflow-v2.html autonomy.png preview.png quality.png"
+        "lead-research.html lead-demo.html prestudy.html workflow-v2.html autonomy.png preview.png quality.png"
     ),
     "examples/workflow": (
         "adapter.py adaptive_provider.py area.py auto-smoke.sh comparison.json dev.json "
-        "fake_provider.py holdout.py iq.json matf-arch.json matf-autonomous.json matf-deep-research.json "
+        "lead_demo_adapter.py matf-lead-research.json fake_provider.py holdout.py iq.json matf-arch.json matf-autonomous.json matf-deep-research.json "
         "matf-prestudy.json matf-research.json original.c "
         "operator-knowledge.json project.json promotion-matrix.json quality.json sample_identity.py "
         "smoke.sh studio-smoke.sh train.json"
@@ -74,12 +74,12 @@ FILES = {
     "ispopt/workflow": (
         "__init__.py __main__.py CONTRACT.md acceptance.py area.py assurance.py autonomous.py cli.py "
         "experiment.py guidance.py hypothesis.py learning.py model_context.py operations.py project.py promotion.py provenance.py "
-        "challenges.py distinguish.py foundation.py inquiry.py investigation.py investigation_evidence.py oracle.py research_agenda.py research_notebook.py "
+        "lead.py lead_evidence.py lab_probe.py challenges.py distinguish.py foundation.py inquiry.py investigation.py investigation_evidence.py oracle.py research_agenda.py research_notebook.py "
         "contrasts.py factorial.py information.py parameter_flow.py research.py research_cli.py source_math.py state_codes.py "
         "prestudy.py review.py runtime.py semantics.py study_evidence.py theory.py theory_check.py "
         "verification.py worker.py worker_entry.py"
     ),
-    "scripts": "check_workflow_release.py package_workflow.py",
+    "scripts": "check_workflow_release.py package_workflow.py lead_demo.py",
     "tests": (
         "studio_quality_input.test.js studio_quality_math.test.js studio_research.test.js "
         "test_explore_cli.py test_explore_engine.py test_explore_matf_feedback.py "
@@ -99,6 +99,7 @@ FILES = {
         "test_workflow_runtime.py test_workflow_sample_identity.py test_workflow_semantics.py "
         "test_workflow_prestudy.py test_workflow_prestudy_delivery.py test_workflow_study_evidence.py "
         "test_workflow_theory.py test_workflow_theory_check.py "
+        "test_workflow_lead.py test_workflow_lead_delivery.py test_workflow_lab_probe.py "
         "test_workflow_deep_delivery.py test_workflow_distinguish.py test_workflow_foundation.py test_workflow_investigation.py "
         "test_workflow_investigation_evidence.py test_workflow_oracle.py test_workflow_research_notebook.py "
         "test_workflow_verification.py test_workflow_worker.py"
@@ -113,7 +114,11 @@ SENSITIVE = re.compile(
 HISTORICAL_LINK = (
     " [历史 MATF 全架构对照](../benchmark/results/matf_arch/report.md)".encode("utf-8")
 )
-BUNDLE_README = """# ISP 优化工作流
+BUNDLE_README = """# ISP 优化工作流 3.0
+
+**[Astra 主导的自主研究](docs/lead-research.md)** · [研究工作台](docs/studio/lead-research.html#research) · [两轮研究示例](docs/studio/lead-demo.html) · [项目清单](examples/workflow/matf-lead-research.json)
+
+新建研究项目可用 `leadResearch` 分开配置主研究员、可选审查员和工程提供方。主研究员根据反例和工程预测偏差自行选择下一项行动。包内示例采用固定脚本与合成读数，不需要模型密钥。已有七步项目仍可按原清单启动。
 
 在解压后的 ispopt-workflow 目录中使用 macOS 或 Linux 和 Python 3.10+。
 运行内置点核或 MATF 评估器时需要支持 C++17 的 Clang。自带的交互示例可以直接在浏览器离线打开。

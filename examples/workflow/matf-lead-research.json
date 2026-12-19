@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "mode": "single",
+  "intent": "exploration",
+  "adapter": "matf-arch",
+  "assets": "matf-arch-v1",
+  "strategy": "research",
+  "selection": "exact-preferred",
+  "budget": {"rounds": 3, "batch": 2, "repeats": 1},
+  "leadResearch": {
+    "version": 1,
+    "lead": "openai-compatible",
+    "reviewer": "openai-compatible",
+    "maxActionsPerRound": 12,
+    "developmentProbes": false,
+    "brief": "研究两帧时域降噪的低成本实现。请从当前帧、参考帧和输出的可观测行为反推需要保留的信息。原版使用的金字塔、滤波、运动判别、融合和缓存均可质疑。以固定 IQ 和吞吐为约束，先争取逐位一致，再研究可控误差。静止细节、运动边界、遮挡和切场应分别检查。每项工程试验要指出替代机制减少了什么工作、可能把代价转移到哪里、什么观测会推翻它。"
+  }
+}

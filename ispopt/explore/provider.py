@@ -105,6 +105,7 @@ def _local_stdout(child, timeout):
 class LocalProvider:
     def __init__(self, argv, timeout):
         self.argv = tuple(argv)
+        self.process_env = None
         self.timeout = timeout
 
     def propose(self, request):
@@ -120,6 +121,7 @@ class LocalProvider:
                     stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL,
                     shell=False,
+                    env=self.process_env,
                 )
             except (OSError, ValueError) as exc:
                 raise ProviderError("could not start local provider command") from exc

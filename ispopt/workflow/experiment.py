@@ -145,8 +145,13 @@ class Experiment:
         if {
             "prestudy",
             "deepResearch",
+            "leadResearch",
         } & project.config.keys() and not self.supports_prestudy:
-            feature = "prestudy" if "prestudy" in project.config else "deepResearch"
+            feature = next(
+                key
+                for key in ("prestudy", "deepResearch", "leadResearch")
+                if key in project.config
+            )
             raise ValueError(f"{feature} requires workflow prepare/auto")
         hashes = project.frozen()
         groups = project.groups()

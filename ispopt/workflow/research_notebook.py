@@ -468,6 +468,149 @@ def _legacy(lines, report):
     lines.append("")
 
 
+def _lead(lines, rounds):
+    import json
+
+    actions = {
+        "hypothesis": "提出假设",
+        "test": "数学试验",
+        "probe": "开发观测分析",
+        "review": "请求复核",
+        "critique": "独立复核",
+        "handoff": "提交工程试验",
+        "abstain": "停止探索",
+        "unknown": "调用未完成",
+    }
+    statuses = {
+        **_STEPS,
+        "recorded": "待验证假设",
+        "unavailable": "缺少可用观测或表达式无效",
+        "counterexample": "找到反例",
+        "review_requested": "已请求复核",
+        "endorsed": "审查员支持",
+        "handed_off": "已交给工程验证",
+        "abstained": "本轮无交接",
+        "challenged": "审查员提出质疑",
+    }
+    sources = {**_SOURCE, "development_trace": "原版开发观测表"}
+    for report in _rows(rounds):
+        lines.extend(
+            [
+                f"### 第 {_number(report.get('round'))} 轮自主研究",
+                "",
+                "交给工程试验的记录 " + (_ids(report.get("selected")) or "无"),
+                "",
+            ]
+        )
+        private = {r.get("id"): r for r in _rows(report.get("records"))}
+        for step in _rows(report.get("steps")):
+            role = "独立审查员" if step.get("role") == "reviewer" else "主研究员"
+            action = step.get("action")
+            lines.extend(
+                [
+                    f"#### {_code(step.get('id'))} · {role} · {_label(actions, action)}",
+                    "",
+                    f"- 本次结果 — {_label(statuses, step.get('status'))}",
+                    f"- 引用记录 — {_ids(step.get('parents')) or '无'}",
+                ]
+            )
+            if step.get("checked") is not None:
+                lines.append(
+                    f"- 检查范围 — {_label(sources, step.get('source'))} · {_number(step['checked'])} 点"
+                )
+            if record := private.get(step.get("id")):
+                proposal = _obj(record["proposal"])
+                evidence = _obj(record["evidence"])
+                _bullets(
+                    lines,
+                    proposal,
+                    [
+                        ("purpose", "试验目的"),
+                        ("principle", "算法原理"),
+                        ("prediction", "预期变化"),
+                        ("falsifier", "反证条件"),
+                        ("question", "审查问题"),
+                        ("reason", "依据"),
+                        ("risk", "潜在风险"),
+                        ("next_test", "下一项验证"),
+                    ],
+                )
+                if forecast := _obj(proposal.get("forecast")):
+                    lines.append(
+                        f"- 预先登记的工程目标 — {_code(forecast['metric'])} ≤ {_number(forecast['at_most']) or _text(str(forecast['at_most']))}"
+                    )
+                if proposal.get("nodes"):
+                    lines.append(f"- 原图节点 — {_ids(proposal['nodes'])}")
+                if action == "test":
+                    claim = proposal["claim"]
+                    lines.append(f"- 变量绑定 — {_bindings(proposal['bindings'])}")
+                    lines.append("- 定义域 — " + _domain(claim["variables"]))
+                    lines.extend(
+                        [
+                            f"- 原图节点 — {_code(proposal['node'])}",
+                            f"- 参考式 / 替代式 — {_code(claim['reference'])} / {_code(claim['alternative'])}",
+                            f"- 保留信号 — {_ids(proposal['signals'])}",
+                            f"- 观测最大绝对误差 / 容差 — {_errors(evidence['arithmetic']['max_error'], claim['tolerance'])}",
+                        ]
+                    )
+                    _source_check(lines, evidence["source"])
+                    _single_witness(
+                        lines,
+                        "算术反例",
+                        evidence["arithmetic"]["witness"],
+                        "参考输出",
+                        "重建输出",
+                    )
+                    _representation(lines, evidence["representation"])
+                if action == "probe":
+                    lines.append(
+                        "- 试验定义 — "
+                        + _text(json.dumps(proposal["spec"], ensure_ascii=False))
+                    )
+                    for key, label in (
+                        ("reason", "限制"),
+                        ("selected", "选定切片"),
+                        ("full", "全表"),
+                        ("excluded", "未选样本"),
+                        ("blind_keys", "覆盖盲点"),
+                        ("groups", "分组"),
+                    ):
+                        if key in evidence:
+                            lines.append(
+                                f"- {label} — "
+                                + _text(json.dumps(evidence[key], ensure_ascii=False))
+                            )
+            lines.append("")
+        if report.get("engineering"):
+            lines.extend(
+                [
+                    "#### 本轮工程读数",
+                    "",
+                    "按实际父图计算资源变化。预测命中只说明这项指标达到预期，仍需核对实现与质量。",
+                    "",
+                ]
+            )
+            for row in _rows(report["engineering"]):
+                verdict = _label(
+                    {
+                        "met": "达到预期",
+                        "missed": "未达预期",
+                        "unmeasured": "缺少可比读数",
+                        "no_forecast": "无量化预测",
+                    },
+                    row["verdict"],
+                )
+                actual = (
+                    "无读数" if row["actual"] is None else _text(str(row["actual"]))
+                )
+                target = _obj(row["forecast"])
+                metric = _code(target.get("metric")) or "未指定指标"
+                lines.append(
+                    f"- {_code(row['candidate'])} · 父图 {_code(row.get('parent')) or '未记录'} · {metric} {actual} · {verdict} · {_code(row.get('category'))}"
+                )
+            lines.append("")
+
+
 def markdown(study):
     """Render verified reports and any private records already present in the payload."""
     groups = _obj(_obj(study).get("groups"))
@@ -478,7 +621,9 @@ def markdown(study):
         if not isinstance(report, dict):
             continue
         lines.extend([f"## 研究组 {_text(identifier) or '未记录'}", ""])
-        if "investigation" in report:
+        if "leadResearch" in report:
+            _lead(lines, _list(report["leadResearch"]))
+        elif "investigation" in report:
             _deep(lines, _list(report["investigation"]))
         else:
             _legacy(lines, report)

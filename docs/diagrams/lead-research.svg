@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1010" width="1100" height="1010" role="img" aria-labelledby="title desc">
+<title id="title">Astra 主导的跨 IP 算法研究平台</title>
+<desc id="desc">主研究员自主选择提出假设、数学检验、开发观测和独立审查。研究证据反馈后，可交接给工程模型。评估器按实际父版本核对预测，在下一轮反馈。冻结后只开展一次独立验收。</desc>
+<defs>
+ <marker id="a" markerWidth="7" markerHeight="7" refX="8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#31587a"/></marker>
+ <marker id="b" markerWidth="7" markerHeight="7" refX="8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#097966"/></marker>
+ <style>
+ text{font-family:Arial,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#12334b;font-size:16px}
+ .main{font-size:29px;font-weight:700}.header{font-size:20px;font-weight:700}.label{font-size:15px;font-weight:600}
+ .sub{font-size:15px;fill:#3e596d}.white{fill:white}.soft{fill:#e0ecf4}.green{fill:#086152}.amber{fill:#935320}
+ .tool{fill:#f2f6fc;stroke:#adbed4}.line,.feedback{fill:none;stroke:#31587a;stroke-width:2;marker-end:url(#a)}
+ .feedback{stroke:#097966;marker-end:url(#b)}.join{fill:none;stroke:#31587a;stroke-width:2}
+ </style>
+</defs>
+<rect width="1100" height="1010" rx="14" fill="white"/>
+<text x="38" y="51" class="main">Astra 主导的跨 IP 算法研究平台</text>
+<text x="38" y="80" class="sub">主研究员决定研究方向。程序负责检验、保留反例、核对预测和控制验收。</text>
+<rect x="38" y="104" width="1024" height="70" rx="11" fill="#163951"/>
+<text x="60" y="133" class="header white">启动前一次确认</text>
+<text x="60" y="157" class="soft">原版与 IQ　/　可编辑边界　/　开发数据授权　/　质量与吞吐　/　成本工具　/　模型角色　/　独立验收</text>
+<path d="M467 174V205" class="line"/>
+<rect x="226" y="206" width="482" height="84" rx="14" fill="#dff4ee" stroke="#6cb5a8"/>
+<text x="467" y="239" text-anchor="middle" class="header green">Astra 主研究员</text>
+<text x="467" y="266" text-anchor="middle" class="green">哪一个未知因素最影响决策？下一步如何验证？</text>
+<path d="M467 290V327M142 327H794" class="join"/>
+<path d="M142 327V354 M358 327V354 M576 327V354 M794 327V354" class="line"/>
+<text x="480" y="316" class="sub">按需选择，可重复、改向或并入已有分支</text>
+<g text-anchor="middle">
+ <rect x="38" y="355" width="208" height="111" rx="10" class="tool"/>
+ <text x="142" y="389" class="header">结构假设</text><text x="142" y="418" class="sub">从真实源码定位机制</text><text x="142" y="441" class="sub">明确可推翻的预测</text>
+ <rect x="255" y="355" width="208" height="111" rx="10" class="tool"/>
+ <text x="359" y="389" class="header">数学检验</text><text x="359" y="418" class="sub">参考式、变量绑定</text><text x="359" y="441" class="sub">信息碰撞、误差下界</text>
+ <rect x="472" y="355" width="208" height="111" rx="10" class="tool"/>
+ <text x="576" y="389" class="header">开发数据实验</text><text x="576" y="418" class="sub">自选表达式、切片、分组</text><text x="576" y="441" class="sub">对照全表与被排除样本</text>
+ <rect x="689" y="355" width="210" height="111" rx="10" class="tool"/>
+ <text x="794" y="389" class="header">独立审查</text><text x="794" y="418" class="sub">专门检查有争议的判断</text><text x="794" y="441" class="sub">给出区分性试验建议</text>
+</g>
+<path d="M142 466V490H794V466M358 466V490M576 466V490" class="join"/>
+<path d="M467 490V510" class="line"/>
+<rect x="38" y="511" width="861" height="75" rx="10" fill="#e9f7f3" stroke="#83c2b3"/>
+<text x="61" y="542" class="header green">研究记录与证据</text>
+<text x="61" y="567" class="green">保留因果引用和反例。直接被证伪或受到质疑的路线须先修订，才可再次提交。</text>
+<path d="M899 548H939V229H708" class="feedback"/>
+<text transform="translate(928,473) rotate(-90)" class="label green">回到主研究员</text>
+<path d="M226 246H15V674H38" class="line"/>
+<rect x="38" y="626" width="605" height="96" rx="11" fill="#fff5e5" stroke="#dcba84"/>
+<text x="60" y="662" class="header amber">主研究员决定交接</text>
+<text x="60" y="690" class="sub">给出待测机制、引用记录、风险、下一项试验及可选量化预测</text>
+<rect x="663" y="626" width="236" height="96" rx="11" fill="#f6f6f5" stroke="#d2d5d7"/>
+<text x="683" y="660" class="header">可以停止研究</text>
+<text x="683" y="687" class="sub">保留记录，不派发候选</text>
+<path d="M781 586V626" class="line"/>
+<path d="M194 722V756" class="line"/>
+<rect x="38" y="757" width="311" height="104" rx="11" class="tool"/>
+<text x="60" y="794" class="header">Sol 工程模型</text>
+<text x="60" y="821" class="sub">改写候选，保留工程约束</text>
+<text x="60" y="843" class="sub">先逐位一致，再受控近似</text>
+<path d="M349 809H397" class="line"/>
+<rect x="398" y="757" width="501" height="104" rx="11" class="tool"/>
+<text x="422" y="794" class="header">可信程序与 IP 适配器</text>
+<text x="422" y="821" class="sub">合法性、编译、开发集画质、资源分项</text>
+<text x="422" y="843" class="sub">对照候选实际父版本核算预测偏差</text>
+<path d="M899 809H1026V191H735V218H708" class="feedback"/>
+<text transform="translate(1010,744) rotate(-90)" class="label green">下一轮　/　实测变化、失效样本与落空的预测</text>
+<path d="M647 861V900" class="line"/>
+<rect x="38" y="901" width="1024" height="74" rx="11" fill="#163951"/>
+<text x="60" y="932" class="header white">完成开发 → 锁定选择 → 一次独立验收 → 保留或回退</text>
+<text x="60" y="958" class="soft">留出数据不参与研究。数学检查、模型意见、开发实测与最终验收分别记录。</text>
+</svg>

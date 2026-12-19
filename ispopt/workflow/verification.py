@@ -499,6 +499,20 @@ def _validate_card(card, summary, version):
             and all(row.get("strategy") == "research" for row in card["groups"]),
             code,
         )
+    if version == 2 and "leadResearch" in card:
+        from .lead_evidence import validate_policy
+
+        extra.add("leadResearch")
+        _check(
+            not {"prestudy", "deepResearch"} & card.keys()
+            and card["mode"] == "single"
+            and all(g.get("strategy") == "research" for g in card["groups"]),
+            code,
+        )
+        try:
+            validate_policy(card["leadResearch"])
+        except (TypeError, ValueError, KeyError):
+            _check(False, code)
     _keys(card, _CARD_FIELDS | present | extra, code)
     _check(card.get("costUnit") in _UNITS, code)
     _check(

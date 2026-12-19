@@ -2,7 +2,15 @@
 
 启动前确定 CModel、IQ、可编辑范围、画质门槛、模型、预算和选择规则。启动后，AI 根据源码和开发实测提出结构改动，程序负责编译评测、反馈、锁定、独立盲验和打包。各轮无需人工选择父版本、放行候选或批准盲验。
 
-**[下载 Workflow 2.3 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+**[下载 Workflow 3.0 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+
+## Astra 主导的自主研究
+
+[打开两轮研究工作台](docs/studio/lead-research.html#research) · [查看反例和预测偏差](docs/studio/lead-demo.html) · [研究平台接入手册](docs/lead-research.md) · [流程图](docs/diagrams/lead-research.svg) · [Mermaid 源文件](docs/diagrams/lead-research.mmd) · [MATF 配置](examples/workflow/matf-lead-research.json)
+
+选择 `leadResearch` 后，主研究员可以直接检验公式、自选开发表达式与切片、挑战任意原图结构，并决定是否请求独立审查。反例与评审意见会改变可交接的路线。工程模型根据研究目标提交候选，程序按实际父版本核对预测，反馈给下一轮研究。已有七步和普通项目继续使用各自的清单。
+
+主研究员、审查员和工程模型单独配置，可分别接 Astra、独立 Astra 会话和 Sol。需要部署方指定其网关提供的模型 ID。下载 HTML 即可查看固定脚本的合成示例。离线复现使用 `python3 -m scripts.lead_demo .runs/lead-demo.html --studio-output .runs/lead-studio.html`，无需真实模型或 ISP 数据。
 
 ## 七步研究怎样复用到不同 IP
 

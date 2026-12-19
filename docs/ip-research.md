@@ -1,5 +1,7 @@
 # 跨 IP 的七步算法研究闭环
 
+若希望主研究员自由选题、从任意实验开始或根据反例改变路径，可单独启用 [Astra 主导的研究模式](lead-research.md)。本页介绍具有固定交付顺序的七步模式。
+
 [打开离线研究工作台](studio/prestudy.html#research) · [查看可编辑流程图](diagrams/ip-research.mmd) · [MATF 项目清单](../examples/workflow/matf-deep-research.json) · [适配器接口](../ispopt/workflow/CONTRACT.md)
 
 **复用的核心是研究方法和证据契约。** 一个 IP 只需要定义自己的行为、可改范围、可信执行与评分方式。研究引擎负责追问为什么需要某项计算、哪些信息不能丢、有没有别的机制能满足同一要求，并把可检验的结论交给已有工程流程。

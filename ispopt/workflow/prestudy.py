@@ -350,6 +350,7 @@ def main(argv):
         help="show local principles, reviews, formulas and witnesses",
     )
     args = parser.parse_args(argv)
+    error_code = "prestudy_changed"
     try:
         state = read_json(args.run / "autonomy.json")
         result = verify_records(args.run, state)
@@ -359,6 +360,17 @@ def main(argv):
             result = {
                 key: {"investigation": rounds}
                 for key, rounds in verify_investigation(
+                    args.run, state, private=args.private
+                ).items()
+            }
+        if "leadResearch" in state["taskCard"]:
+            from .lead import study as verify_lead
+
+            error_code = "lead_research_changed"
+
+            result = {
+                key: {"leadResearch": rounds}
+                for key, rounds in verify_lead(
                     args.run, state, private=args.private
                 ).items()
             }
@@ -380,7 +392,7 @@ def main(argv):
         RecursionError,
         OverflowError,
     ):
-        print(json.dumps({"error": "prestudy_changed"}), file=sys.stderr)
+        print(json.dumps({"error": error_code}), file=sys.stderr)
         return 2
     if args.format == "markdown":
         from .research_notebook import markdown

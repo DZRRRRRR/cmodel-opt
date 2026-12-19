@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主导研究闭环演示</title>
+<style>
+:root {color-scheme:light;--ink:#172d23;--dim:#476052;--rule:#cfdbd0;--green:#286144}
+* {box-sizing:border-box}
+body {margin:0;background:#f3f5ee;color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+main {max-width:70rem;padding:clamp(1rem,4vw,3rem);margin:auto}
+header {border-bottom:1px solid var(--rule);padding-bottom:1.2rem}
+h1 {font-size:clamp(2rem,5vw,3.8rem);line-height:1.06;margin:.5rem 0}
+h2 {font-size:1.12rem;margin:0 0 .3rem}
+p {margin:.35rem 0;color:var(--dim)}
+.reading {font-size:clamp(1.4rem,4vw,2.25rem);font-weight:700;color:var(--ink)}
+.cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem;margin:1.5rem 0}
+article {padding:1rem 1.2rem;background:#fff;border:1px solid var(--rule);border-radius:.7rem}
+.records {overflow:auto}
+table {width:100%;border-collapse:collapse;text-align:left}
+caption {text-align:left;font-weight:700;font-size:1.25rem;margin-bottom:.5rem}
+th,td {padding:.5rem .6rem;border-bottom:1px solid var(--rule);white-space:nowrap}
+a {color:var(--green);text-underline-offset:.18rem}
+tr:target {background:#ddeddf}
+code {font-size:.9em}
+</style>
+</head>
+<body><main>
+<header><h1>主导研究闭环演示</h1>
+<p>固定响应脚本与合成适配器演示。局部点域检验由工作流执行，工程代理成本由夹具预设。</p>
+</header>
+<section class="cards" aria-label="研究和验证结果">
+<article><h2>反例驱动修正</h2>
+<p class="reading">0、2 → 低位均为 0</p>
+<p><a href="#r1a1">仅保留奇偶性</a>使不同输入无法区分。<a href="#r1a2">加入商</a>后，检查 4 个输入，最小最坏误差从 1 降至 0。</p></article>
+<article><h2>独立审查</h2><p class="reading">两次审查</p>
+<p><a href="#r1a4">首轮审查</a>要求测量重构代价。<a href="#r2a3">第二轮审查</a>复核两位输入边界。</p></article>
+<article><h2>工程读数进入下一轮</h2><p class="reading">100 → 84 → 62</p>
+<p><a href="#r1a5">首轮交接</a>预计代理成本至少下降 20，候选 c001 实际下降 16，未达预期。第二轮收到这个差值后，<a href="#r2a1">测试单一两位信号</a>，预计至少下降 30，实际下降 38。交付校验通过，保留 c002。</p></article>
+</section>
+<div class="records"><table>
+<caption>研究动作与引用</caption>
+<thead><tr><th scope="col">记录</th><th scope="col">角色</th><th scope="col">动作</th><th scope="col">结果</th><th scope="col">引用</th></tr></thead>
+<tbody><tr id="r1a1"><th scope="row"><code>r1a1</code></th><td>lead</td><td>test</td><td>counterexample</td><td></td></tr>
+<tr id="r1a2"><th scope="row"><code>r1a2</code></th><td>lead</td><td>test</td><td>supported</td><td><a href="#r1a1">r1a1</a></td></tr>
+<tr id="r1a3"><th scope="row"><code>r1a3</code></th><td>lead</td><td>review</td><td>review requested</td><td><a href="#r1a2">r1a2</a></td></tr>
+<tr id="r1a4"><th scope="row"><code>r1a4</code></th><td>reviewer</td><td>critique</td><td>endorse</td><td><a href="#r1a3">r1a3</a></td></tr>
+<tr id="r1a5"><th scope="row"><code>r1a5</code></th><td>lead</td><td>handoff</td><td>handed off</td><td><a href="#r1a2">r1a2</a></td></tr>
+<tr id="r2a1"><th scope="row"><code>r2a1</code></th><td>lead</td><td>test</td><td>supported</td><td><a href="#r1a2">r1a2</a> <a href="#r1a4">r1a4</a></td></tr>
+<tr id="r2a2"><th scope="row"><code>r2a2</code></th><td>lead</td><td>review</td><td>review requested</td><td><a href="#r2a1">r2a1</a></td></tr>
+<tr id="r2a3"><th scope="row"><code>r2a3</code></th><td>reviewer</td><td>critique</td><td>endorse</td><td><a href="#r2a2">r2a2</a></td></tr>
+<tr id="r2a4"><th scope="row"><code>r2a4</code></th><td>lead</td><td>handoff</td><td>handed off</td><td><a href="#r2a1">r2a1</a></td></tr></tbody></table></div>
+</main></body></html>

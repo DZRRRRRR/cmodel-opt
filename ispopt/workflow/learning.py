@@ -1026,6 +1026,13 @@ def replay(run, group_id=None, *, strategy=None):
     journal = _read_local(run, Path("autonomy.json"), optional=True) or {}
     provider_plans = _provider_plans(journal.get("events", []), identifier)
     recorded_research = {}
+    recorded_lead = {}
+    if "leadResearch" in manifest.get("config", {}):
+        from .lead import verify_records
+
+        recorded_lead = {
+            r["round"]: r for r in verify_records(run, journal)[identifier]
+        }
     if "deepResearch" in manifest.get("config", {}):
         from .investigation import reports
 
@@ -1085,6 +1092,8 @@ def replay(run, group_id=None, *, strategy=None):
                 row["replanned"]["operator_contracts"] = plan["operator_contracts"]
         if research:
             row["replanned"]["research"] = plan["research"]
+        if number in recorded_lead:
+            row["historical"]["leadResearch"] = recorded_lead[number]
         if number in recorded_research:
             row["historical"]["investigation"] = recorded_research[number]
         trace.append(row)
@@ -1344,6 +1353,13 @@ def markdown(report):
                 "",
             ]
         )
+        if lead := historical.get("leadResearch"):
+            result.extend(
+                [
+                    f"Recorded lead research · {len(lead['steps'])} actions · {lead['stop']} · selected {', '.join(lead['selected']) or 'none'}. No model calls repeated.",
+                    "",
+                ]
+            )
         if study := historical.get("investigation"):
             result.extend(
                 [

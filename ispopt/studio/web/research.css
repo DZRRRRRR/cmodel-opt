@@ -164,10 +164,75 @@
   .research-gate { grid-template-columns: minmax(0, 1fr) auto; }
   .research-gate strong, .research-peak { grid-column: 1 / -1; }
 }
-.research-grid :is(.research-schedule, .research-inquiry, .research-prestudy, .research-investigation) {
+.research-grid :is(.research-schedule, .research-inquiry, .research-prestudy, .research-investigation, .research-lead) {
   grid-column: 1 / -1;
   border-left: 0;
 }
+.research-lead-round {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.research-lead-round > summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  cursor: pointer;
+}
+.research-lead-round > summary::before { content: "▸"; color: var(--accent); }
+.research-lead-round[open] > summary::before { content: "▾"; }
+.research-lead-round > :not(summary) { margin-top: 8px; }
+.research-lead-engineering {
+  display: grid;
+  gap: 5px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.research-lead-engineering .research-lead-steps { margin-top: 0; }
+.research-lead-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
+  gap: 8px;
+  padding: 0;
+  margin-bottom: 0;
+  list-style: none;
+}
+.research-lead-step {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  scroll-margin-top: 16px;
+}
+.research-lead-step:is(:target,:focus) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.research-lead-head, .research-lead-refs {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.research-lead-head code { color: var(--muted); font-size: 12px; }
+.research-lead-record {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+}
+.research-lead-record:hover { border-color: var(--accent); background: var(--accent-pale); }
 .research-column + :is(.research-schedule, .research-inquiry) { border-top: 1px solid var(--line); }
 :is(.research-prestudy, .research-investigation) { border-bottom: 1px solid var(--line); }
 :is(.research-prestudy, .research-investigation):only-child { border-bottom: 0; }

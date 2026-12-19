@@ -35,6 +35,106 @@ function fixture() {
   return {render,nodes};
 }
 
+test("links lead research branches and cross-round revisions without disclosing private records", () => {
+  const {render,nodes} = fixture();
+  const call = (id,index,role,action,status,parents = [],reading = {}) => ({
+    id,index,role,action,status,parents,privateInstruction:"hidden prompt",...reading
+  });
+  const leadResearch = [
+    {round:1,stop:"abstained",selected:[],steps:[
+      call("r1a1",1,"lead","hypothesis","recorded"),
+      call("r1a2",2,"reviewer","critique","challenged",["r1a1"]),
+      call("r1a3",3,"lead","probe","counterexample",["r1a1"],{source:"development_trace",checked:17}),
+      call("r1a4",4,"lead","abstain","abstained",["r1a3"])
+    ]},
+    {round:2,stop:"handoff",selected:["r2a1"],steps:[
+      call("r2a1",1,"lead","hypothesis","recorded",["r1a2","r1a3"]),
+      call("r2a2",2,"lead","test","supported",["r2a1"],{source:"source_sampled",checked:12}),
+      call("r2a3",3,"lead","handoff","handed_off",["r2a2"]),
+      call("<unsafe>",4,"lead","unknown","invalid_response")
+    ]}
+  ];
+  const visited = [];
+  render({group:{id:"demo"},leadResearch,onRunRecord:id => visited.push(id),
+    leadRunRecords:new Map([["r2a1","N4/demo/r2/lead/1"]])});
+  const panel = nodes.get("research");
+  const body = nodes.get("research-body");
+  const visible = body.textContent;
+  assert.equal(panel.hidden,false);
+  assert.match(visible,/已提交工程试验/);
+  assert.match(visible,/工程试验输入 r2a1/);
+  assert.match(visible,/独立评审 受到质疑/);
+  assert.match(visible,/发现反例 已提供的开发轨迹 · 已检验 17 点/);
+  assert.match(visible,/原版参考抽样复核 · 已检验 12 点/);
+  assert.match(visible,/后续分支 r1a2 r1a3/);
+  assert.match(visible,/整图等价性、开发画质与实现成本仍需验证/);
+  assert.doesNotMatch(visible,/hidden prompt|unsafe/);
+  const [latest,prior] = body.children[0].children.filter(node => node.tagName === "details");
+  assert.equal(latest.open,true);
+  assert.equal(prior.open,false);
+  const find = (element,predicate) => predicate(element) ? element : element.children.map(child => find(child,predicate)).find(Boolean);
+  const target = find(prior,node => node.id === "research-action-r1a2");
+  let focused = false;
+  target.focus = () => { focused = true; };
+  const reference = find(latest,node => node.href === "#research-action-r1a2");
+  reference.onclick();
+  assert.equal(prior.open,true);
+  assert.equal(focused,true);
+  find(latest,node => node.tagName === "button" && typeof node.onclick === "function").onclick();
+  assert.deepEqual(visited,["N4/demo/r2/lead/1"]);
+  render({group:{id:"direct"}});
+  assert.equal(panel.hidden,true);
+  assert.equal(body.childElementCount,0);
+});
+
+test("links only matching public N4 action records from the selected group", () => {
+  const context = vm.createContext({});
+  vm.runInContext(script,context);
+  vm.runInContext(readFileSync(resolve(web,"run-evidence.js"),"utf8"),context);
+  const {leadRecords} = vm.runInContext("StudioRunEvidence",context);
+  const step = {index:3,id:"r2a3",role:"reviewer",action:"critique",status:"challenged"};
+  const node = {stage:"N4",group:"demo",nodeId:"N4/demo/r2/lead/3",artifacts:{round:2,step}};
+  const project = {evidence:{nodes:[
+    node,{...node,nodeId:"N4/other/r2/reviewer/3",group:"other"},
+    {...node,nodeId:"N4/demo/r2/lead/2"},
+    {...node,nodeId:"N4/demo/r1/reviewer/3",artifacts:{round:1,step}}
+  ]}};
+  assert.deepEqual(Array.from(leadRecords(project,{id:"demo"}),entry => [...entry]),[["r2a3",node.nodeId]]);
+});
+
+test("shows actual same-round engineering candidates and compares each with its recorded parent", () => {
+  const {render,nodes} = fixture();
+  const calls = [];
+  const measured = {id:"c003",round:2,parent:"c001",cost:80,passes:true,exact:true};
+  const bounded = {id:"c004",round:2,parent:"original",cost:121,passes:true,exact:false};
+  const incomplete = {id:"c005",round:2,parent:"c002",category:"error",reason:"private failure text"};
+  const engineeringParent = row => ({
+    id:row.parent,cost:{c001:100,original:120}[row.parent]
+  });
+  render({
+    group:{id:"demo",attempts:[
+      {id:"c001",round:1,cost:100},measured,bounded,incomplete,{id:"c006",round:2,cost:70}
+    ]},
+    attempt:measured,engineeringParent,onCandidate:id => calls.push(id),
+    leadResearch:[{round:1,stop:"abstained"},{round:2,stop:"handoff"},{round:3,stop:"handoff"}]
+  });
+  const body = nodes.get("research-body");
+  const find = (element,predicate) => predicate(element) ? element : element.children.map(child => find(child,predicate)).find(Boolean);
+  const [,second,first] = body.children[0].children.filter(node => node.tagName === "details");
+  const candidate = find(second,node => node.attributes["aria-label"] === "查看第 2 轮工程候选 c003");
+  assert.equal(candidate.attributes["aria-current"],"true");
+  candidate.onclick();
+  assert.deepEqual(calls,["c003"]);
+  assert.match(body.textContent,/尚无本轮工程候选记录/);
+  assert.match(second.textContent,/c003 实际父图 · c001 总代价代理 100 → 80（变化 -20） 开发样本逐位一致/);
+  assert.match(second.textContent,/c004 实际父图 · 原版 总代价代理 120 → 121（变化 \+1） 开发画质达标/);
+  assert.match(second.textContent,/c005 实际父图 · c002 无候选代价读数 · 无父图代价读数 无开发画质判定 · 工程评测异常/);
+  assert.match(second.textContent,/c006 无有效父图记录 总代价代理 70 无开发画质判定/);
+  assert.match(second.textContent,/是否采用交接路线，需由工程记录确认/);
+  assert.doesNotMatch(second.textContent,/private failure text/);
+  assert.doesNotMatch(first.textContent,/本轮工程候选/);
+});
+
 function scenario(name = "stage1") {
   const gate = {
     measure:"probe.motion_high.output_max_delta",probe:"motion_high",scope:"probe",

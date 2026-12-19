@@ -205,16 +205,22 @@ function render() {
   renderAutonomy();
   const prestudies = record(project.autonomy?.prestudy);
   const investigations = record(project.autonomy?.investigation);
+  const leadResearch = record(project.autonomy?.leadResearch);
+  const runContext = {project,group,attempt:state.attempt,onGroup:useGroup,onCandidate:openCandidateReview};
   StudioResearch.render({
     group, attempt: state.attempt, onCandidate: openCandidateReview, quality: project.quality,
     prestudy: Object.hasOwn(prestudies,group.id) ? prestudies[group.id] : null,
     investigation: Object.hasOwn(investigations,group.id) ? investigations[group.id] : null,
+    leadResearch: Object.hasOwn(leadResearch,group.id) ? leadResearch[group.id] : null,
+    leadRunRecords: StudioRunEvidence.leadRecords(project,group),
+    onRunRecord: id => StudioRunEvidence.openNode(runContext,id),
+    engineeringParent: candidate => {
+      const id = actualParent(candidate,group);
+      const parent = id === "original" ? project.baseline : group.attempts.find(item => item.id === id);
+      return {id,cost:parent?.cost};
+    },
   });
-  StudioRunEvidence.render({
-    project, group, attempt: state.attempt,
-    onGroup: useGroup,
-    onCandidate: openCandidateReview,
-  });
+  StudioRunEvidence.render(runContext);
   renderReview();
   renderEvolution();
   renderGraph();

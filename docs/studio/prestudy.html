@@ -877,10 +877,75 @@ select { min-height: 37px; padding-block: 5px; border-color: #bfccd9; }
   .research-gate { grid-template-columns: minmax(0, 1fr) auto; }
   .research-gate strong, .research-peak { grid-column: 1 / -1; }
 }
-.research-grid :is(.research-schedule, .research-inquiry, .research-prestudy, .research-investigation) {
+.research-grid :is(.research-schedule, .research-inquiry, .research-prestudy, .research-investigation, .research-lead) {
   grid-column: 1 / -1;
   border-left: 0;
 }
+.research-lead-round {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.research-lead-round > summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  cursor: pointer;
+}
+.research-lead-round > summary::before { content: "▸"; color: var(--accent); }
+.research-lead-round[open] > summary::before { content: "▾"; }
+.research-lead-round > :not(summary) { margin-top: 8px; }
+.research-lead-engineering {
+  display: grid;
+  gap: 5px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.research-lead-engineering .research-lead-steps { margin-top: 0; }
+.research-lead-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
+  gap: 8px;
+  padding: 0;
+  margin-bottom: 0;
+  list-style: none;
+}
+.research-lead-step {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  scroll-margin-top: 16px;
+}
+.research-lead-step:is(:target,:focus) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.research-lead-head, .research-lead-refs {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.research-lead-head code { color: var(--muted); font-size: 12px; }
+.research-lead-record {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+}
+.research-lead-record:hover { border-color: var(--accent); background: var(--accent-pale); }
 .research-column + :is(.research-schedule, .research-inquiry) { border-top: 1px solid var(--line); }
 :is(.research-prestudy, .research-investigation) { border-bottom: 1px solid var(--line); }
 :is(.research-prestudy, .research-investigation):only-child { border-bottom: 0; }
@@ -2719,8 +2784,32 @@ const StudioRunEvidence = (() => {
       ? value.replace(/\B(?=(\d{3})+(?!\d))/g,",") : null;
   }
 
+  function leadResearchCall(node) {
+    const data = object(node.artifacts);
+    const step = object(data.step);
+    const nodeId = identifier(node.nodeId);
+    if (node.stage !== "N4" || typeof StudioResearch === "undefined" ||
+        !Number.isSafeInteger(data.round) || data.round < 1 ||
+        !nodeId || !["lead","reviewer"].includes(step.role)) return null;
+    const entry = StudioResearch.describeLeadStep(step);
+    if (!entry || !entry.id.startsWith("r" + data.round + "a")) return null;
+    const roundPath = "/r" + data.round + "/";
+    if (!nodeId.endsWith(roundPath + "lead/" + step.index) &&
+        !nodeId.endsWith(roundPath + step.role + "/" + step.index)) return null;
+    return {
+      id:entry.id,
+      title:[entry.id,entry.role,entry.action].join(" · "),record:step,
+      facts:[
+        ["轮次",measurement(data.round)],["行动结果",entry.outcome[0]],["上游引用",entry.parents.join("、") || null],
+        ["参考范围",entry.source],["已检验点",entry.checked]
+      ]
+    };
+  }
+
   function researchCall(node) {
     if (node.stage !== "N4") return null;
+    const lead = leadResearchCall(node);
+    if (lead) return lead;
     const data = object(node.artifacts);
     const step = object(data.step);
     const outcome = known(researchOutcomes,step.status);
@@ -3191,7 +3280,31 @@ const StudioRunEvidence = (() => {
     );
   }
 
-  return {render,validate};
+  function leadRecords(project,group) {
+    const records = new Map();
+    for (const node of rows(project.evidence?.nodes)) {
+      if (node.group !== group.id) continue;
+      const call = leadResearchCall(node);
+      if (call) records.set(call.id,node.nodeId);
+    }
+    return records;
+  }
+
+  function openNode(context,nodeId) {
+    const {project,group} = context;
+    const evidence = object(project.evidence);
+    const node = rows(evidence.nodes).find(row => row.nodeId === nodeId && row.group === group.id);
+    if (!node || !known(stages,node.stage)) return;
+    selections.set(scopeKey(evidence,group.id),{stage:node.stage,nodeId});
+    render(context);
+    const body = document.getElementById("run-evidence-body");
+    const control = Array.from(body.querySelectorAll("button"))
+      .find(item => item.dataset.evidenceFocus === nodeId);
+    control?.focus({preventScroll:true});
+    control?.scrollIntoView({block:"nearest"});
+  }
+
+  return {render,validate,leadRecords,openNode};
 })();
 
 ;
@@ -4033,7 +4146,180 @@ const StudioResearch = (() => {
     ],"research-investigation");
   }
 
-  function render({group,attempt,onCandidate,quality,prestudy,investigation} = {}) {
+  const leadRoles = {lead:"主研",reviewer:"独立评审"};
+  const leadActions = {
+    hypothesis:"提出假设",test:"检验假设",probe:"运行探针",review:"请求评审",critique:"评审意见",
+    handoff:"提交工程试验",abstain:"停止并暂不提交",unknown:"行动未识别"
+  };
+  const leadOutcomes = {
+    recorded:["已记录","info"],supported:["在已检验范围内获得支持","good"],counterexample:["发现反例","warn"],
+    unavailable:["检验结果不可用","warn"],review_requested:["已请求评审","info"],
+    challenged:["受到质疑","warn"],endorsed:["评审支持","info"],handed_off:["已交接","info"],
+    abstained:["暂不提交","info"],invalid_response:["响应无效","warn"],
+    transport_error:["调用失败","warn"],interrupted:["调用中断","warn"]
+  };
+  const leadStops = {
+    handoff:["已提交工程试验","info"],abstained:["结束，暂不提交","info"],
+    step_limit:["已达到步数上限","warn"],failed:["本轮研究失败","warn"],in_progress:["研究进行中","info"]
+  };
+  const leadSources = {
+    ...investigationSources,development_trace:"已提供的开发轨迹"
+  };
+  const leadId = value => typeof value === "string" && /^r[1-9]\d{0,8}a[1-9]\d{0,8}$/.test(value) ? value : null;
+
+  function describeLeadStep(raw) {
+    const step = asObject(raw);
+    const id = leadId(step.id);
+    const role = label(leadRoles,step.role);
+    const action = label(leadActions,step.action);
+    const outcome = label(leadOutcomes,step.status);
+    if (!id || !role || !action || !outcome || !Number.isSafeInteger(step.index) || step.index < 1) return null;
+    return {
+      id,role,action,outcome,
+      parents:[...new Set(asList(step.parents,100).map(leadId).filter(parent => parent && parent !== id))],
+      source:label(leadSources,step.source),
+      checked:Number.isSafeInteger(step.checked) && step.checked >= 0 ? number(step.checked) : null
+    };
+  }
+
+  function leadEngineering(round,group,activeCandidate,onCandidate,engineeringParent) {
+    const candidates = asList(group?.attempts,Infinity).filter(row =>
+      row?.round === round && typeof row.id === "string" && /^c\d{3,6}$/.test(row.id));
+    const section = el("div",null,"research-lead-engineering");
+    section.append(el("h4","本轮工程候选"));
+    if (!candidates.length) {
+      section.append(paragraph("尚无本轮工程候选记录。"));
+      return section;
+    }
+    const list = el("ul",null,"research-lead-steps");
+    for (const candidate of candidates) {
+      const item = el("li",null,"research-lead-step");
+      const {id} = candidate;
+      const link = el(typeof onCandidate === "function" ? "button" : "code",id,"research-prestudy-candidate");
+      if (typeof onCandidate === "function") {
+        link.type = "button";
+        link.onclick = () => onCandidate(id);
+        link.setAttribute("aria-label","查看第 " + round + " 轮工程候选 " + id);
+      }
+      if (id === activeCandidate) link.setAttribute("aria-current","true");
+      const parent = asObject(engineeringParent?.(candidate));
+      const parentId = parent.id === "original" || (typeof parent.id === "string" && /^c\d{3,6}$/.test(parent.id)) ? parent.id : null;
+      const hasCost = Number.isFinite(candidate.cost);
+      const hasParentCost = parentId && Number.isFinite(parent.cost);
+      const delta = hasCost && hasParentCost ? candidate.cost - parent.cost : null;
+      const costs = hasCost && hasParentCost
+        ? "总代价代理 " + changes(parent.cost,candidate.cost) + "（变化 " + (delta > 0 ? "+" : "") + number(delta) + "）"
+        : [hasCost ? "总代价代理 " + number(candidate.cost) : "无候选代价读数",
+          parentId ? (hasParentCost ? "父图总代价代理 " + number(parent.cost) : "无父图代价读数") : null].filter(Boolean).join(" · ");
+      const quality = candidate.passes === true
+        ? (candidate.exact === true ? "开发样本逐位一致" : "开发画质达标")
+        : candidate.passes === false ? "开发画质未达标" : "无开发画质判定";
+      const failure = label({invalid:"候选无效",error:"工程评测异常",duplicate:"重复候选"},candidate.category);
+      item.append(link,paragraph(parentId ? "实际父图 · " + version(parentId) : "无有效父图记录"),
+        paragraph(costs),paragraph([quality,failure].filter(Boolean).join(" · ")));
+      list.append(item);
+    }
+    section.append(list,paragraph("候选按工程记录的轮次列出。是否采用交接路线，需由工程记录确认。"));
+    return section;
+  }
+
+  function leadResearchSection(raw,{group,attempt,onCandidate,engineeringParent,onRunRecord,leadRunRecords} = {}) {
+    const rounds = asList(raw,100).map(asObject)
+      .filter(round => Number.isSafeInteger(round.round) && round.round >= 1 && label(leadStops,round.stop))
+      .sort((left,right) => right.round - left.round);
+    if (!rounds.length) return null;
+    const targets = new Map();
+    const descendants = new Map();
+    const pendingRounds = rounds.map(report => {
+      const container = el("details",null,"research-lead-round");
+      const steps = [];
+      for (const rawStep of asList(report.steps,100)) {
+        const step = describeLeadStep(rawStep);
+        if (!step || !step.id.startsWith("r" + report.round + "a") || targets.has(step.id)) continue;
+        const card = el("li",null,"research-lead-step");
+        card.id = "research-action-" + step.id;
+        card.tabIndex = -1;
+        targets.set(step.id,{card,container,step});
+        for (const parent of step.parents) {
+          if (!descendants.has(parent)) descendants.set(parent,[]);
+          descendants.get(parent).push(step.id);
+        }
+        steps.push(step);
+      }
+      return {report,container,steps};
+    });
+
+    function references(title,ids) {
+      if (!ids.length) return null;
+      const row = el("div",null,"research-lead-refs");
+      row.append(el("span",title,"research-note"));
+      for (const id of ids) {
+        const destination = targets.get(id);
+        if (!destination) {
+          row.append(el("span",id + "（记录不可用）","research-note"));
+          continue;
+        }
+        const link = el("a",id,"research-inquiry-link");
+        link.href = "#" + destination.card.id;
+        link.setAttribute("aria-label",title + " " + id + " " + destination.step.action);
+        link.onclick = () => {
+          destination.container.open = true;
+          destination.card.focus({preventScroll:true});
+        };
+        row.append(link);
+      }
+      return row;
+    }
+
+    function displayRound({report,container,steps},index) {
+      container.open = index === 0;
+      const [status,tone] = leadStops[report.stop];
+      const heading = el("summary");
+      heading.append(el("strong","第 " + report.round + " 轮"),el("span",status,"pill " + tone),
+        el("span",steps.length + " 项行动","research-note"));
+      container.append(heading);
+      const selected = asList(report.selected,100).map(leadId).filter(Boolean);
+      const handoff = report.stop === "handoff" && references("工程试验输入",selected);
+      if (handoff) container.append(handoff);
+      if (report.stop === "handoff") container.append(leadEngineering(report.round,group,attempt?.id,onCandidate,engineeringParent));
+      if (!steps.length) {
+        container.append(paragraph("暂无可查看的行动。"));
+        return container;
+      }
+      const list = el("ol",null,"research-lead-steps");
+      for (const step of steps) {
+        const {card} = targets.get(step.id);
+        const header = el("div",null,"research-lead-head");
+        header.append(el("code",step.id),el("h4",step.action),el("span",step.role,"research-note"),
+          el("span",step.outcome[0],"pill " + step.outcome[1]));
+        card.append(header);
+        const scope = [
+          step.source,step.checked != null ? "已检验 " + step.checked + " 点" : null
+        ].filter(Boolean);
+        if (scope.length) card.append(paragraph(scope.join(" · ")));
+        const next = descendants.get(step.id) ?? [];
+        for (const row of [references("依据",step.parents),references(next.length > 1 ? "后续分支" : "后续行动",next)]) {
+          if (row) card.append(row);
+        }
+        if (typeof onRunRecord === "function" && leadRunRecords?.has(step.id)) {
+          const record = el("button","查看运行记录","research-lead-record");
+          record.type = "button";
+          record.onclick = () => onRunRecord(leadRunRecords.get(step.id));
+          card.append(record);
+        }
+        list.append(card);
+      }
+      container.append(list);
+      return container;
+    }
+
+    return article("模型自主研究",[
+      paragraph("每项行动可引用本轮或早前轮次的记录。检验结果以所列来源和覆盖点为限。工程试验交接后，整图等价性、开发画质与实现成本仍需验证。"),
+      ...pendingRounds.map(displayRound)
+    ],"research-lead");
+  }
+
+  function render({group,attempt,onCandidate,quality,prestudy,investigation,leadResearch,onRunRecord,leadRunRecords,engineeringParent} = {}) {
     const panel = document.getElementById("research");
     const link = document.getElementById("research-link");
     const body = document.getElementById("research-body");
@@ -4046,6 +4332,7 @@ const StudioResearch = (() => {
     const research = data.version === 1 && data.status === "observed" ? data : {};
     const prestudyEvidence = prestudySection(prestudy,group,attempt?.id,onCandidate);
     const investigationEvidence = investigationSection(investigation,group,attempt?.id,onCandidate);
+    const leadEvidence = leadResearchSection(leadResearch,{group,attempt,onCandidate,onRunRecord,leadRunRecords,engineeringParent});
     const baselineData = asObject(research.baseline);
     const baselineRows = asList(baselineData.items,8);
     const firstWitness = baselineRows.findIndex(row => row?.rounding_witness);
@@ -4073,18 +4360,18 @@ const StudioResearch = (() => {
     const experiment = article("候选对照", [transition, hypotheses, ...peers.map(row => comparison(row,true))],"research-candidate");
     const schedule = scheduleStudy(research.schedule_study);
     const inquiry = inquiryStudy(research.inquiry_graph,group,id,onCandidate,quality?.thresholds);
-    const sections = [investigationEvidence,prestudyEvidence,baseline,experiment,schedule,inquiry].filter(Boolean);
+    const sections = [leadEvidence,investigationEvidence,prestudyEvidence,baseline,experiment,schedule,inquiry].filter(Boolean);
     if (!sections.length) return;
     body.append(...sections);
     caption.textContent = [research.version ? (id ? "候选 " + id : "原版") : null,
       research.version ? (research.retrospective ? "开发记录回看" : "开发证据") : null,
       formulas.length ? "算式为静态分析" : null,prestudyEvidence ? "实施前预研记录" : null,
-      investigationEvidence ? "实施前深研记录" : null].filter(Boolean).join(" · ");
+      investigationEvidence ? "实施前深研记录" : null,leadEvidence ? "主研与独立评审记录" : null].filter(Boolean).join(" · ");
     panel.hidden = false;
     link.hidden = false;
   }
 
-  return {render};
+  return {render,describeLeadStep};
 })();
 
 ;
@@ -4295,16 +4582,22 @@ function render() {
   renderAutonomy();
   const prestudies = record(project.autonomy?.prestudy);
   const investigations = record(project.autonomy?.investigation);
+  const leadResearch = record(project.autonomy?.leadResearch);
+  const runContext = {project,group,attempt:state.attempt,onGroup:useGroup,onCandidate:openCandidateReview};
   StudioResearch.render({
     group, attempt: state.attempt, onCandidate: openCandidateReview, quality: project.quality,
     prestudy: Object.hasOwn(prestudies,group.id) ? prestudies[group.id] : null,
     investigation: Object.hasOwn(investigations,group.id) ? investigations[group.id] : null,
+    leadResearch: Object.hasOwn(leadResearch,group.id) ? leadResearch[group.id] : null,
+    leadRunRecords: StudioRunEvidence.leadRecords(project,group),
+    onRunRecord: id => StudioRunEvidence.openNode(runContext,id),
+    engineeringParent: candidate => {
+      const id = actualParent(candidate,group);
+      const parent = id === "original" ? project.baseline : group.attempts.find(item => item.id === id);
+      return {id,cost:parent?.cost};
+    },
   });
-  StudioRunEvidence.render({
-    project, group, attempt: state.attempt,
-    onGroup: useGroup,
-    onCandidate: openCandidateReview,
-  });
+  StudioRunEvidence.render(runContext);
   renderReview();
   renderEvolution();
   renderGraph();

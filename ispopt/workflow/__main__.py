@@ -7,7 +7,7 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     command = argv[0] if argv else None
     if command in ("-V", "--version"):
-        print("ispopt.workflow 2.3.0")
+        print("ispopt.workflow 3.0.0")
         return 0
     if command in ("-h", "--help"):
         print(
@@ -19,7 +19,7 @@ def main(argv=None):
             "  inspect RUN          Observe saved progress and blockers without waiting.\n"
             "  verify               Validate the proof for a completed delivery.\n"
             "  research             Analyze source structure and optional development signals offline.\n"
-            "  study RUN            Inspect independent research and local counterexamples.\n"
+            "  study RUN            Inspect lead decisions, research and local counterexamples.\n"
             "  replay               Review or replay recorded workflow learning.\n"
             "  promote MATRIX       Check strategy promotion and rollback evidence.\n"
             "Use --version for the CLI version and COMMAND --help for options.\n"

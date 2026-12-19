@@ -197,6 +197,7 @@ def _slot(key, row, objective):
 def _trace(run, journal, summary):
     from .prestudy import declarations, reports
     from .investigation import reports as investigations
+    from .lead import reports as lead_reports
 
     calls, slots, audit = [], [], []
     by_key = {}
@@ -280,6 +281,11 @@ def _trace(run, journal, summary):
         **(
             {"investigation": investigations(journal)}
             if "deepResearch" in journal["taskCard"]
+            else {}
+        ),
+        **(
+            {"leadResearch": lead_reports(journal)}
+            if "leadResearch" in journal["taskCard"]
             else {}
         ),
         "slots": slots,
@@ -593,6 +599,7 @@ def _check_trace(trace, summary, card, case):
             "audit",
             *({"prestudy"} if "prestudy" in card else set()),
             *({"investigation"} if "deepResearch" in card else set()),
+            *({"leadResearch"} if "leadResearch" in card else set()),
         },
     )
     _interval(trace["preparedFrom"], trace["preparedAt"])
@@ -602,6 +609,26 @@ def _check_trace(trace, summary, card, case):
     groups = {g["id"]: g for g in summary["groups"]}
     views = {g["id"]: g for g in case["groups"]}
     calls = _check_calls(trace, case, groups, summary["budget"])
+    if "leadResearch" in card:
+        from .lead_evidence import validate_rounds
+
+        _keys(trace["leadResearch"], groups)
+        _require(
+            fingerprint(trace["leadResearch"])
+            == fingerprint(case["autonomy"].get("leadResearch"))
+        )
+        for key, rounds in trace["leadResearch"].items():
+            validate_rounds(rounds, card["leadResearch"], complete=True)
+            _require(len(rounds) == summary["budget"]["rounds"])
+            earliest = trace["preparedAt"]
+            for turn, report in enumerate(rounds, 1):
+                _interval(earliest, report["steps"][0]["startedAt"])
+                _interval(
+                    report["steps"][-1]["endedAt"], calls[key, turn][0]["startedAt"]
+                )
+                earliest = calls[key, turn][-1]["endedAt"]
+    else:
+        _require("leadResearch" not in case["autonomy"])
     if "deepResearch" in card:
         from .investigation_evidence import validate_round
 
@@ -875,6 +902,7 @@ def _assemble(trace, summary, card, delivery, studio):
         review = {"original": n2}
         selection[key] = []
         previous_round = []
+        lead_nodes = {}
         if "prestudy" in trace:
             report = trace["prestudy"][key]
             for stage in report["stages"]:
@@ -900,6 +928,29 @@ def _assemble(trace, summary, card, delivery, studio):
                 )
                 previous_round = [study_node]
         for turn in range(1, summary["budget"]["rounds"] + 1):
+            if "leadResearch" in trace:
+                report = trace["leadResearch"][key][turn - 1]
+                for step in report["steps"]:
+                    provider = card["leadResearch"]["providers"][step["role"]]
+                    dependencies = [lead_nodes[parent] for parent in step["parents"]]
+                    if step["index"] == 1:
+                        dependencies = [n0, n3, *previous_round, *dependencies]
+                    else:
+                        dependencies = [*previous_round, *dependencies]
+                    lab_node = add(
+                        4,
+                        f"{key}/r{turn}/lead/{step['index']}",
+                        dependencies,
+                        {"round": turn, "step": step},
+                        group=key,
+                        owner="provider",
+                        tool=provider["kind"],
+                        tool_version=provider["fingerprint"],
+                        started=step["startedAt"],
+                        ended=step["endedAt"],
+                    )
+                    lead_nodes[step["id"]] = lab_node
+                    previous_round = [lab_node]
             if "investigation" in trace:
                 report = trace["investigation"][key][turn - 1]
                 for step in report["steps"]:

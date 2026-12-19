@@ -1,0 +1,22 @@
+flowchart TB
+  start["项目方在启动前冻结<br/>源码、开发数据、IQ、约束、模型角色、评估器与验收边界"]
+  lead["Astra 主研究员<br/>根据当前证据决定下一项行动"]
+  idea["提出或改写假设<br/>源码节点、原理、预测、反证条件"]
+  math["局部数学实验<br/>原式核对、信息碰撞、误差下界"]
+  probe["开发数据实验<br/>自选表达式、分组、切片与全表对照"]
+  peer["独立审查员<br/>质疑或支持、建议区分实验"]
+  record["本组研究记录<br/>保存引用关系、观测及反例，返回给主研究员"]
+  hold["停止本轮交接<br/>保留证据，不派发工程候选"]
+  handoff["提交工程试验<br/>引用可用记录、机制、风险、下一项测量和可选量化预测"]
+  eng["Sol 工程模型<br/>根据原图和实验目标提交候选"]
+  eval["可信程序与 IP 适配器<br/>合法性、编译、开发集回归、资源分项、核对实际父图"]
+  lock["完成开发后锁定<br/>一次独立验收，通过则保留，失败则回退"]
+  start --> lead
+  lead --> idea & math & probe & peer
+  idea & math & probe & peer --> record
+  record --> lead
+  lead -->|证据不足，主动停止| hold
+  lead -->|决定进入工程验证| handoff
+  handoff --> eng --> eval
+  eval -->|下一轮，反馈预测偏差与失败样本| lead
+  eval -->|完成开发| lock

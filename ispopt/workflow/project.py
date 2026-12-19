@@ -109,7 +109,7 @@ class Project:
                 "budget",
                 "selection",
             },
-            optional={"prestudy", "deepResearch"},
+            optional={"prestudy", "deepResearch", "leadResearch"},
         )
         self.directory = directory
         self.config = config
@@ -156,6 +156,18 @@ class Project:
                     "deepResearch requires a standalone managed research project"
                 )
             policy_card(config["deepResearch"])
+        if "leadResearch" in config:
+            from .lead import policy_card
+
+            if (
+                config["mode"] != "single"
+                or self.strategy != "research"
+                or {"prestudy", "deepResearch"} & config.keys()
+            ):
+                raise ValueError(
+                    "leadResearch requires a standalone managed research project"
+                )
+            policy_card(config["leadResearch"])
         if not isinstance(self.adapter_spec, str):
             raise ValueError("invalid project adapter")
         self.plugin = _PLUGIN.fullmatch(self.adapter_spec)
@@ -197,6 +209,21 @@ class Project:
                         "theory_check",
                         "prestudy",
                         "study_evidence",
+                    ):
+                        paths[f"planner:{name}"] = module_path(
+                            f"ispopt.workflow.{name}"
+                        )
+                if "leadResearch" in self.config:
+                    for name in (
+                        "lead",
+                        "lead_evidence",
+                        "lab_probe",
+                        "theory",
+                        "theory_check",
+                        "prestudy",
+                        "study_evidence",
+                        "oracle",
+                        "distinguish",
                     ):
                         paths[f"planner:{name}"] = module_path(
                             f"ispopt.workflow.{name}"
