@@ -261,3 +261,16 @@ def assess_source(graph, node_id, bindings, claim):
         }[result["status"]],
         "check": result,
     }
+
+
+def local_reference(graph, node_id, bindings, variables):
+    """Derive the reference directly from a live original node, with no model formula."""
+    node = _active_node(graph, node_id)
+    ports = _port_bindings(node, bindings, variables)
+    tree = _source_tree(node.get("body"))
+    used = {
+        _port_index(item) for item in ast.walk(tree) if isinstance(item, ast.Subscript)
+    }
+    if used != ports.keys():
+        raise ValueError("bind exactly the ports read by the original return")
+    return _source_term(tree, variables, ports)

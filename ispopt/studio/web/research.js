@@ -838,7 +838,7 @@ const StudioResearch = (() => {
 
   const leadRoles = {lead:"主研",reviewer:"独立评审"};
   const leadActions = {
-    hypothesis:"提出假设",test:"检验假设",probe:"运行探针",review:"请求评审",critique:"评审意见",
+    hypothesis:"提出假设",test:"检验假设",probe:"运行探针",program:"程序实验",review:"请求评审",critique:"评审意见",
     handoff:"提交工程试验",abstain:"停止并暂不提交",unknown:"行动未识别"
   };
   const leadOutcomes = {
@@ -855,6 +855,11 @@ const StudioResearch = (() => {
   const leadSources = {
     ...investigationSources,development_trace:"已提供的开发轨迹"
   };
+  const programSources = {
+    source_exhaustive:"原始节点声明的有界输入域 · 穷举逐点检查",
+    source_sampled:"原始节点声明的有界输入域 · 抽样逐点检查",
+    development_trace:"授权开发样本 · 逐点检查"
+  };
   const leadId = value => typeof value === "string" && /^r[1-9]\d{0,8}a[1-9]\d{0,8}$/.test(value) ? value : null;
 
   function describeLeadStep(raw) {
@@ -864,10 +869,14 @@ const StudioResearch = (() => {
     const action = label(leadActions,step.action);
     const outcome = label(leadOutcomes,step.status);
     if (!id || !role || !action || !outcome || !Number.isSafeInteger(step.index) || step.index < 1) return null;
+    const program = step.action === "program";
     return {
       id,role,action,outcome,
       parents:[...new Set(asList(step.parents,100).map(leadId).filter(parent => parent && parent !== id))],
-      source:label(leadSources,step.source),
+      source:program ? label(programSources,step.source) ?? "检查范围未记录" : label(leadSources,step.source),
+      scopeNote:program ? (step.status === "unavailable"
+        ? "可引用本次行动，修正后重试。"
+        : "结论限于所示输入范围，整图等价性仍需验证。") : null,
       checked:Number.isSafeInteger(step.checked) && step.checked >= 0 ? number(step.checked) : null
     };
   }
@@ -987,6 +996,7 @@ const StudioResearch = (() => {
           step.source,step.checked != null ? "已检验 " + step.checked + " 点" : null
         ].filter(Boolean);
         if (scope.length) card.append(paragraph(scope.join(" · ")));
+        if (step.scopeNote) card.append(paragraph(step.scopeNote));
         const next = descendants.get(step.id) ?? [];
         for (const row of [references("依据",step.parents),references(next.length > 1 ? "后续分支" : "后续行动",next)]) {
           if (row) card.append(row);

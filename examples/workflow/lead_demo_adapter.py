@@ -1,8 +1,10 @@
 """Scripted engineering readings for the offline lead-research CLI demo."""
 
-BASELINE = "return p[0];"
-FIRST_BODY = "return (p[0] / 2) * 2 + p[0] % 2;"
-SECOND_BODY = "return p[0] & 3;"
+BASELINE = "return (p[1] + 2) / 4 - (p[0] + 2) / 4;"
+FIRST_BODY = "return (p[1] - p[0] + ((p[0] + 2) & 3) + 64) / 4 - 16;"
+SECOND_BODY = (
+    "int n = p[1] - p[0] + ((p[0] + 2) & 3); return n / 4 - (n < 0 && n % 4 != 0);"
+)
 COSTS = {BASELINE: 100, FIRST_BODY: 84, SECOND_BODY: 62}
 
 
@@ -23,7 +25,7 @@ class SyntheticAdapter:
         self.holdout = project / "holdout.txt"
 
     def identity(self):
-        return {"fixture": "scripted-lead-demo-v1"}
+        return {"fixture": "scripted-lead-demo-v2"}
 
     def normalize(self, candidate):
         return candidate

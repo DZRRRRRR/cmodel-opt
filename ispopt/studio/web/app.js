@@ -1642,6 +1642,7 @@ const autonomyBlocks = {
   delivery_conflict:"已有交付与本次冻结记录冲突",
   interrupted:"流程中断",
   guidance_changed:"规划器实现与启动时记录不一致",provider_unavailable:"无法连接启动时指定的提案提供方",
+  offline_provider_required:"研究模式只允许本地命令、本机回环或使用私有 IP 的内网 HTTPS 网关",
   request_changed:"本轮请求与已冻结记录不一致",delivery_invalid:"交付包校验不通过"
 };
 const autonomyStrategies = {

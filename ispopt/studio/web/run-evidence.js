@@ -356,7 +356,7 @@ const StudioRunEvidence = (() => {
       title:[entry.id,entry.role,entry.action].join(" · "),record:step,
       facts:[
         ["轮次",measurement(data.round)],["行动结果",entry.outcome[0]],["上游引用",entry.parents.join("、") || null],
-        ["参考范围",entry.source],["已检验点",entry.checked]
+        ["参考范围",entry.source],["已检验点",entry.checked],["说明",entry.scopeNote]
       ]
     };
   }
@@ -479,7 +479,7 @@ const StudioRunEvidence = (() => {
       panel.append(refs);
     }
     const artifacts = Object.entries(data)
-      .filter(([key,value]) => identifier(key) && digest(value))
+      .filter(([key,value]) => (call?.id ? key === "hash" : identifier(key)) && digest(value))
       .map(([key,value]) => [key === "hash" ? "节点产物摘要" : key,code(value)]);
     if (call) {
       for (const [label, value] of [["请求摘要",call.record.requestHash],["响应记录摘要",call.record.responseHash]]) {

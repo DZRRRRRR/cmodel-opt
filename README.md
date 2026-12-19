@@ -2,15 +2,15 @@
 
 启动前确定 CModel、IQ、可编辑范围、画质门槛、模型、预算和选择规则。启动后，AI 根据源码和开发实测提出结构改动，程序负责编译评测、反馈、锁定、独立盲验和打包。各轮无需人工选择父版本、放行候选或批准盲验。
 
-**[下载 Workflow 3.0 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+**[下载 Workflow 3.1 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
 
-## Astra 主导的自主研究
+## Astra 主导的离线研究
 
 [打开两轮研究工作台](docs/studio/lead-research.html#research) · [查看反例和预测偏差](docs/studio/lead-demo.html) · [研究平台接入手册](docs/lead-research.md) · [流程图](docs/diagrams/lead-research.svg) · [Mermaid 源文件](docs/diagrams/lead-research.mmd) · [MATF 配置](examples/workflow/matf-lead-research.json)
 
-选择 `leadResearch` 后，主研究员可以直接检验公式、自选开发表达式与切片、挑战任意原图结构，并决定是否请求独立审查。反例与评审意见会改变可交接的路线。工程模型根据研究目标提交候选，程序按实际父版本核对预测，反馈给下一轮研究。已有七步和普通项目继续使用各自的清单。
+选择 `leadResearch` 后，主研究员可以从原始计算图提出替代机制，编写含循环、分支和小数组的定点程序，要求平台从原始节点或获准使用的开发观测计算参考输出。再次提交时可沿用同一组输入和容差，逐点核对消失和新增的反例。主研还可请求独立审查、转交工程实现，或依据实际成本偏差改换研究方向。
 
-主研究员、审查员和工程模型单独配置，可分别接 Astra、独立 Astra 会话和 Sol。需要部署方指定其网关提供的模型 ID。下载 HTML 即可查看固定脚本的合成示例。离线复现使用 `python3 -m scripts.lead_demo .runs/lead-demo.html --studio-output .runs/lead-studio.html`，无需真实模型或 ISP 数据。
+**运行时无需外网。** 主研、审查员和工程模型分别接可信本地命令、本机回环服务或直接使用私有 IP 的内网 HTTPS 网关。此模式拒绝公网模型端点，不依赖在线论文检索。部署方提供离线可用的实际模型与依赖，并对本地程序、评估器和内网服务实施出口管控。详见[断网部署与程序实验](docs/lead-research.md)。离线复现使用 `python3 -m scripts.lead_demo .runs/lead-demo.html --studio-output .runs/lead-studio.html`，无需真实模型或 ISP 数据。
 
 ## 七步研究怎样复用到不同 IP
 

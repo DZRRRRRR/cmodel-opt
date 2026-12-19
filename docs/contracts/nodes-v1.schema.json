@@ -870,7 +870,7 @@
         "index":{"type":"integer","minimum":1,"maximum":40},
         "id":{"$ref":"#/$defs/leadId"},
         "role":{"enum":["lead","reviewer"]},
-        "action":{"enum":["hypothesis","test","probe","review","critique","handoff"]},
+        "action":{"enum":["hypothesis","test","probe","program","review","critique","handoff"]},
         "parents":{"$ref":"#/$defs/leadIds"},
         "status":{"enum":["recorded","supported","counterexample","unavailable","review_requested","challenged","endorsed","handed_off"]},
         "checked":{"type":["integer","null"],"minimum":0,"maximum":4096},

@@ -909,6 +909,7 @@ _AUTO_REASONS = (
     "interrupted",
     "guidance_changed",
     "provider_unavailable",
+    "offline_provider_required",
     "request_changed",
     "delivery_invalid",
 )

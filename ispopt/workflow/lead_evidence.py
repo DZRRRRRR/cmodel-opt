@@ -8,6 +8,7 @@ ACTIONS = {
     "hypothesis": ("recorded",),
     "test": ("supported", "counterexample"),
     "probe": ("supported", "counterexample", "unavailable"),
+    "program": ("supported", "counterexample", "unavailable"),
     "review": ("review_requested",),
     "critique": ("challenged", "endorsed"),
     "handoff": ("handed_off",),
@@ -114,7 +115,14 @@ def eligible(history):
         if step["status"] in ("recorded", "supported"):
             ready.add(identifier)
         elif step["status"] == "counterexample":
-            ready.difference_update(step["parents"])
+            # A failed new program may cite a working control or an earlier repair.
+            # It can refute its explicit hypothesis, not invalidate those measurements.
+            ready.difference_update(
+                parent
+                for parent in step["parents"]
+                if step["action"] != "program"
+                or history[parent]["action"] == "hypothesis"
+            )
         elif step["status"] == "challenged":
             review = history[step["parents"][0]]
             ready.difference_update(review["parents"])
@@ -172,6 +180,16 @@ def validate_rounds(rounds, policy, *, complete=False):
                 require(source in SOURCES and _count(count) and 1 <= count <= 4096)
                 require(source != "reference_mismatch" or status == "counterexample")
                 require(source != "source_sampled" or count == 4096)
+            elif action == "program":
+                require(_count(count))
+                if status == "unavailable":
+                    require(count == 0 and source is None)
+                elif source == "development_trace":
+                    require(policy["developmentProbes"] and 1 <= count <= 512)
+                elif source == "source_sampled":
+                    require(count == 4096)
+                else:
+                    require(source == "source_exhaustive" and 1 <= count <= 4096)
             elif action == "probe":
                 require(
                     _count(count)

@@ -218,6 +218,8 @@ class Project:
                         "lead",
                         "lead_evidence",
                         "lab_probe",
+                        "lab_program",
+                        "lab_experiment",
                         "theory",
                         "theory_check",
                         "prestudy",

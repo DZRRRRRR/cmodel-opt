@@ -7,7 +7,7 @@ from time import monotonic
 
 from ispopt.explore.engine import atomic_write, fingerprint, read_json
 
-from . import lab_probe
+from . import lab_experiment, lab_probe
 from .distinguish import analyze_representation
 from .lead_evidence import eligible, final_state, group_id, require, validate_rounds
 from .oracle import assess_source
@@ -27,6 +27,11 @@ A hypothesis names real source nodes, a mechanism, prediction and a way to dispr
 A test asks the local checker to challenge a formula and the information it retains.
 Bind its variables to p[0], p[1], etc. or state explicit conditional abstractions.
 A probe describes your own experiment on authorized development signals if available.
+Use program to author an offline integer algorithm (branching, loops, local arrays).
+The platform computes the reference, never your code. When revising, cite the prior
+program and retain its domain, bindings and tolerance to see fixes AND regressions.
+Prefer a discriminating test over repeating a successful one. Correct unavailable code.
+No external resources, URL fetches, paper searches or host-language execution are available.
 For review reference the material to critique. The reviewer uses one additional action.
 Cite causal parents by their platform ids. Never count an opinion or hypothesis as a measurement.
 Counterexamples and challenges retire their direct targets: create a new revision citing
@@ -49,6 +54,7 @@ _FIELDS = {
     "hypothesis": ("principle", "prediction", "falsifier"),
     "test": ("purpose",),
     "probe": ("purpose",),
+    "program": ("purpose",),
     "review": ("question",),
     "critique": ("reason", "next_test"),
     "handoff": ("principle", "prediction", "risk", "next_test"),
@@ -93,7 +99,7 @@ def _choices(role, review_enabled, remaining, history):
     if history and _available(history):
         actions.append("handoff")
     if remaining > 1:
-        actions.extend(("hypothesis", "test", "probe"))
+        actions.extend(("hypothesis", "test", "probe", "program"))
     if history and review_enabled and remaining >= 3:
         actions.append("review")
     return actions
@@ -144,6 +150,8 @@ def _schema(action):
         )
     elif action == "probe":
         fields["spec"] = lab_probe.schema()
+    elif action == "program":
+        fields.update(lab_experiment.fields())
     elif action == "critique":
         fields["verdict"] = {"enum": ["challenge", "endorse"]}
         parents["maxItems"] = 1
@@ -183,6 +191,8 @@ def _reading(record):
     source = None
     if p["action"] == "test":
         source = e["source"]["status"]
+    elif p["action"] == "program":
+        source = e["source"]
     elif p["action"] == "probe" and e["status"] != "unavailable":
         source = "development_trace"
     return dict(
@@ -234,6 +244,11 @@ def accept(packet, proposal, records, local):
         require(len(set(nodes)) == len(nodes))
     elif action == "test":
         evidence = _test(proposal, context["original_graph"])
+    elif action == "program":
+        trace_allowed = context["lab"]["tools"]["probe"]["available"]
+        evidence = lab_experiment.run(
+            context["original_graph"], local if trace_allowed else {}, proposal, records
+        )
     elif action == "probe":
         spec = proposal["spec"]
         contract = lab_probe.schema()
@@ -241,7 +256,8 @@ def accept(packet, proposal, records, local):
             type(spec) is dict
             and set(contract["required"]) <= set(spec) <= set(contract["properties"])
         )
-        evidence = lab_probe.run(local, spec)
+        trace_allowed = context["lab"]["tools"]["probe"]["available"]
+        evidence = lab_probe.run(local if trace_allowed else {}, spec)
         if evidence.get("slice_hides_violations") and evidence["status"] == "supported":
             evidence["status"] = "counterexample"
             evidence["reason"] = "counterexample_outside_selected_slice"
@@ -383,7 +399,13 @@ def research_request(request, config, records, turn, index, local):
             history, records[-1]["proposal"]["parents"] if review else ()
         ),
         "eligible": [] if review else _available(records),
-        "tools": {"probe": lab_probe.describe(local), "test": expression_contract()},
+        "tools": {
+            "probe": lab_probe.describe(
+                local if config.get("developmentProbes") else {}
+            ),
+            "test": expression_contract(),
+            "program": lab_experiment.describe(),
+        },
     }
     return {
         "phase": "critique" if review else "lead",

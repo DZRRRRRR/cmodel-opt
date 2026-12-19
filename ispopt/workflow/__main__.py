@@ -7,7 +7,7 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     command = argv[0] if argv else None
     if command in ("-V", "--version"):
-        print("ispopt.workflow 3.0.0")
+        print("ispopt.workflow 3.1.0")
         return 0
     if command in ("-h", "--help"):
         print(

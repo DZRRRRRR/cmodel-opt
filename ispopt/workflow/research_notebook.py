@@ -468,6 +468,46 @@ def _legacy(lines, report):
     lines.append("")
 
 
+def _program(lines, proposal, evidence):
+    target = _obj(proposal["target"])
+    if target.get("kind") == "node":
+        lines.append(f"- 原图节点 — {_code(target.get('node'))}")
+        lines.append("- 定义域 — " + _domain(target.get("variables")))
+    lines.append("- 输入绑定 — " + _bindings(target.get("bindings")))
+    if evidence["status"] == "unavailable":
+        lines.append("- 本次未测量 — " + _text(evidence.get("reason")))
+    else:
+        lines.append(
+            f"- 最大绝对误差 / 容差 — {_errors(evidence['max_error'], proposal['tolerance'])}"
+            f"，超差 {_number(evidence['violating_rows'])} 点。结论仅适用于已测输入。"
+        )
+        _single_witness(lines, "程序反例", evidence["witness"], "原版", "试验")
+        if previous := _obj(evidence.get("comparison")):
+            label = _code(previous.get("parent"))
+            if previous.get("status") == "paired":
+                lines.append(
+                    f"- 与 {label} 逐点对照 — 修复 {_number(previous['fixed'])}，"
+                    f"新增超差 {_number(previous['regressed'])}，仍超差 {_number(previous['still_failing'])}，"
+                    f"持续通过 {_number(previous['both_pass'])}。"
+                )
+            else:
+                lines.append(
+                    f"- 与 {label} 无法配对 — 目标或容差有变，或上次缺少有效读数。"
+                )
+    # Unavailable attempts may contain any text. Keep it inside a literal block.
+    code = proposal.get("code")
+    if type(code) is str:
+        rows = [
+            "".join(c if c.isprintable() else " " for c in row.expandtabs(4))
+            for row in code.splitlines()
+        ]
+        longest = max(
+            (len(m) for row in rows for m in re.findall(r"~+", row)), default=0
+        )
+        fence = "~" * max(3, longest + 1)
+        lines.extend(["", "本次提交的实验程序", "", fence, *rows, fence])
+
+
 def _lead(lines, rounds):
     import json
 
@@ -475,6 +515,7 @@ def _lead(lines, rounds):
         "hypothesis": "提出假设",
         "test": "数学试验",
         "probe": "开发观测分析",
+        "program": "程序实验",
         "review": "请求复核",
         "critique": "独立复核",
         "handoff": "提交工程试验",
@@ -562,6 +603,8 @@ def _lead(lines, rounds):
                         "重建输出",
                     )
                     _representation(lines, evidence["representation"])
+                if action == "program":
+                    _program(lines, proposal, evidence)
                 if action == "probe":
                     lines.append(
                         "- 试验定义 — "

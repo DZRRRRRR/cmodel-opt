@@ -14,6 +14,7 @@ class Element {
     this.tagName = name;
     this.children = [];
     this.attributes = {};
+    this.dataset = {};
     this.value = "";
     this.hidden = false;
   }
@@ -22,18 +23,71 @@ class Element {
   get textContent() { return [this.value,...this.children.map(child => child.textContent)].join(" "); }
   get childElementCount() { return this.children.length; }
   setAttribute(name,value) { this.attributes[name] = String(value); }
+  addEventListener(name,callback) { this["on" + name] = callback; }
+  focus() {}
+  scrollIntoView() {}
+  querySelectorAll(tag) {
+    return this.children.flatMap(child => [
+      ...(child.tagName === tag ? [child] : []),...child.querySelectorAll(tag)
+    ]);
+  }
   append(...items) { this.children.push(...items); }
   replaceChildren(...items) { this.value = ""; this.children = items; }
 }
 
 function fixture() {
-  const nodes = new Map(["research","research-link","research-body","research-context"].map(id => [id,new Element(id)]));
+  const nodes = new Map([
+    "research","research-link","research-body","research-context",
+    "run-evidence","run-evidence-link","run-evidence-body","run-evidence-scope"
+  ].map(id => [id,new Element(id)]));
   const document = {createElement: name => new Element(name), getElementById: id => nodes.get(id)};
-  const context = vm.createContext({document});
+  const context = vm.createContext({document,Node:Element});
   vm.runInContext(script,context);
   const {render} = vm.runInContext("StudioResearch",context);
-  return {render,nodes};
+  vm.runInContext(readFileSync(resolve(web,"run-evidence.js"),"utf8"),context);
+  const evidence = vm.runInContext("StudioRunEvidence",context);
+  return {render,evidence,nodes};
 }
+
+test("shows program experiments and safe scope on both research and run evidence pages", () => {
+  const {render,evidence,nodes} = fixture();
+  const outcomes = [
+    ["counterexample","source_exhaustive",4,/发现反例.*有界输入域 · 穷举逐点检查/],
+    ["supported","source_sampled",2,/在已检验范围内获得支持.*有界输入域 · 抽样逐点检查/],
+    ["supported","development_trace",1,/在已检验范围内获得支持.*授权开发样本 · 逐点检查/],
+    ["unavailable","hiddenSource",0,/检验结果不可用.*检查范围未记录.*修正后重试/],
+  ];
+  const steps = outcomes.map(([status,source,checked],i) => ({
+    id:"r1a" + (i+1),index:i+1,action:"program",role:"lead",status,source,checked,
+    parents:i ? ["r1a" + i] : [],
+    program:"privateProgram",witness:{value:"privateWitness"},comment:"privateComment"
+  }));
+  const runNodes = steps.map(step => ({
+    nodeId:"N4/demo/r1/lead/" + step.index,stage:"N4",group:"demo",status:"passed",
+    artifacts:{round:1,step,hash:"ab".repeat(32),privateMetadata:"cd".repeat(32)}
+  }));
+  const group = {id:"demo",attempts:[]};
+  const project = {evidence:{version:1,runId:"demo",nodes:runNodes}};
+  const context = {project,group};
+  render({group,leadResearch:[{round:1,stop:"abstained",steps}],leadRunRecords:evidence.leadRecords(project,group),
+    onRunRecord:id => evidence.openNode(context,id)});
+  const study = nodes.get("research-body");
+  const trace = nodes.get("run-evidence-body");
+  const links = study.querySelectorAll("button");
+  assert.equal(links.length,4);
+  assert.equal(study.textContent.match(/程序实验/g).length,4);
+  assert.match(study.textContent,/整图等价性仍需验证/);
+  for (const [i,[,,checked,expected]] of outcomes.entries()) {
+    assert.match(study.textContent,expected);
+    assert.match(study.textContent,new RegExp("已检验 " + checked + " 点"));
+    links[i].onclick();
+    assert.match(trace.textContent,new RegExp("N4 · r1a" + (i+1) + " · 主研 · 程序实验"));
+    assert.match(trace.textContent,expected);
+    assert.match(trace.textContent,new RegExp("已检验点 " + checked));
+    assert.doesNotMatch(trace.textContent,/privateProgram|privateWitness|privateComment|privateMetadata|hiddenSource/);
+  }
+  assert.doesNotMatch(study.textContent,/privateProgram|privateWitness|privateComment|hiddenSource/);
+});
 
 test("links lead research branches and cross-round revisions without disclosing private records", () => {
   const {render,nodes} = fixture();

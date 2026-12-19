@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1010" width="1100" height="1010" role="img" aria-labelledby="title desc">
 <title id="title">Astra 主导的跨 IP 算法研究平台</title>
-<desc id="desc">主研究员自主选择提出假设、数学检验、开发观测和独立审查。研究证据反馈后，可交接给工程模型。评估器按实际父版本核对预测，在下一轮反馈。冻结后只开展一次独立验收。</desc>
+<desc id="desc">主研究员自主选择提出假设、数学检验、开发观测、离线程序实验和独立审查。研究证据反馈后，可交接给工程模型。评估器按实际父版本核对预测，在下一轮反馈。冻结后只开展一次独立验收。</desc>
 <defs>
  <marker id="a" markerWidth="7" markerHeight="7" refX="8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#31587a"/></marker>
  <marker id="b" markerWidth="7" markerHeight="7" refX="8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#097966"/></marker>
@@ -14,7 +14,7 @@
 </defs>
 <rect width="1100" height="1010" rx="14" fill="white"/>
 <text x="38" y="51" class="main">Astra 主导的跨 IP 算法研究平台</text>
-<text x="38" y="80" class="sub">主研究员决定研究方向。程序负责检验、保留反例、核对预测和控制验收。</text>
+<text x="38" y="80" class="sub">本机或内网模型自主选题。平台使用原始源码和获准使用的开发观测，保留反例并核对修订结果。</text>
 <rect x="38" y="104" width="1024" height="70" rx="11" fill="#163951"/>
 <text x="60" y="133" class="header white">启动前一次确认</text>
 <text x="60" y="157" class="soft">原版与 IQ　/　可编辑边界　/　开发数据授权　/　质量与吞吐　/　成本工具　/　模型角色　/　独立验收</text>
@@ -22,20 +22,22 @@
 <rect x="226" y="206" width="482" height="84" rx="14" fill="#dff4ee" stroke="#6cb5a8"/>
 <text x="467" y="239" text-anchor="middle" class="header green">Astra 主研究员</text>
 <text x="467" y="266" text-anchor="middle" class="green">哪一个未知因素最影响决策？下一步如何验证？</text>
-<path d="M467 290V327M142 327H794" class="join"/>
-<path d="M142 327V354 M358 327V354 M576 327V354 M794 327V354" class="line"/>
+<path d="M467 290V327M120 327H816" class="join"/>
+<path d="M120 327V354 M294 327V354 M468 327V354 M642 327V354 M816 327V354" class="line"/>
 <text x="480" y="316" class="sub">按需选择，可重复、改向或并入已有分支</text>
 <g text-anchor="middle">
- <rect x="38" y="355" width="208" height="111" rx="10" class="tool"/>
- <text x="142" y="389" class="header">结构假设</text><text x="142" y="418" class="sub">从真实源码定位机制</text><text x="142" y="441" class="sub">明确可推翻的预测</text>
- <rect x="255" y="355" width="208" height="111" rx="10" class="tool"/>
- <text x="359" y="389" class="header">数学检验</text><text x="359" y="418" class="sub">参考式、变量绑定</text><text x="359" y="441" class="sub">信息碰撞、误差下界</text>
- <rect x="472" y="355" width="208" height="111" rx="10" class="tool"/>
- <text x="576" y="389" class="header">开发数据实验</text><text x="576" y="418" class="sub">自选表达式、切片、分组</text><text x="576" y="441" class="sub">对照全表与被排除样本</text>
- <rect x="689" y="355" width="210" height="111" rx="10" class="tool"/>
- <text x="794" y="389" class="header">独立审查</text><text x="794" y="418" class="sub">专门检查有争议的判断</text><text x="794" y="441" class="sub">给出区分性试验建议</text>
+ <rect x="38" y="355" width="164" height="111" rx="10" class="tool"/>
+ <text x="120" y="389" class="header">结构假设</text><text x="120" y="418" class="sub">从原图定位机制</text><text x="120" y="441" class="sub">提出可推翻的预测</text>
+ <rect x="212" y="355" width="164" height="111" rx="10" class="tool"/>
+ <text x="294" y="389" class="header">数学检验</text><text x="294" y="418" class="sub">参考式和变量绑定</text><text x="294" y="441" class="sub">信息碰撞与误差下界</text>
+ <rect x="386" y="355" width="164" height="111" rx="10" class="tool"/>
+ <text x="468" y="389" class="header">开发数据实验</text><text x="468" y="418" class="sub">自选表达式和分组</text><text x="468" y="441" class="sub">切片与全表对照</text>
+ <rect x="560" y="355" width="164" height="111" rx="10" class="tool"/>
+ <text x="642" y="389" class="header">离线程序实验</text><text x="642" y="418" class="sub">自编有界整数程序</text><text x="642" y="441" class="sub">复查修复与新增超差</text>
+ <rect x="734" y="355" width="164" height="111" rx="10" class="tool"/>
+ <text x="816" y="389" class="header">独立审查</text><text x="816" y="418" class="sub">质疑假设与成本转移</text><text x="816" y="441" class="sub">建议下一项验证</text>
 </g>
-<path d="M142 466V490H794V466M358 466V490M576 466V490" class="join"/>
+<path d="M120 466V490H816V466M294 466V490M468 466V490M642 466V490" class="join"/>
 <path d="M467 490V510" class="line"/>
 <rect x="38" y="511" width="861" height="75" rx="10" fill="#e9f7f3" stroke="#83c2b3"/>
 <text x="61" y="542" class="header green">研究记录与证据</text>

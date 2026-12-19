@@ -260,10 +260,10 @@ class LeadTests(unittest.TestCase):
         key_name = "ISPOPT_LEAD_OPENAI_API_KEY"
         environment = {
             "ISPOPT_PROVIDER_COMMAND": command,
-            "ISPOPT_OPENAI_URL": "https://general.example.invalid/v1/chat/completions",
+            "ISPOPT_OPENAI_URL": "https://10.0.0.8/v1/chat/completions",
             "ISPOPT_OPENAI_MODEL": "general-model",
             "ISPOPT_OPENAI_API_KEY": "engineering-secret",
-            "ISPOPT_LEAD_OPENAI_URL": "https://lead.example.invalid/v1/chat/completions",
+            "ISPOPT_LEAD_OPENAI_URL": "https://10.0.0.9/v1/chat/completions",
             "ISPOPT_LEAD_OPENAI_MODEL": "frozen-lead-model",
             "ISPOPT_REVIEWER_PROVIDER_COMMAND": command,
         }
@@ -285,7 +285,8 @@ class LeadTests(unittest.TestCase):
             }
             serialized = json.dumps([missing, ready, frozen])
             for hidden in (
-                "example.invalid",
+                "10.0.0.8",
+                "10.0.0.9",
                 "engineering-secret",
                 "lead-secret",
                 "DOCTOR_MUST_NOT_RUN",
@@ -392,7 +393,13 @@ class LeadTests(unittest.TestCase):
 
     def test_action_schema_reserves_final_action_and_role(self):
         records = []
-        assert _actions(_packet(records)) == {"abstain", "hypothesis", "test", "probe"}
+        assert _actions(_packet(records)) == {
+            "abstain",
+            "hypothesis",
+            "test",
+            "probe",
+            "program",
+        }
         idea = _perform(records, _hypothesis())
         assert idea["role"] == "lead"
         assert _actions(_packet(records, index=6)) == {
@@ -400,6 +407,7 @@ class LeadTests(unittest.TestCase):
             "hypothesis",
             "test",
             "probe",
+            "program",
             "review",
             "handoff",
         }

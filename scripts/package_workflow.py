@@ -74,7 +74,7 @@ FILES = {
     "ispopt/workflow": (
         "__init__.py __main__.py CONTRACT.md acceptance.py area.py assurance.py autonomous.py cli.py "
         "experiment.py guidance.py hypothesis.py learning.py model_context.py operations.py project.py promotion.py provenance.py "
-        "lead.py lead_evidence.py lab_probe.py challenges.py distinguish.py foundation.py inquiry.py investigation.py investigation_evidence.py oracle.py research_agenda.py research_notebook.py "
+        "lead.py lead_evidence.py lab_probe.py lab_program.py lab_experiment.py challenges.py distinguish.py foundation.py inquiry.py investigation.py investigation_evidence.py oracle.py research_agenda.py research_notebook.py "
         "contrasts.py factorial.py information.py parameter_flow.py research.py research_cli.py source_math.py state_codes.py "
         "prestudy.py review.py runtime.py semantics.py study_evidence.py theory.py theory_check.py "
         "verification.py worker.py worker_entry.py"
@@ -100,6 +100,7 @@ FILES = {
         "test_workflow_prestudy.py test_workflow_prestudy_delivery.py test_workflow_study_evidence.py "
         "test_workflow_theory.py test_workflow_theory_check.py "
         "test_workflow_lead.py test_workflow_lead_delivery.py test_workflow_lab_probe.py "
+        "test_workflow_lab_program.py test_workflow_lab_experiment.py test_workflow_offline.py "
         "test_workflow_deep_delivery.py test_workflow_distinguish.py test_workflow_foundation.py test_workflow_investigation.py "
         "test_workflow_investigation_evidence.py test_workflow_oracle.py test_workflow_research_notebook.py "
         "test_workflow_verification.py test_workflow_worker.py"
@@ -114,9 +115,11 @@ SENSITIVE = re.compile(
 HISTORICAL_LINK = (
     " [历史 MATF 全架构对照](../benchmark/results/matf_arch/report.md)".encode("utf-8")
 )
-BUNDLE_README = """# ISP 优化工作流 3.0
+BUNDLE_README = """# ISP 优化工作流 3.1
 
 **[Astra 主导的自主研究](docs/lead-research.md)** · [研究工作台](docs/studio/lead-research.html#research) · [两轮研究示例](docs/studio/lead-demo.html) · [项目清单](examples/workflow/matf-lead-research.json)
+
+主研模式可在无外网环境运行。模型仅接可信本机命令、回环服务或直接使用私有 IP 的 HTTPS 网关。研究员可编写有界整数程序，系统从原始 C 返回式或授权开发表计算参考输出并核对修订前后的反例。包内不含模型、编译器和 Python 二进制依赖，须使用预装环境或本机依赖目录。
 
 新建研究项目可用 `leadResearch` 分开配置主研究员、可选审查员和工程提供方。主研究员根据反例和工程预测偏差自行选择下一项行动。包内示例采用固定脚本与合成读数，不需要模型密钥。已有七步项目仍可按原清单启动。
 
@@ -144,7 +147,8 @@ python3 -m ispopt.workflow research --graph examples/workflow/research/graph.jso
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install -r requirements.txt
+# WHEELHOUSE 指向已离线准备的依赖目录
+python3 -m pip install --no-index --only-binary=:all: --find-links "$WHEELHOUSE" -r requirements.txt
 python3 -m ispopt.workflow --version
 python3 -m ispopt.workflow --help
 ```

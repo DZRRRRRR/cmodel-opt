@@ -53,14 +53,26 @@ class LeadDeliveryTests(unittest.TestCase):
                 "engineering",
                 "lead",
                 "lead",
+                "lead",
                 "reviewer",
                 "lead",
                 "engineering",
             ],
         )
-        first, second, _, critique, _, make_first, next_round, _, _, _, make_second = (
-            call["request"] for call in calls
-        )
+        (
+            first,
+            second,
+            _,
+            critique,
+            _,
+            make_first,
+            next_round,
+            correction,
+            _,
+            _,
+            _,
+            make_second,
+        ) = (call["request"] for call in calls)
         self.assertEqual(first["phase"], "lead")
         self.assertEqual(first["context"]["lab"]["history"], [])
         (failed,) = second["context"]["lab"]["history"]
@@ -69,16 +81,19 @@ class LeadDeliveryTests(unittest.TestCase):
         loss = failed["evidence"]["representation"]
         self.assertEqual(loss["status"], "information_loss")
         self.assertEqual(loss["minimum_worst_error"], 1)
-        self.assertEqual(loss["witness"]["left"]["inputs"]["x"], 0)
-        self.assertEqual(loss["witness"]["right"]["inputs"]["x"], 2)
-        self.assertEqual(loss["witness"]["signals"], [0])
+        for side in ("left", "right"):
+            xy = loss["witness"][side]["inputs"]
+            self.assertEqual(loss["witness"]["signals"], [xy["y"] - xy["x"]])
+        self.assertNotEqual(
+            loss["witness"]["left"]["reference"], loss["witness"]["right"]["reference"]
+        )
         self.assertEqual(critique["phase"], "critique")
         repair = critique["context"]["lab"]["history"][1]
         self.assertEqual(repair["proposal"]["parents"], ["r1a1"])
         self.assertEqual(repair["evidence"]["status"], "supported")
         self.assertEqual(repair["evidence"]["representation"]["minimum_worst_error"], 0)
 
-        for request, selected in ((make_first, "r1a2"), (make_second, "r2a1")):
+        for request, selected in ((make_first, "r1a2"), (make_second, "r2a2")):
             self.assertNotIn("phase", request)
             self.assertEqual(request["slots"], 1)
             self.assertEqual(request["context"]["leadResearch"]["selected"], [selected])
@@ -113,14 +128,28 @@ class LeadDeliveryTests(unittest.TestCase):
             ],
         )
         supported = make_second["context"]["leadResearch"]["findings"][0]
-        self.assertEqual(supported["proposal"]["parents"], ["r1a2", "r1a4"])
+        failed_program = correction["context"]["lab"]["history"][-1]
+        self.assertEqual(failed_program["proposal"]["parents"], ["r1a2", "r1a4"])
+        self.assertEqual(failed_program["evidence"]["status"], "counterexample")
+        self.assertEqual(failed_program["evidence"]["source"], "source_exhaustive")
+        self.assertEqual(supported["proposal"]["parents"], ["r2a1"])
+        self.assertEqual(supported["proposal"]["action"], "program")
+        self.assertEqual(supported["evidence"]["checked"], 4096)
+        comparison = supported["evidence"]["comparison"]
+        self.assertEqual(
+            comparison["fixed"], failed_program["evidence"]["violating_rows"]
+        )
+        self.assertEqual(comparison["fixed"], 1474)
+        self.assertEqual(comparison["both_pass"], 2622)
+        self.assertEqual(comparison["regressed"], 0)
+        self.assertEqual(comparison["still_failing"], 0)
         transcript = json.dumps(calls)
         for secret in (str(self.root), "LEAD_SYNTHETIC_AUDIT", "holdout_commitment"):
             self.assertNotIn(secret, transcript)
 
         public = self.study()
         self.assertEqual([turn["stop"] for turn in public], ["handoff", "handoff"])
-        self.assertEqual([turn["selected"] for turn in public], [["r1a2"], ["r2a1"]])
+        self.assertEqual([turn["selected"] for turn in public], [["r1a2"], ["r2a2"]])
         self.assertNotIn("records", public[0])
         self.assertTrue(all("engineering" not in turn for turn in public))
         for secret in (demo.PRIVATE_MARKER, '"witness"', '"bindings"'):
@@ -160,6 +189,12 @@ class LeadDeliveryTests(unittest.TestCase):
             self.assertNotIn("LEAD_SYNTHETIC_AUDIT", content)
         self.assertIn(demo.PRIVATE_MARKER, unescape(private_markdown))
         self.assertIn("信号碰撞反例", private_markdown)
+        self.assertIn("程序反例", private_markdown)
+        self.assertIn("新增超差 0", private_markdown)
+        self.assertIn("result -= 1", private_markdown)
+        self.assertNotIn("result -= 1", public_markdown)
+        self.assertNotIn("result -= 1", json.dumps(studio))
+        self.assertNotIn("outputDigest", json.dumps(nodes))
         self.assertIn("total_delta` -16 · 未达预期", unescape(private_markdown))
         self.assertIn("total_delta` -38 · 达到预期", unescape(private_markdown))
         self.assertNotIn(demo.PRIVATE_MARKER, unescape(public_markdown))
@@ -172,7 +207,7 @@ class LeadDeliveryTests(unittest.TestCase):
             self.env, "replay", self.run_dir, "--format", "markdown", output_json=False
         )
         self.assertIn("r1a2", replay_markdown)
-        self.assertIn("r2a1", replay_markdown)
+        self.assertIn("r2a2", replay_markdown)
         for content in (json.dumps(replay), unescape(replay_markdown)):
             for secret in (
                 demo.PRIVATE_MARKER,
@@ -187,6 +222,7 @@ class LeadDeliveryTests(unittest.TestCase):
         self.assertIn("至少下降 20，候选 c001 实际下降 16，未达预期", report)
         self.assertIn("预计至少下降 30，实际下降 38", report)
         self.assertIn('href="#r1a4"', report)
+        self.assertIn(f"修复 {comparison['fixed']} 处，新增 0 处", report)
         self.assertNotIn(demo.PRIVATE_MARKER, report)
         studio_html = (self.delivery / "studio.html").read_text(encoding="utf-8")
         self.assertEqual(demo.annotate_studio(studio_html).count(demo.STUDIO_NOTICE), 1)
@@ -323,6 +359,7 @@ class LeadDeliveryTests(unittest.TestCase):
                 "lead",
                 "lead",
                 "reviewer",
+                "lead",
                 "lead",
                 "lead",
                 "lead",

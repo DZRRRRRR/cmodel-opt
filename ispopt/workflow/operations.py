@@ -158,6 +158,7 @@ def doctor(manifest, provider_kind=None, *, isolation="process", worker_timeout=
         except PackageNotFoundError:
             report["environment"]["packages"][package] = None
 
+    lead_config = None
     try:
         project = Project.load(_manifest_file(manifest))
     except (OSError, ValueError, TypeError, RecursionError, RuntimeError):
@@ -194,24 +195,32 @@ def doctor(manifest, provider_kind=None, *, isolation="process", worker_timeout=
                 "maxTotalCalls": 2 * len(groups),
             }
         if "leadResearch" in project.config:
+            from .autonomous import _provider
             from .lead import policy_card
 
-            config = project.config["leadResearch"]
-            report["project"]["leadResearch"] = policy_card(config)
-            if provider_kind is not None:
-                from .autonomous import _role_identities
-
+            lead_config = project.config["leadResearch"]
+            research = report["project"]["leadResearch"] = policy_card(lead_config)
+            identities = {}
+            for role, kind in research["providers"].items():
                 try:
-                    report["project"]["leadResearch"]["providers"] = _role_identities(
-                        config
+                    _, identities[role] = _provider(kind, role=role)
+                except (OSError, ValueError, TypeError, RecursionError) as error:
+                    offline = (
+                        getattr(error, "code", None) == "offline_provider_required"
                     )
-                except (OSError, ValueError, TypeError, RecursionError):
                     add(
                         "blockers",
-                        "invalid_research_provider",
-                        "Configure each research role separately using ISPOPT_LEAD_ and, if selected, ISPOPT_REVIEWER_.",
+                        "offline_provider_required"
+                        if offline
+                        else "invalid_research_provider",
+                        "Research providers must use trusted local commands, loopback HTTP(S), or private IP literals over HTTPS."
+                        if offline
+                        else "Configure the research role using its own environment namespace.",
+                        role=role,
                     )
-            if config.get("developmentProbes"):
+            if identities.keys() == research["providers"].keys():
+                research["providers"] = identities
+            if lead_config.get("developmentProbes"):
                 add(
                     "prepareChecks",
                     "lead_probe_disclosure",
@@ -322,13 +331,18 @@ def doctor(manifest, provider_kind=None, *, isolation="process", worker_timeout=
         from .autonomous import _provider
 
         try:
-            _, identity = _provider(provider_kind)
-        except (OSError, ValueError, TypeError, RecursionError):
+            _, identity = _provider(provider_kind, offline=lead_config is not None)
+        except (OSError, ValueError, TypeError, RecursionError) as error:
+            offline = getattr(error, "code", None) == "offline_provider_required"
             report["provider"]["state"] = "invalid"
             add(
                 "blockers",
-                "invalid_provider_configuration",
-                "Check the selected provider environment variables, local executable or endpoint syntax.",
+                "offline_provider_required"
+                if offline
+                else "invalid_provider_configuration",
+                "The engineering provider must use a trusted local command, loopback HTTP(S), or a private IP literal over HTTPS."
+                if offline
+                else "Check the selected provider environment variables, local executable or endpoint syntax.",
             )
         else:
             report["provider"].update(
@@ -507,6 +521,7 @@ _BLOCK_CODES = frozenset(
         "provider_changed",
         "provider_retries_exhausted",
         "provider_unavailable",
+        "offline_provider_required",
         "request_changed",
         "run_conflict",
         "task_card_changed",
@@ -654,6 +669,7 @@ def _recovery(phase, execution, blocker, groups):
         "guidance_changed",
         "provider_changed",
         "provider_unavailable",
+        "offline_provider_required",
         "execution_policy_changed",
         "runtime_incomplete",
         "sandbox_unavailable",

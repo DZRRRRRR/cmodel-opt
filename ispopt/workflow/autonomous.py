@@ -23,7 +23,7 @@ from ispopt.explore.engine import (
     fingerprint,
     read_json,
 )
-from ispopt.explore.provider import get_provider
+from ispopt.explore.provider import OfflineProviderError, get_provider
 
 from .runtime import (
     ManagedExperiment,
@@ -73,6 +73,8 @@ RUNTIME = (
     "lead.py",
     "lead_evidence.py",
     "lab_probe.py",
+    "lab_program.py",
+    "lab_experiment.py",
     "investigation.py",
     "investigation_evidence.py",
     "research_agenda.py",
@@ -234,9 +236,9 @@ def _frozen_identity(meta, first, runtime):
     }
 
 
-def _provider(kind, *, role=None):
+def _provider(kind, *, role=None, offline=False):
     if role is None:
-        provider = get_provider(kind)
+        env = None
     else:
         if role not in ("lead", "reviewer"):
             raise ValueError("unknown research role")
@@ -246,7 +248,10 @@ def _provider(kind, *, role=None):
             for k, v in os.environ.items()
             if k.startswith(prefix)
         }
-        provider = get_provider(kind, env=env)
+    try:
+        provider = get_provider(kind, env=env, offline=offline or role is not None)
+    except OfflineProviderError:
+        raise Blocked("offline_provider_required") from None
     if kind == "local":
         # A trusted local command needs only its own role configuration. Keep any
         # other workflow endpoint keys or command lines out of its environment.
@@ -484,8 +489,8 @@ def _prepare(run, project_path, provider_kind, trust, delivery, policy, require_
         raise Blocked("run_conflict")
     if delivery.exists() or delivery.is_symlink():
         raise Blocked("delivery_conflict")
-    _, identity = _provider(provider_kind)
     lead_config = Project.load(Path(project_path)).config.get("leadResearch")
+    _, identity = _provider(provider_kind, offline=lead_config is not None)
     roles = _role_identities(lead_config) if lead_config else None
     runtime = _runtime(policy)
     with tempfile.TemporaryDirectory(prefix=".autonomy-", dir=run.parent) as stage:
@@ -493,7 +498,10 @@ def _prepare(run, project_path, provider_kind, trust, delivery, policy, require_
         experiment = ManagedExperiment(staged, policy)
         experiment.init(project_path, trust_plugin=trust)
         meta = read_json(experiment.manifest)
-        if _runtime(policy) != runtime or _provider(provider_kind)[1] != identity:
+        if (
+            _runtime(policy) != runtime
+            or _provider(provider_kind, offline=lead_config is not None)[1] != identity
+        ):
             raise Blocked("provider_changed")
         if meta["config"].get("leadResearch") != lead_config or (
             roles is not None and roles != _role_identities(lead_config)
@@ -624,11 +632,14 @@ class GuidedProvider:
                 if role
                 else state["provider"]
             )
-            current, identity = (
-                _provider(expected["kind"], role=role)
-                if role
-                else _provider(expected["kind"])
+            current, identity = _provider(
+                expected["kind"],
+                role=role,
+                offline=self.lead is not None
+                or "leadResearch" in state.get("taskCard", {}),
             )
+        except Blocked:
+            raise
         except (OSError, ValueError):
             raise Blocked("provider_unavailable") from None
         if identity != expected:
@@ -1001,6 +1012,7 @@ def _search(experiment, journal, provider, status, metadata):
             for reason in (
                 "provider_changed",
                 "provider_unavailable",
+                "offline_provider_required",
                 "guidance_changed",
                 "request_changed",
                 "prestudy_changed",
@@ -1121,6 +1133,7 @@ def _card_markdown(card):
             [
                 f"Research lead chooses actions, up to {card['leadResearch']['maxActionsPerRound']} per round. No mandatory stage sequence.",
                 f"Approved brief SHA-256 {card['leadResearch']['briefHash']}. Development probe excerpts enabled: {card['leadResearch']['developmentProbes']}.",
+                "Research and engineering providers use trusted local commands, loopback HTTP(S), or private IP literals over HTTPS.",
                 *(
                     f"{role} — {identity['kind']} · {identity['fingerprint']}"
                     for role, identity in card["leadResearch"]["providers"].items()
@@ -1313,21 +1326,20 @@ def execute(
             }
         experiment = ManagedExperiment(run, policy, journal)
         phase = metadata["phase"]
+        lead_config = metadata["config"].get("leadResearch")
         stage = PHASES.get(phase, "search")
         try:
             _check_runtime(state)
-            if phase != "audited":
+            if phase == "search" or lead_config is not None:
                 try:
-                    if phase == "search" and "leadResearch" in metadata["config"]:
+                    if lead_config is not None:
                         if (
-                            _role_identities(metadata["config"]["leadResearch"])
+                            _role_identities(lead_config)
                             != state["taskCard"]["leadResearch"]["providers"]
                         ):
                             raise Blocked("provider_changed")
-                    provider, identity = (
-                        _provider(state["provider"]["kind"])
-                        if phase == "search"
-                        else (None, state["provider"])
+                    provider, identity = _provider(
+                        state["provider"]["kind"], offline=lead_config is not None
                     )
                 except Blocked:
                     raise

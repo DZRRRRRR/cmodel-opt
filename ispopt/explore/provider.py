@@ -1,10 +1,14 @@
 """Explicit transports for JSON exploration proposals."""
 
 import http.client
+from ipaddress import ip_address, ip_network
 import json
 import math
 import os
+import re
 import selectors
+import socket
+import ssl
 import subprocess
 import tempfile
 import time
@@ -19,6 +23,10 @@ DEFAULT_TIMEOUT = 180.0
 
 class ProviderError(ValueError):
     """Provider configuration, transport or response error."""
+
+
+class OfflineProviderError(ProviderError):
+    """An endpoint is outside the managed research network boundary."""
 
 
 def _unique_object(pairs):
@@ -143,15 +151,125 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+_OFFLINE_AUTHORITY = re.compile(
+    r"(?:localhost|[0-9.]+|\[[0-9a-f:.]+\])(?::[0-9]+)?$", re.I
+)
+_OFFLINE_PATH = re.compile(r"(?:/[a-zA-Z0-9!$&'()*+,.:;=@_~/-]*)?")
+_LOOPBACK_NETWORKS = (ip_network("127.0.0.0/8"), ip_network("::1/128"))
+_PRIVATE_NETWORKS = tuple(
+    ip_network(network)
+    for network in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")
+)
+
+
+def _offline_endpoint(url):
+    message = (
+        "research endpoints require loopback HTTP(S) or a private IP literal over HTTPS"
+    )
+    if (
+        not url
+        or any(not 33 <= ord(char) <= 126 for char in url)
+        or "?" in url
+        or "#" in url
+    ):
+        raise OfflineProviderError(message)
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        host, port = parsed.hostname, parsed.port
+        if (
+            not _OFFLINE_AUTHORITY.fullmatch(parsed.netloc)
+            or port == 0
+            or not _OFFLINE_PATH.fullmatch(parsed.path)
+            or "//" in parsed.path
+            or any(part in (".", "..") for part in parsed.path.split("/"))
+        ):
+            raise ValueError
+        address = ip_address("127.0.0.1" if host == "localhost" else host)
+    except ValueError:
+        raise OfflineProviderError(message) from None
+    if not (
+        any(address in network for network in _LOOPBACK_NETWORKS)
+        and parsed.scheme in ("http", "https")
+        or parsed.scheme == "https"
+        and any(address in network for network in _PRIVATE_NETWORKS)
+    ):
+        raise OfflineProviderError(message)
+    return (
+        parsed.scheme,
+        host,
+        address,
+        port or (443 if parsed.scheme == "https" else 80),
+        parsed.path or "/",
+    )
+
+
+class _OfflineConnection(http.client.HTTPConnection):
+    def __init__(self, scheme, host, address, port, timeout):
+        super().__init__(host, port, timeout=timeout)
+        self.address = address
+        self.tls = ssl.create_default_context() if scheme == "https" else None
+
+    def connect(self):
+        # Bind the socket family and destination to the validated literal. No resolver,
+        # proxy discovery, tunnel or HTTP redirect is involved.
+        family = socket.AF_INET if self.address.version == 4 else socket.AF_INET6
+        connection = socket.socket(family, socket.SOCK_STREAM)
+        try:
+            connection.settimeout(self.timeout)
+            connection.connect((str(self.address), self.port))
+            if self.tls is not None:
+                connection = self.tls.wrap_socket(connection, server_hostname=self.host)
+        except BaseException:
+            connection.close()
+            raise
+        self.sock = connection
+
+
 class OpenAICompatibleProvider:
-    def __init__(self, url, model, api_key, timeout):
+    def __init__(self, url, model, api_key, timeout, *, offline=False):
         self.url = url
         self.model = model
         self.api_key = api_key
         self.timeout = timeout
-        self.opener = urllib.request.build_opener(
-            urllib.request.ProxyHandler({}), _NoRedirect()
-        )
+        self.offline_endpoint = _offline_endpoint(url) if offline else None
+        if self.offline_endpoint is None:
+            self.opener = urllib.request.build_opener(
+                urllib.request.ProxyHandler({}), _NoRedirect()
+            )
+
+    def _post(self, data):
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + self.api_key,
+        }
+        try:
+            if self.offline_endpoint is not None:
+                scheme, host, address, port, path = self.offline_endpoint
+                connection = _OfflineConnection(
+                    scheme, host, address, port, self.timeout
+                )
+                try:
+                    connection.request("POST", path, body=data, headers=headers)
+                    with connection.getresponse() as response:
+                        if not 200 <= response.status < 300:
+                            raise ProviderError(
+                                f"model endpoint returned HTTP {response.status}"
+                            )
+                        return response.read(MAX_JSON_BYTES + 1)
+                finally:
+                    connection.close()
+            req = urllib.request.Request(
+                self.url, data=data, headers=headers, method="POST"
+            )
+            with self.opener.open(req, timeout=self.timeout) as response:
+                return response.read(MAX_JSON_BYTES + 1)
+        except urllib.error.HTTPError as exc:
+            with exc:
+                raise ProviderError(
+                    f"model endpoint returned HTTP {exc.code}"
+                ) from None
+        except (OSError, http.client.HTTPException):
+            raise ProviderError("model endpoint request failed or timed out") from None
 
     def propose(self, request):
         instructions = (
@@ -172,27 +290,9 @@ class OpenAICompatibleProvider:
             }
         )
         self.usage = {"requestBytes": len(data)}
-        req = urllib.request.Request(
-            self.url,
-            data=data,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + self.api_key,
-            },
-            method="POST",
-        )
-        try:
-            with self.opener.open(req, timeout=self.timeout) as response:
-                response_bytes = response.read(MAX_JSON_BYTES + 1)
-                self.usage["responseBytes"] = len(response_bytes)
-                result = _parse_json(response_bytes)
-        except urllib.error.HTTPError as exc:
-            with exc:
-                raise ProviderError(
-                    f"model endpoint returned HTTP {exc.code}"
-                ) from None
-        except (OSError, http.client.HTTPException):
-            raise ProviderError("model endpoint request failed or timed out") from None
+        response_bytes = self._post(data)
+        self.usage["responseBytes"] = len(response_bytes)
+        result = _parse_json(response_bytes)
         try:
             content = result["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -247,7 +347,7 @@ def _endpoint(url):
         )
 
 
-def get_provider(spec: str, *, env: Mapping[str, str] | None = None):
+def get_provider(spec: str, *, env: Mapping[str, str] | None = None, offline=False):
     """Construct an explicitly selected provider. Construction does not send data."""
     env = os.environ if env is None else env
     if spec == "local":
@@ -263,7 +363,9 @@ def get_provider(spec: str, *, env: Mapping[str, str] | None = None):
             )
         return LocalProvider(argv, _timeout(env))
     if spec == "openai-compatible":
-        url = env.get("ISPOPT_OPENAI_URL", "").strip()
+        url = env.get("ISPOPT_OPENAI_URL", "")
+        if not offline:
+            url = url.strip()
         model = env.get("ISPOPT_OPENAI_MODEL", "").strip()
         api_key = env.get("ISPOPT_OPENAI_API_KEY", "").strip()
         if (
@@ -275,6 +377,9 @@ def get_provider(spec: str, *, env: Mapping[str, str] | None = None):
             raise ProviderError(
                 "set ISPOPT_OPENAI_URL, ISPOPT_OPENAI_MODEL and ISPOPT_OPENAI_API_KEY"
             )
-        _endpoint(url)
-        return OpenAICompatibleProvider(url, model, api_key, _timeout(env))
+        if not offline:
+            _endpoint(url)
+        return OpenAICompatibleProvider(
+            url, model, api_key, _timeout(env), offline=offline
+        )
     raise ProviderError("unknown provider; use local or openai-compatible")
