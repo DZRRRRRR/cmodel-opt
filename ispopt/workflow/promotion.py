@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from statistics import mean, variance
 
+from . import research_lineage, strategy_comparison
 from .verification import VerificationError, _json, _read_bundle, verify_delivery
 
 _MODULES = {"matf", "denoise", "sharpen", "color", "resize", "motion", "other"}
@@ -134,7 +135,7 @@ def _matrix(path):
     if (
         data.keys() != {"version", "candidate", "fallback"}
         or type(data["version"]) is not int
-        or data["version"] != 1
+        or data["version"] not in (1, 2)
     ):
         raise ValueError("invalid promotion matrix version")
     for role in ("candidate", "fallback"):
@@ -360,6 +361,7 @@ def _bundle(evidence):
             for step in turn["steps"]:
                 research_calls[step["role"]] += 1
     sample_set = _independent_sample_set(summary["groups"], trace)
+    _, original, baseline = research_lineage.identities(card)
     commitments = {
         arm["seed_commitment"]
         for direct, system, _ in pairs
@@ -374,6 +376,10 @@ def _bundle(evidence):
         gaps.add("workpoint_disagrees_with_frozen_task")
     if profile["tier"] != "real-isp" or profile["dataSplit"] != "unseen-module":
         gaps.add("requires_unseen_real_module")
+    if not _digest(original) or not _digest(baseline):
+        gaps.add("requires_original_and_baseline_identity")
+    if gap := research_lineage.qualification_gap(card):
+        gaps.add(gap)
     if (
         not profile["independentHoldout"]
         or len(commitments) != 1
@@ -391,6 +397,10 @@ def _bundle(evidence):
         gaps.add("independent_quality_regression_or_unknown")
     return {
         "workpoint": profile,
+        "original": original,
+        "baseline": baseline,
+        "stratum": strategy_comparison.stratum(card, profile),
+        "research_v2": card.get("leadResearch", {}).get("version") == 2,
         "protocol": delivery["protocolHash"],
         "delivery": delivery["id"],
         "commitments": commitments,
@@ -538,7 +548,7 @@ def _module(bundles):
     }
 
 
-def _strategy(spec, directory):
+def _strategy(spec, directory, *, verified=None):
     bundles = []
     delivery_ids, holdouts, sample_sets, digests = set(), set(), set(), set()
     invalid = []
@@ -563,6 +573,8 @@ def _strategy(spec, directory):
                 bundles.append(bundle)
         if error:
             invalid.append({"sha256": digest, "reason": error})
+    if verified is not None:
+        verified.extend(bundles)
     by_module = defaultdict(list)
     for bundle in bundles:
         by_module[bundle["workpoint"]["originalFamilyHash"]].append(bundle)
@@ -581,6 +593,17 @@ def _strategy(spec, directory):
         for members in by_module.values()
     ):
         global_gaps.add("module_identity_conflict")
+    for identity in ("original", "baseline"):
+        families_by_identity = defaultdict(set)
+        for row in bundles:
+            value = row[identity]
+            if _digest(value):
+                profile = row["workpoint"]
+                families_by_identity[value.lower()].add(
+                    (profile["moduleId"], profile["originalFamilyHash"])
+                )
+        if any(len(families) > 1 for families in families_by_identity.values()):
+            global_gaps.add("cross_family_original_or_baseline_reuse")
     statistics = _confidence(
         [
             bundle["cluster_delta_pp"]
@@ -621,18 +644,25 @@ def promote(matrix_path):
     """Evaluate the release gate and return a read-only promotion decision."""
     path = Path(matrix_path).resolve()
     matrix = _matrix(path)
-    candidate = _strategy(matrix["candidate"], path.parent)
-    fallback = _strategy(matrix["fallback"], path.parent)
+    new_rows, old_rows = [], []
+    candidate = _strategy(matrix["candidate"], path.parent, verified=new_rows)
+    fallback = _strategy(matrix["fallback"], path.parent, verified=old_rows)
+    comparison = None
+    if candidate["qualified"] and fallback["qualified"]:
+        comparison = strategy_comparison.compare(new_rows, old_rows, _CRITICAL)
     decision = "blocked"
     selected = None
     if fallback["qualified"]:
-        decision = "promote" if candidate["qualified"] else "rollback"
-        strategy = candidate if candidate["qualified"] else fallback
+        improved = comparison is not None and comparison["passed"]
+        decision = "promote" if improved else "rollback"
+        strategy = candidate if improved else fallback
         selected = {
             key: strategy[key] for key in ("strategyHash", "providerFingerprint")
         }
     return {
-        "version": 1,
+        "version": matrix["version"],
+        "requires_incumbent_improvement": True,
+        "incumbent_comparison": comparison,
         "decision": decision,
         "selected": selected,
         "candidate": candidate,
@@ -650,7 +680,9 @@ def promote(matrix_path):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="ispopt.workflow promote")
     parser.add_argument(
-        "matrix", type=Path, help="v1 matrix with externally trusted delivery digests"
+        "matrix",
+        type=Path,
+        help="v1 or v2 matrix with externally trusted delivery digests",
     )
     args = parser.parse_args(argv)
     try:

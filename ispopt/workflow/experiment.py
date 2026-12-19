@@ -16,12 +16,11 @@ from ispopt.explore.engine import (
     MAX_PARENT_CONTEXT,
     atomic_write,
     commit_seed,
-    fingerprint,
     read_json,
     without_research_metadata,
 )
 
-from .project import Project, planner
+from .project import Project, planner, protocol_hash
 
 
 def _visible(row, *, graph=False):
@@ -169,7 +168,7 @@ class Experiment:
             "groups": groups,
             "commitment": commitment,
             "task": adapter.name,
-            "protocol_hash": fingerprint({"config": config, "sources": hashes}),
+            "protocol_hash": protocol_hash(config, hashes),
         }
         with tempfile.TemporaryDirectory(
             prefix=".workflow-", dir=self.directory.parent
@@ -221,7 +220,7 @@ class Experiment:
         if project.groups() != metadata["groups"]:
             raise ValueError("group configuration does not match the project")
         if (
-            fingerprint({"config": project.config, "sources": metadata["sources"]})
+            protocol_hash(project.config, metadata["sources"])
             != metadata["protocol_hash"]
         ):
             raise ValueError("protocol identity changed")

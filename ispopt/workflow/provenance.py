@@ -986,6 +986,13 @@ def _assemble(trace, summary, card, delivery, studio):
                 for step in report["steps"]:
                     provider = card["leadResearch"]["providers"][step["role"]]
                     dependencies = [lead_nodes[parent] for parent in step["parents"]]
+                    depth = step.get("depth") or {}
+                    if depth.get("kind") == "selection":
+                        dependencies.extend(
+                            lead_nodes[depth[role]]
+                            for role in ("rival", "challenge")
+                            if depth[role] not in step["parents"]
+                        )
                     if step["index"] == 1:
                         dependencies = [n0, n3, *previous_round, *dependencies]
                     else:

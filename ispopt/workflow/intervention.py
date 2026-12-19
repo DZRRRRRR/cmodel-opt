@@ -4,15 +4,32 @@ import ast
 from dataclasses import dataclass
 from fractions import Fraction
 from hashlib import sha256
+from itertools import chain
 from math import prod
 
-from .lab_experiment import _grid
-from .lab_probe import _ALIASES
-from .oracle import _active_node, _int32, _port_index, _source_term, _source_tree
-from .source_math import _I32, _int_range, _name
-from .theory_check import _POINT_LIMIT, _evaluate, _interval, _parse
+from .lab_probe import _ALIASES as _STANDARD_ALIASES
+from .oracle import (
+    _SOURCE_BINARY,
+    _active_node,
+    _int32,
+    _port_index,
+    _source_term,
+    _source_tree,
+)
+from .source_math import _I32, _int_range, _name, _ordered_nodes
+from .theory_check import (
+    _DEPTH_LIMIT,
+    _NODE_LIMIT,
+    _POINT_LIMIT,
+    _UNARY_NAMES,
+    _evaluate,
+    _interval,
+    _parse,
+    _point_at,
+)
 
 
+_ALIASES = (*_STANDARD_ALIASES, "a", "b", "c", "d")
 _MAX_NODES = 12
 _MAX_PORTS = 128
 _MAX_TOLERANCE = 2**32 - 1
@@ -133,7 +150,8 @@ def describe():
             "Select 2 to 12 original map nodes on the read path to observe. Intervene "
             "on a proper ancestor of observe, not the observation itself. Automatic "
             "edges must stay at the same map level with zero dx/dy. Bind every other "
-            "read as a boundary input using x/y/z/w/u/v/s/t and consumer node and "
+            "read as a boundary input using up to 12 aliases x/y/z/w/u/v/s/t/a/b/c/d "
+            "and consumer node and "
             "zero-based port. Bind repeated uses of an identical spatial sample to "
             "the same alias. Boundaries are held fixed under intervention, including "
             "any spatial offsets, level changes, or coordinate ports bound this way."
@@ -152,7 +170,8 @@ def describe():
         ),
         "design": (
             "Two or more tuples are required. Up to 4096 are enumerated; larger "
-            "domains receive deterministic samples. A deterministic disjoint challenge "
+            "domains receive up to 4096 deterministic samples covering both endpoints "
+            "of each axis and a stratified interior. A deterministic disjoint challenge "
             "subset never participates in affine fitting. It comes from the same "
             "declared input domain, with no access to locked independent holdout. "
             "An isolated pass covers only the chosen original subgraph and checked "
@@ -260,6 +279,167 @@ def _edge(port, nodes, level):
     return (source if same_level and dx == dy == 0 else None), (source, level, dx, dy)
 
 
+def _source_reads(node):
+    tree = _source_tree(node.get("body"))
+    ports = set()
+    pending = [(tree, 1)]
+    for _ in range(_NODE_LIMIT):
+        if not pending:
+            return tree, sorted(ports)
+        item, depth = pending.pop()
+        _require(depth <= _DEPTH_LIMIT, "reference_syntax_limit")
+        if isinstance(item, ast.Subscript):
+            index = _port_index(item)
+            _require(index < len(node["inputs"]), "invalid_source_port")
+            ports.add(index)
+        elif isinstance(item, ast.Constant) and type(item.value) is int:
+            continue
+        elif isinstance(item, ast.UnaryOp) and type(item.op) in _UNARY_NAMES:
+            pending.append((item.operand, depth + 1))
+        elif isinstance(item, ast.BinOp) and type(item.op) in _SOURCE_BINARY:
+            pending.extend(((item.left, depth + 1), (item.right, depth + 1)))
+        else:
+            raise _Unavailable("unsupported_reference_syntax")
+    _require(not pending, "reference_syntax_limit")
+    return tree, sorted(ports)
+
+
+def _read_edges(name, node, indices, nodes):
+    level = _level(node)
+    for index in indices:
+        port = node["inputs"][index]
+        local, identity = _edge(port, nodes, level)
+        source = port.get("source") if type(port) is dict else port
+        yield source, local, identity or (name, index)
+
+
+def _incoming(name, upstream, nodes, reads, edges):
+    available, limited = "structurally_available", "limited"
+    item = {
+        "source": upstream,
+        "independent_boundary_dimensions": None,
+        "status": limited,
+    }
+    if reads[name] is None or reads[upstream] is None:
+        return {**item, "reason": "reference_syntax_unsupported"}
+    if any(nodes[key].get("kind", "map") != "map" for key in (name, upstream)):
+        return {**item, "reason": "non_map_stage"}
+    try:
+        for key in (name, upstream):
+            _format(nodes[key])
+        before, after = edges[name], edges[upstream]
+        if before is None or after is None:
+            raise _Unavailable("unknown_node_mapping")
+    except ValueError:
+        return {**item, "reason": "unknown_node_mapping_or_format"}
+    if not any(local == upstream for _, local, _ in before):
+        return {**item, "reason": "cross_scale_or_offset_edge"}
+    boundaries = {identity for _, _, identity in after}
+    boundaries.update(identity for _, local, identity in before if local != upstream)
+    dimensions = len(boundaries)
+    item["independent_boundary_dimensions"] = dimensions
+    if dimensions == 0:
+        return {**item, "reason": "no_variable_boundaries"}
+    if dimensions > len(_ALIASES):
+        return {**item, "reason": "boundary_dimension_limit"}
+    return {**item, "status": available, "reason": None}
+
+
+def capabilities(graph, *, replay_sources=()):
+    """Describe static pair structure over the declared output ancestry."""
+    result = {
+        "alias_limit": len(_ALIASES),
+        "sample_limit": _POINT_LIMIT,
+        "scope": "static_original_graph_only",
+        "nodes": [],
+    }
+    if (
+        type(graph) is not dict
+        or type(graph.get("nodes")) is not list
+        or not 1 <= len(graph["nodes"]) <= 128
+        or any(
+            type(node) is not dict
+            or type(node.get("inputs", [])) is not list
+            or len(node.get("inputs", [])) > _MAX_PORTS
+            for node in graph["nodes"]
+        )
+    ):
+        return result
+    nodes, active = _ordered_nodes(
+        {
+            "version": 1,
+            **graph,
+            "nodes": [
+                {
+                    **node,
+                    "inputs": [
+                        {"source": port} if type(port) is str else port
+                        for port in node.get("inputs", [])
+                    ],
+                }
+                for node in graph["nodes"]
+            ],
+        }
+    )
+    reads, reasons, edges = {}, {}, {}
+    for name in nodes:
+        if name not in active:
+            continue
+        node = nodes[name]
+        try:
+            _, reads[name] = _source_reads(node)
+        except _Unavailable as error:
+            reads[name], reasons[name] = None, str(error)
+        except ValueError:
+            reads[name], reasons[name] = None, "unsupported_reference_syntax"
+        try:
+            edges[name] = list(_read_edges(name, node, reads[name] or (), nodes))
+        except ValueError:
+            edges[name] = None
+    for name, indices in reads.items():
+        node = nodes[name]
+        candidates = sorted(
+            {
+                port["source"]
+                for index, port in enumerate(node["inputs"])
+                if (indices is None or index in indices)
+                and type(port) is dict
+                and type(port.get("source")) is str
+                and port["source"] in active
+            }
+        )
+        incoming = [
+            _incoming(name, source, nodes, reads, edges) for source in candidates
+        ]
+        usable = any(pair["status"] == "structurally_available" for pair in incoming)
+        reason = (
+            reasons.get(name)
+            or ("non_map_stage" if node.get("kind", "map") != "map" else None)
+            or (incoming[0]["reason"] if incoming else "no_readable_internal_source")
+        )
+        next_evidence = "whole_graph"
+        if (
+            indices
+            and len(indices) <= len(_STANDARD_ALIASES)
+            and node.get("kind", "map") == "map"
+        ):
+            next_evidence = "node_reference"
+        if name in replay_sources:
+            next_evidence = "development_intervention"
+        result["nodes"].append(
+            {
+                "node": name,
+                "reference_syntax": "unsupported" if indices is None else "readable",
+                "reference_reason": reasons.get(name),
+                "local_intervention": "structurally_available" if usable else "limited",
+                "reason": None if usable else reason,
+                "incoming": incoming,
+                "next_evidence": "local_intervention" if usable else next_evidence,
+            }
+        )
+    return result
+
+
 def _subgraph(graph, spec, axes, boundary):
     target, selected = spec["observe"], set(spec["nodes"])
     _active_node(graph, target)
@@ -273,21 +453,11 @@ def _subgraph(graph, spec, axes, boundary):
         _require(
             node is not None and node.get("kind", "map") == "map", "unsupported_node"
         )
-        tree, level, limits = (
-            _source_tree(node.get("body")),
-            _level(node),
-            _format(node),
-        )
+        tree, indices = _source_reads(node)
+        level, limits = _level(node), _format(node)
         inputs = node.get("inputs", [])
         reads = {}
-        for index in sorted(
-            {
-                _port_index(item)
-                for item in ast.walk(tree)
-                if isinstance(item, ast.Subscript)
-            }
-        ):
-            _require(index < len(inputs), "invalid_source_port")
+        for index in indices:
             port = inputs[index]
             local, identity = _edge(port, original, level)
             reference = (name, index)
@@ -427,6 +597,36 @@ def _split(points):
     return modeling, challenge
 
 
+def _points(axes, size):
+    if len(axes) <= 8 or size <= _POINT_LIMIT:
+        from .lab_experiment import _grid
+
+        yield from _grid(axes, size)
+        return
+    middle = tuple((low + high) // 2 for low, high in axes)
+    anchors = (
+        (*middle[:axis], endpoint, *middle[axis + 1 :])
+        for axis, bounds in enumerate(axes)
+        for endpoint in bounds
+    )
+
+    def stratified():
+        for index in range(_POINT_LIMIT):
+            stratum = index * 2531 % _POINT_LIMIT
+            low = stratum * size // _POINT_LIMIT
+            high = (stratum + 1) * size // _POINT_LIMIT
+            seed = int.from_bytes(sha256(stratum.to_bytes(2, "big")).digest(), "big")
+            yield _point_at(low + seed % (high - low), axes)
+
+    seen = set()
+    for point in chain((middle,), anchors, stratified()):
+        if point not in seen:
+            seen.add(point)
+            yield point
+            if len(seen) == _POINT_LIMIT:
+                return
+
+
 def _fit(points, variable):
     count = len(points)
     xs = [point.inputs[variable] for point in points]
@@ -508,7 +708,7 @@ def run(graph, spec):
         size = prod(high - low + 1 for low, high in axes.values())
         target = spec["observe"]
         points = []
-        for values in _grid(tuple(axes.values()), size):
+        for values in _points(tuple(axes.values()), size):
             inputs = dict(zip(axes, values))
             original = _simulate(stages, reference, inputs)[target]
             intervened = _simulate(stages, intervention, inputs, modified)[target]

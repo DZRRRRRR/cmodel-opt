@@ -23,6 +23,14 @@ _BINARY = {
     ast.FloorDiv: operator.floordiv,
     ast.Mod: operator.mod,
 }
+_INPLACE = {
+    ast.Add: operator.iadd,
+    ast.Sub: operator.isub,
+    ast.Mult: operator.imul,
+    ast.Div: operator.itruediv,
+    ast.FloorDiv: operator.ifloordiv,
+    ast.Mod: operator.imod,
+}
 _COMPARE = {
     ast.Eq: operator.eq,
     ast.NotEq: operator.ne,
@@ -246,12 +254,57 @@ class _Frame:
             self.np.broadcast_shapes(*(self.np.shape(self.number(arg)) for arg in args))
         )
 
+    def finite(self, value):
+        np = self.np
+        if isinstance(value, (np.ndarray, np.generic)):
+            _require(value.dtype.kind in "bifc", "arithmetic")
+            if value.dtype.kind in "fc":
+                self.debit(max(1, value.size))
+                _require(bool(np.all(np.isfinite(value))), "arithmetic")
+        elif type(value) in (int, float):
+            _require(isfinite(value) and abs(value) <= _MAGNITUDE, "arithmetic")
+        return value
+
+    def integer_bound(self, value):
+        np = self.np
+        if type(value) in (int, bool):
+            return abs(value)
+        if isinstance(value, (np.ndarray, np.generic)) and value.dtype.kind in "biu":
+            if not value.size:
+                return 0
+            self.debit(value.size)
+            return max(abs(int(np.min(value))), abs(int(np.max(value))))
+        return None
+
+    def integer_product(self, left, right, count):
+        lhs, rhs = self.integer_bound(left), self.integer_bound(right)
+        if lhs is not None and rhs is not None:
+            _require(lhs * rhs * count < 2**63, "arithmetic")
+        elif lhs is not None or rhs is not None:
+            _require(max(lhs or 0, rhs or 0) <= 2**53, "arithmetic")
+
+    def float_conversion(self, value):
+        if isinstance(value, tuple):
+            for item in value:
+                self.float_conversion(item)
+        else:
+            bound = self.integer_bound(value)
+            _require(bound is None or bound <= 2**53, "arithmetic")
+
+    def checked_call(self, function, args):
+        result = function(*args)
+        if isinstance(result, (self.np.ndarray, self.np.generic)):
+            if result.dtype.kind in "fc":
+                self.float_conversion(tuple(args))
+        return result
+
     def matrix(self, left, right):
         np = self.np
         a, b = (np.shape(self.number(value)) for value in (left, right))
         _require(1 <= len(a) <= 2 and 1 <= len(b) <= 2, "budget")
         self.shape((*a[:-1], *b[1:]))
         self.debit(prod((*a, *b[1:])))
+        self.integer_product(left, right, a[-1])
         return np.matmul(left, right)
 
     def numeric_tree(self, term, depth=0):
@@ -287,16 +340,24 @@ class _Frame:
             out = (n - 1) * 2 if name == "fft.irfft" else n
             self.shape((*shape[:-1], max(n, out)))
             self.debit(prod(shape[:-1]) * max(n, out) * (max(n, out).bit_length() + 1))
-            return getattr(np.fft, name[4:])(args[0])
+            return self.checked_call(getattr(np.fft, name[4:]), args)
         op = name[3:]
         if op in _ELEMENTWISE:
             _require(len(args) == _ELEMENTWISE[op])
             self.broadcast(args)
+            if op == "abs":
+                bound = self.integer_bound(args[0])
+                _require(bound is None or bound < 2**63, "arithmetic")
         elif op in _REDUCTIONS | {"roll", "diff"}:
             _require(1 <= len(args) <= (2 if op != "diff" else 1))
             self.shape(np.shape(self.number(args[0])))
             if len(args) == 2:
                 args[1] = self.index(args[1])
+            if op in {"sum", "diff"}:
+                bound = self.integer_bound(args[0])
+                if bound is not None:
+                    count = np.size(args[0]) if op == "sum" else 2
+                    _require(bound * count < 2**63, "arithmetic")
         elif op in {"array", "stack"}:
             _require(len(args) == 1 or (op == "stack" and len(args) == 2))
             if op == "stack":
@@ -306,11 +367,6 @@ class _Frame:
                 if len(args) == 2:
                     args[1] = self.index(args[1])
             self.debit(self.numeric_tree(args[0]))
-            if op == "array":
-                return np.array(
-                    args[0],
-                    dtype=np.complex128 if np.iscomplexobj(args[0]) else np.float64,
-                )
         elif op == "zeros":
             _require(len(args) == 1)
             args[0] = self.shape_args(args[0])
@@ -323,26 +379,43 @@ class _Frame:
             for i in range(2):
                 if isinstance(args[i], tuple):
                     self.debit(self.numeric_tree(args[i]))
-                    args[i] = np.asarray(args[i])
+                    args[i] = self.checked_call(np.asarray, [args[i]])
             a, b = (np.shape(self.number(item)) for item in args[:2])
             _require(len(a) == len(b) == 1 and bool(a[0]) and bool(b[0]), "arithmetic")
             self.shape((a[0] + b[0] - 1,))
             self.debit(a[0] * b[0])
+            self.integer_product(args[0], args[1], min(a[0], b[0]))
         elif op == "dot":
             _require(len(args) == 2)
             return self.matrix(*args)
         else:
             raise _Rejected("syntax")
-        return getattr(np, op)(*args)
+        return self.checked_call(getattr(np, op), args)
 
-    def math(self, binary, left, right):
+    def math(self, binary, left, right, *, inplace=False):
         if isinstance(binary, ast.MatMult):
-            return self.matrix(left, right)
+            return self.finite(self.matrix(left, right))
         self.broadcast((left, right))
-        value = _BINARY[type(binary)](left, right)
-        if type(value) in (int, float):
-            _require(isfinite(value) and abs(value) <= _MAGNITUDE, "arithmetic")
-        return value
+        if type(left) not in (int, bool) or type(right) not in (int, bool):
+            lhs, rhs = self.integer_bound(left), self.integer_bound(right)
+            if lhs is not None and rhs is not None:
+                if isinstance(binary, (ast.Add, ast.Sub)):
+                    _require(lhs + rhs < 2**63, "arithmetic")
+                elif isinstance(binary, ast.Mult):
+                    _require(lhs * rhs < 2**63, "arithmetic")
+                else:
+                    limit = 2**53 if isinstance(binary, ast.Div) else 2**63 - 1
+                    _require(max(lhs, rhs) <= limit, "arithmetic")
+            elif lhs is not None or rhs is not None:
+                _require(max(lhs or 0, rhs or 0) <= 2**53, "arithmetic")
+        operation = (_INPLACE if inplace else _BINARY)[type(binary)]
+        return self.finite(operation(left, right))
+
+    def compare(self, operation, left, right):
+        np = self.np
+        if np.asarray(left).dtype.kind in "fc" or np.asarray(right).dtype.kind in "fc":
+            self.float_conversion((left, right))
+        return _COMPARE[type(operation)](left, right)
 
     def expression(self, node):
         self.debit()
@@ -362,7 +435,11 @@ class _Frame:
             if isinstance(node.op, ast.Not):
                 return not self.scalar(value)
             self.broadcast((value,))
-            return _UNARY[type(node.op)](value)
+            if isinstance(node.op, ast.USub):
+                bound = self.integer_bound(value)
+                if bound is not None and type(value) is not int:
+                    _require(bound < 2**63, "arithmetic")
+            return self.finite(_UNARY[type(node.op)](value))
         if isinstance(node, ast.BinOp):
             return self.math(
                 node.op, self.expression(node.left), self.expression(node.right)
@@ -372,24 +449,29 @@ class _Frame:
                 left = self.expression(node.left)
                 right = self.expression(node.comparators[0])
                 self.broadcast((left, right))
-                return _COMPARE[type(node.ops[0])](left, right)
+                return self.compare(node.ops[0], left, right)
             left = self.scalar(self.expression(node.left))
             for op, term in zip(node.ops, node.comparators, strict=True):
                 right = self.scalar(self.expression(term))
-                if not _COMPARE[type(op)](left, right):
+                if not self.compare(op, left, right):
                     return False
                 left = right
             return True
         if isinstance(node, ast.BoolOp):
-            combine = all if isinstance(node.op, ast.And) else any
-            return combine(self.scalar(self.expression(term)) for term in node.values)
+            stop = isinstance(node.op, ast.Or)
+            value = self.scalar(self.expression(node.values[0]))
+            for term in node.values[1:]:
+                if bool(value) == stop:
+                    break
+                value = self.scalar(self.expression(term))
+            return value
         if isinstance(node, ast.Call):
             value = self.call(
                 _function(node.func), [self.expression(term) for term in node.args]
             )
             if isinstance(value, self.np.ndarray):
                 self.shape(value.shape)
-            return value
+            return self.finite(value)
         raise _Rejected("syntax")
 
     def selection(self, node):
@@ -414,7 +496,52 @@ class _Frame:
             _require(isinstance(array, self.np.ndarray), "arithmetic")
             location = self.selection(target.slice)
             self.broadcast((array[location], value))
-            array[location] = value
+            self.store(array, location, value)
+
+    def store(self, array, location, value):
+        np = self.np
+        _require(not np.iscomplexobj(value) or array.dtype.kind == "c", "arithmetic")
+        if array.dtype.kind in "fc":
+            self.float_conversion(value)
+        if array.dtype.kind == "i":
+            limits = np.iinfo(array.dtype)
+            size = np.size(value)
+            if size:
+                self.debit(size)
+                if isinstance(value, np.ndarray):
+                    first, last = value.min().item(), value.max().item()
+                else:
+                    first = last = (
+                        value.item() if isinstance(value, np.generic) else value
+                    )
+                # A strict power-of-two upper endpoint avoids rounding INT64_MAX
+                # to 2**63 when comparing it with a NumPy float.
+                _require(
+                    limits.min <= first and last < int(limits.max) + 1,
+                    "arithmetic",
+                )
+        array[location] = value
+
+    def augment(self, statement):
+        target = statement.target
+        if isinstance(target, ast.Name):
+            left = self.expression(target)
+            right = self.expression(statement.value)
+            self.values[target.id] = self.math(statement.op, left, right, inplace=True)
+        else:
+            array = self.expression(target.value)
+            _require(isinstance(array, self.np.ndarray), "arithmetic")
+            index = self.selection(target.slice)
+            self.store(
+                array,
+                index,
+                self.math(
+                    statement.op,
+                    array[index],
+                    self.expression(statement.value),
+                    inplace=True,
+                ),
+            )
 
     def block(self, body):
         for statement in body:
@@ -422,14 +549,7 @@ class _Frame:
             if isinstance(statement, ast.Assign):
                 self.assign(statement.targets[0], self.expression(statement.value))
             elif isinstance(statement, ast.AugAssign):
-                self.assign(
-                    statement.target,
-                    self.math(
-                        statement.op,
-                        self.expression(statement.target),
-                        self.expression(statement.value),
-                    ),
-                )
+                self.augment(statement)
             elif isinstance(statement, ast.If):
                 condition = self.scalar(self.expression(statement.test))
                 self.block(statement.body if condition else statement.orelse)
@@ -456,14 +576,14 @@ def run(np, code, inputs):
     result = frame.values.get("result")
     if isinstance(result, tuple):
         _require(frame.numeric_tree(result) <= _ELEMENTS, "budget")
-        result = np.asarray(result)
+        result = frame.finite(frame.checked_call(np.asarray, [result]))
     size = len(next(iter(inputs.values())))
     _require(
         isinstance(result, np.ndarray)
         and result.shape == (size,)
-        and result.dtype.kind in "biuf"
+        and result.dtype.kind in "bif"
         and bool(np.all(np.isfinite(result)))
-        and bool(np.all(np.abs(result) <= _MAGNITUDE)),
+        and bool(np.all((result >= -_MAGNITUDE) & (result <= _MAGNITUDE))),
         "result",
     )
     if result.dtype.kind == "b":

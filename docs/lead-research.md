@@ -1,6 +1,6 @@
 # Astra 主导的跨 IP 算法研究平台
 
-[Workflow 4.0 离线研究与策略演进](research-v4.md)支持源码干预、数值原型、交接核对、迁移复验和可恢复的双组资格评估。[打开研究工作台](studio/research-v4-studio.html#research)。
+[Workflow 4.1 深研与策略验证](workflow-4.1.md)支持预先登记竞争原理、源码和开发集干预、工程核对、迁移复验以及增量晋级。[查看合成工作台的双方案对比](studio/research-deep.html#research)。
 
 [打开工作台](studio/lead-research.html#research) · [看两轮研究示例](studio/lead-demo.html) · [下载可编辑图](diagrams/lead-research.mmd) · [MATF 项目清单](../examples/workflow/matf-lead-research.json) · [适配器契约](../ispopt/workflow/CONTRACT.md)
 
@@ -132,7 +132,7 @@ python3 -m ispopt.workflow --version
 
 | 接入方式 | 地址与运行条件 |
 | --- | --- |
-| 可信本机命令 | `local` 使用本地 JSON 命令。适用于只允许本机推理的机器。生产部署需保证命令自行使用本地权重或受管服务 |
+| 可信本机命令 | `local` 使用本地 JSON 命令。用于非试点环境。正式试点要求工程、主研和已配置的审查员均使用受限 JSON 网关 |
 | 本机回环服务 | 允许 HTTP 或 HTTPS，例如 `http://127.0.0.1:8080/v1/chat/completions`。允许 IPv6 回环地址。`localhost` 固定连接 127.0.0.1 |
 | 内网模型服务 | 仅接受 HTTPS 加 RFC 1918 私有 IPv4 或 IPv6 ULA 地址字面量，证书须覆盖相应 IP 且由受信 CA 签发。示例 `https://10.0.0.8/v1/chat/completions`。内网域名可通过可信本机推理入口接入 |
 
@@ -180,12 +180,12 @@ python3 -m ispopt.workflow study "$RUN" --private --format markdown
 python3 -m ispopt.workflow replay "$RUN" --format markdown
 ```
 
-`prepare` 冻结简报摘要、角色身份、代码、评估器与约束。每轮 2–40 项研究行动上限用于防空转，每次独立审查回复也计一次。程序预留一次交接或停止决策。工程批次沿用项目自身的 `budget`。中断前已记账的研究调用不会自动重发。没有形成交接、模型响应无效或传输失败时，记录 `research_inconclusive`，不追加工程候选。用 `study` 查明失败位置，修改冻结条件时须新建运行。
+`prepare` 冻结简报摘要、角色身份、代码、评估器与约束。普通主研允许每轮 2–40 项行动，v2 的 `depth=deep` 模式允许 5–40 项，每次独立审查回复也计一次。程序预留一次交接或停止决策。工程批次沿用项目自身的 `budget`。中断前已记账的研究调用不会自动重发。没有形成交接、模型响应无效或传输失败时，记录 `research_inconclusive`，不追加工程候选。用 `study` 查明失败位置，修改冻结条件时须新建运行。
 
 ## 7. 审查与适用边界
 
 - 公开工作台、N4 记录和默认 `study` 含角色、动作、因果引用、覆盖、时间与摘要。原始模型假设、公式、具体见证、研究预测及对照记录可用 `study --private` 在本机查看。私有导出可能包含 IP 信息。
 - 模型的研究记忆保存在同一运行的同一组内。长历史优先保留近期内容和审查目标，更早记录可缩成索引，完整内容仍保存在本机。不同组、独立验收记录和其他项目的私有结论不会混入请求。
-- `test` 延用[有界整数语义](ip-research.md)。声明域超过 4096 点时采用确定性采样。复杂时空、跨节点和浮点问题可作为工程假设提交，必须通过适配器验证。
+- `test` 延用[有界整数语义](ip-research.md)。声明域超过 4096 点时采用确定性采样。普通模式的复杂时空、跨节点和浮点问题可作为工程假设提交。深研模式需先形成可区分两种机制的实验，复杂依赖可由可信开发集干预回放支撑。
 - [接入新的 IP](workflow-adapter.md)时需提供可编辑原图、状态与边界语义、可信执行器和质量回归，面积评估保留[独立接口](area-interface.md)。验收数据在锁定后使用一次，结果不回流。
 - 本版验证范围包括本地假网关、角色隔离、软件验收、证据及回放。没有新增真实 Astra 和 Sol 联合运行的胜率、MATF 画质收益或芯片面积测量。

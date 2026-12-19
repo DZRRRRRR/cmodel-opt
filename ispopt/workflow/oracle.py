@@ -4,7 +4,7 @@ import ast
 import re
 
 from .challenges import _ReturnSlice, source_analysis_available
-from .source_math import _I32, _ordered_nodes
+from .source_math import _I32, _int_range, _ordered_nodes
 from .theory_check import (
     _BINARY_NAMES,
     _DEPTH_LIMIT,
@@ -236,13 +236,57 @@ def _formula(term):
     return f"({left}{_SYMBOLS[operation]}{right})"
 
 
+def _node_range(node):
+    kind = node.get("kind", "map")
+    if kind not in ("map", "scalar", "sum"):
+        raise ValueError("unknown source node kind")
+    if "bits" not in node and "signed" not in node:
+        return _I32
+    bits = node.get("bits", 32)
+    signed = node.get("signed", False)
+    if type(bits) is int and bits == 32 and signed is False:
+        # The evaluator shares a signed int32 kernel ABI for unsigned samples.
+        return 0, _I32[1]
+    return _int_range(bits, signed)
+
+
+def _checked_source_term(graph, node, tree, ports, variables):
+    nodes = {item["id"]: item for item in graph["nodes"]}
+    inputs = node.get("inputs", ())
+    for index, variable in ports.items():
+        if index >= len(inputs):
+            continue
+        port = inputs[index]
+        source = port.get("source") if type(port) is dict else port
+        low, high = (
+            _node_range(nodes[source])
+            if type(source) is str and source in nodes
+            else _I32
+        )
+        first, last = variables[variable]
+        if first < low or last > high:
+            raise ValueError("declared domain does not fit the source port format")
+
+    term = _source_term(tree, variables, ports)
+    low, high = _node_range(node)
+    # A sum body returns an int32 contribution. The node format applies to the
+    # full reduction, which this local term cannot evaluate.
+    if node.get("kind") != "sum":
+        first, last = _interval(term, variables)
+        if first < low or last > high:
+            raise ValueError("original return does not fit the declared node format")
+    return term
+
+
 def assess_source(graph, node_id, bindings, claim):
     """Compare a local source return with the model reference on its declared domain."""
     node = _active_node(graph, node_id)
     try:
         variables, _ = _claim_fields(claim)
         ports = _port_bindings(node, bindings, variables)
-        term = _source_term(_source_tree(node.get("body")), variables, ports)
+        term = _checked_source_term(
+            graph, node, _source_tree(node.get("body")), ports, variables
+        )
         result = check_claim(
             {
                 "variables": claim["variables"],
@@ -273,4 +317,4 @@ def local_reference(graph, node_id, bindings, variables):
     }
     if used != ports.keys():
         raise ValueError("bind exactly the ports read by the original return")
-    return _source_term(tree, variables, ports)
+    return _checked_source_term(graph, node, tree, ports, variables)

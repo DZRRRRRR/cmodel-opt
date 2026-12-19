@@ -91,7 +91,11 @@ def task_card(declared, strategy, mode):
         "intent": "exploration",
         "identity": {
             "strategyHash": strategy,
-            "sources": {key: token(key) for key in ("train", "development", "holdout")},
+            "baselineHash": token(declared["moduleId"] + "-normalized"),
+            "sources": {
+                **{key: token(key) for key in ("train", "development", "holdout")},
+                "original": token(declared["moduleId"] + "-original"),
+            },
         },
         "provider": {"kind": "openai-compatible", "fingerprint": PROVIDER},
         "executionPolicy": {"mode": mode, "timeoutSeconds": 30},
@@ -259,7 +263,7 @@ class PromotionTests(unittest.TestCase):
 
     def test_promotes_and_clusters_shared_holdout_pairs_by_delivery(self):
         self.complete("candidate", paired_repeats=3)
-        self.complete("fallback")
+        self.complete("fallback", delta=5, paired_repeats=3)
         report, calls = self.evaluate()
         self.assertEqual(calls, 48)
         self.assertEqual(report["decision"], "promote")
@@ -268,6 +272,28 @@ class PromotionTests(unittest.TestCase):
         self.assertEqual(report["candidate"]["statistics"]["ci95_pp"], [10, 10])
         self.assertEqual(report["candidate"]["statistics"]["variance_pp2"], 0)
         self.assertEqual(report["candidate"]["worst_module"]["mean_pp"], 10)
+
+    def test_blocks_when_either_original_identity_is_reused_across_families(self):
+        self.data["version"] = 2
+        self.complete("candidate", delta=12)
+        self.complete("fallback", delta=6)
+        self.assertEqual(self.evaluate()[0]["decision"], "promote")
+        unchanged = deepcopy(self.files)
+        for duplicate in ("original", "baselineHash"):
+            with self.subTest(duplicate=duplicate):
+                self.files = deepcopy(unchanged)
+                for row in self.files.values():
+                    identity = row["data"]["task-card.json"]["identity"]
+                    fields = (
+                        identity["sources"] if duplicate == "original" else identity
+                    )
+                    fields[duplicate] = token("one-source")
+                report, _ = self.evaluate()
+                self.assertEqual(report["decision"], "blocked")
+                for role in ("candidate", "fallback"):
+                    self.assertIn(
+                        "cross_family_original_or_baseline_reuse", report[role]["gaps"]
+                    )
 
     def test_blocks_without_verified_fallback(self):
         self.complete("candidate")
@@ -403,7 +429,7 @@ class PromotionTests(unittest.TestCase):
 
     def test_workpoint_requires_a_proxy_sourced_consistent_raster(self):
         self.complete("candidate")
-        self.complete("fallback")
+        self.complete("fallback", delta=5)
         card = next(iter(self.files.values()))["data"]["task-card.json"]
         raster = card["semantics"]["resolution"]
         original = dict(raster)

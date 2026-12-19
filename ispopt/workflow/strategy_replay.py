@@ -26,9 +26,13 @@ _COST = {"forecast_missed", "cost_transfer", "no_net_gain", "control_not_beaten"
 def _signals(engineering, records):
     signals = []
     for reading in engineering:
-        if reading.get("attribution", {}).get("controls_for"):
+        attribution = reading.get("attribution") or {}
+        diagnosis = attribution.get("diagnosis")
+        if attribution.get("controls_for") and diagnosis == "implementation_mismatch":
+            # The omission is deliberate. A measured quality failure still matters.
+            if attribution.get("passes") is False:
+                signals.append("quality_failed")
             continue
-        diagnosis = reading.get("attribution", {}).get("diagnosis")
         if diagnosis:
             signals.append(diagnosis)
         elif reading.get("verdict") == "missed":

@@ -5,6 +5,7 @@ import unittest
 
 from ispopt.explore.engine import fingerprint
 from ispopt.workflow.attribution import assess, validate
+from ispopt.workflow.strategy_replay import decision
 
 
 CONTRACT = {"family": "arithmetic", "expect": [{"node": "point", "change": "body"}]}
@@ -79,6 +80,108 @@ class AttributionTests(unittest.TestCase):
         compared = self.assess(siblings=[sibling])
         self.assertEqual(compared["diagnosis"], "quality_confounded")
         self.assertEqual(compared["next"], "request_quality_matched_control")
+
+    def test_control_must_keep_original_output(self):
+        extra = {"id": "third", "body": "return p[0];"}
+        self.base["graph"]["nodes"].append(extra)
+        common = deepcopy(self.base["graph"])
+        common["nodes"][0]["body"] = "return p[0]+0;"
+        treatment = reading("c001", 70, common | {"output": "other"})
+        wrong = reading("c002", 88, common | {"output": "third"})
+        right = reading("c003", 92, common)
+        failed = reading("c004", 86, common | {"output": "third"})
+        failed["evaluation"]["passes"] = False
+        contract = {
+            "family": "arithmetic",
+            "expect": [{"node": "other", "change": "output"}],
+        }
+        self.assertIsNone(
+            self.assess(treatment, siblings=[wrong], contract=contract)["control"]
+        )
+        for siblings in ([wrong, right], [failed, right, wrong]):
+            result = self.assess(treatment, siblings=siblings, contract=contract)
+            self.assertEqual(result["control"]["candidate"], "c003")
+            self.assertEqual(result["control"]["total_delta"], -22)
+
+    def test_control_must_retain_the_exact_removed_node(self):
+        treatment = deepcopy(BASE)
+        treatment["nodes"].pop()
+        wrong = deepcopy(BASE)
+        wrong["nodes"][1]["body"] = "return p[0]+1;"
+        contract = {
+            "family": "arithmetic",
+            "expect": [{"node": "other", "change": "removed"}],
+        }
+        result = self.assess(
+            reading("c001", 70, treatment),
+            siblings=[reading("c002", 92, wrong)],
+            contract=contract,
+        )
+        self.assertEqual(result["diagnosis"], "gain_unisolated")
+        self.assertIsNone(result["control"])
+
+    def test_control_distinguishes_missing_field_from_null(self):
+        treatment = deepcopy(BASE)
+        treatment["nodes"][0]["storage"] = "inline"
+        other = deepcopy(BASE)
+        other["nodes"][0]["storage"] = None
+        contract = {
+            "family": "arithmetic",
+            "expect": [{"node": "point", "change": "storage"}],
+        }
+        result = self.assess(
+            reading("c001", 70, treatment),
+            siblings=[reading("c002", 92, other)],
+            contract=contract,
+        )
+        self.assertIsNone(result["control"])
+
+    def test_control_order_is_stable_and_mixed_quality_cannot_claim_gain(self):
+        exact = reading("c002", 98, deepcopy(BASE))
+        not_exact = reading("c003", 92, deepcopy(BASE), exact=False)
+        for controls in ([exact, not_exact], [not_exact, exact]):
+            result = self.assess(siblings=controls)
+            self.assertEqual(result["control"]["candidate"], "c002")
+            self.assertEqual(result["diagnosis"], "quality_confounded")
+        other = reading("c004", 68, deepcopy(BASE))
+        self.assertEqual(
+            self.assess(siblings=[other, exact])["control"]["candidate"], "c002"
+        )
+
+    def test_passing_approximate_readings_need_comparable_measured_errors(self):
+        candidate = reading("c001", 70, self.candidate["graph"], exact=False)
+        control = reading("c002", 92, deepcopy(BASE), exact=False)
+        candidate["evaluation"]["error"] = {"max": 2, "mae": 1}
+        control["evaluation"]["error"] = {"max": 2, "mae": 0.5}
+        self.assertEqual(
+            self.assess(candidate, siblings=[control])["diagnosis"],
+            "quality_confounded",
+        )
+        control["evaluation"]["error"]["mae"] = 1
+        self.assertEqual(
+            self.assess(candidate, siblings=[control])["diagnosis"], "paired_gain"
+        )
+
+    def test_replay_only_filters_the_control_omission(self):
+        def control_reason(diagnosis, passes):
+            reading = {
+                "verdict": "missed",
+                "attribution": {
+                    "controls_for": ["c001"],
+                    "diagnosis": diagnosis,
+                    "passes": passes,
+                },
+            }
+            return decision("adaptive", [reading], [])["reason"]
+
+        self.assertEqual(control_reason("implementation_mismatch", True), [])
+        self.assertEqual(
+            control_reason("implementation_mismatch", False), ["quality_failed"]
+        )
+        self.assertEqual(
+            control_reason("evaluation_failed", None), ["evaluation_failed"]
+        )
+        self.assertEqual(control_reason("cost_transfer", True), ["cost_transfer"])
 
     def test_prototype_must_match_measured_candidate_outputs(self):
         prototype = {

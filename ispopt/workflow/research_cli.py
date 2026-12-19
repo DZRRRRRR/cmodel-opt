@@ -8,6 +8,7 @@ import re
 import sys
 
 from .challenges import challenge_set, source_analysis_available
+from .intervention import capabilities
 from .model_context import _public_name, _signal_study, _token
 from .research import _junctions
 from .source_math import source_math
@@ -249,6 +250,7 @@ def _report(graph, objective, trace, target):
         "equivalence_proven": False,
         "input_contract": contract,
         "source_math": arithmetic,
+        "capabilities": capabilities(graph),
         "source_analysis_available": source_analysis_available(),
         "challenges": challenge_set(graph, objective, arithmetic),
         "junctions": _junctions(graph, objective),
@@ -391,6 +393,51 @@ def _markdown(report):
     for junction in report["junctions"]:
         sources = "、".join(f"`{source}`" for source in junction["streams"])
         lines.append(f"- `{junction['node']}` 汇聚 {sources}。此处仅报告声明的依赖。")
+    capability = report["capabilities"]
+    lines += [
+        "",
+        "## 局部干预可测能力",
+        "",
+        f"按声明的输出依赖列出活动节点。每次局部干预最多绑定 {capability['alias_limit']} 个独立输入，"
+        f"域较大时确定性抽样，最多检查 {capability['sample_limit']} 行。",
+        "语法可读仅说明符合有限表达式形式。执行前还须验证端口绑定、数值范围和运算语义。",
+        "局部连边受限时，应使用经授权的开发集干预回放或整图测量。",
+    ]
+    limits = {
+        "unsupported_reference_syntax": "超出单返回整数语法",
+        "reference_syntax_unsupported": "至少一端超出单返回整数语法",
+        "reference_syntax_limit": "超出表达式复杂度上限",
+        "invalid_source_port": "读取未声明端口",
+        "non_map_stage": "包含非逐点映射节点",
+        "unknown_node_mapping_or_format": "节点坐标映射或数值格式无法确认",
+        "cross_scale_or_offset_edge": "仅有跨尺度或带偏移的连边",
+        "no_variable_boundaries": "没有可变边界",
+        "boundary_dimension_limit": "独立输入数超过上限",
+        "no_readable_internal_source": "没有可用的内部源节点",
+    }
+    for node in capability["nodes"]:
+        syntax = (
+            "参考语法可读"
+            if node["reference_syntax"] == "readable"
+            else f"参考语法受限（{limits[node['reference_reason']]}）"
+        )
+        local = (
+            "局部连边结构可用"
+            if node["local_intervention"] == "structurally_available"
+            else f"局部连边受限（{limits[node['reason']]}）"
+        )
+        lines.append(f"- `{node['node']}`。{syntax}，{local}。")
+        for pair in node["incoming"]:
+            dimensions = pair["independent_boundary_dimensions"]
+            dimension = (
+                "独立边界维度未确定"
+                if dimensions is None
+                else f"{dimensions} 个独立边界输入"
+            )
+            reason = f"，{limits[pair['reason']]}" if pair["reason"] else ""
+            lines.append(
+                f"  - `{pair['source']}` → `{node['node']}`。{dimension}{reason}。"
+            )
     lines += ["", "## 信号子集与冲突", ""]
     if (study := report["information_study"]) is None:
         lines.append("没有提供轨迹。")

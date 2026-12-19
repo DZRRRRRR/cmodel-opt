@@ -184,6 +184,30 @@
 .research-lead-round > summary::before { content: "▸"; color: var(--accent); }
 .research-lead-round[open] > summary::before { content: "▾"; }
 .research-lead-round > :not(summary) { margin-top: 8px; }
+.research-comparison { display: grid; gap: 7px; }
+.research-comparison-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr));
+  gap: 8px;
+}
+.research-comparison-arm {
+  display: grid;
+  gap: 5px;
+  padding: 9px 12px;
+  border-left: 3px solid #9c8671;
+  background: #f8f6f3;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.research-comparison-arm:first-child { border-color: var(--accent); background: #eff7f5; }
+.research-action-reading {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
 .research-lead-engineering {
   display: grid;
   gap: 5px;

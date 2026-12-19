@@ -863,9 +863,61 @@ const StudioResearch = (() => {
   };
   const interventionSources = {
     graph_exhaustive:"原图局部子图 · 声明边界输入域穷举",
-    graph_sampled:"原图局部子图 · 声明边界输入域抽样"
+    graph_sampled:"原图局部子图 · 声明边界输入域抽样",
+    development_intervention:"原图开发序列 · 干预前后同点配对"
   };
   const leadId = value => typeof value === "string" && /^r[1-9]\d{0,8}a[1-9]\d{0,8}$/.test(value) ? value : null;
+  const digest = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+  const depthSources = {
+    test:["source_exhaustive","source_sampled"],
+    program:["source_exhaustive","source_sampled"],
+    science:["source_exhaustive","source_sampled"],
+    transfer:["source_exhaustive","source_sampled"],
+    intervene:["graph_exhaustive","graph_sampled","development_intervention"]
+  };
+
+  // The notebook and the public action graph have separate data contracts.
+  // Only validated identifiers and readings may be interpolated here.
+  function describeDepth(step) {
+    const data = asObject(step.depth);
+    if (data.kind === "idea" && step.action === "hypothesis" && step.status === "recorded"
+        && [data.focus,data.plan,data.mechanism].every(digest)) {
+      return {kind:"idea",note:"已登记实验方案",focus:data.focus,plan:data.plan,mechanism:data.mechanism};
+    }
+    if (data.kind === "selection" && step.action === "handoff" && step.status === "handed_off") {
+      const [winner,rival,support,challenge] = [data.winner,data.rival,data.support,data.challenge].map(leadId);
+      const ids = [winner,rival,support,challenge];
+      if (ids.every(Boolean) && new Set(ids).size === 4) return {
+        kind:"selection",winner,rival,support,challenge,
+        note:"入选 " + winner + " → " + support + " · 对照 " + rival + " → " + challenge
+      };
+    }
+    if (data.kind !== "measurement" || !label(depthSources,step.action)?.includes(step.source)
+        || !["supported","counterexample"].includes(step.status)
+        || ![data.plan,data.panel,data.domain,data.focus,data.treatment].every(digest)
+        || !Number.isSafeInteger(data.rows) || data.rows < 4 || data.rows > 4096
+        || !Number.isSafeInteger(data.violations) || data.violations < 0 || data.violations > data.rows
+        || !Number.isSafeInteger(step.checked) || step.checked < 1 || data.violations > step.checked
+        || ![data.maxError,data.tolerance].every(v => Number.isFinite(v) && v >= 0 && v <= 2 ** 65)) return null;
+    const scoped = step.action === "intervene";
+    const failed = step.status === "counterexample";
+    const earlyWitness = step.action === "test" && failed;
+    if (scoped && data.rows >= step.checked) return null;
+    if (earlyWitness && (data.rows < step.checked || data.violations > 1)) return null;
+    if (!scoped && !earlyWitness && data.rows !== step.checked) return null;
+    if (data.violations > 0 ? !failed || data.maxError < data.tolerance :
+        data.maxError > data.tolerance || (failed && !scoped &&
+          (step.action !== "test" || data.rows !== step.checked))) return null;
+    const points = (scoped ? "挑战分区 " : "比较面板 ") + number(data.rows) + " 点";
+    const errors = step.action === "test" && data.violations > 0 ? "已找到反例" :
+      "超差 " + number(data.violations) + " 点";
+    const range = "最大绝对误差 " + String(data.maxError) + " · 容差 " + String(data.tolerance);
+    return {
+      kind:"measurement",focus:data.focus,plan:data.plan,panel:data.panel,domain:data.domain,
+      treatment:data.treatment,rows:data.rows,violations:data.violations,tolerance:data.tolerance,
+      maxError:data.maxError,failed,points,errors,range,note:[points,errors,range].join(" · ")
+    };
+  }
 
   function describeLeadStep(raw) {
     const step = asObject(raw);
@@ -877,11 +929,13 @@ const StudioResearch = (() => {
     const program = ["program","science","transfer"].includes(step.action);
     const intervention = step.action === "intervene";
     const sources = intervention ? interventionSources : program ? programSources : leadSources;
-    const availableScope = intervention
+    const availableScope = intervention && step.source === "development_intervention"
+      ? "测量最终输出的变化量。建模和挑战序列均来自开发集，独立验收另行进行。"
+      : intervention
       ? "覆盖同尺度、零偏移的局部计算链。显式边界输入在干预前后保持固定。"
       : "结论限于所示输入范围，整图等价性仍需验证。";
     return {
-      id,role,action,outcome,
+      id,role,action,outcome,depth:describeDepth(step),
       parents:[...new Set(asList(step.parents,100).map(leadId).filter(parent => parent && parent !== id))],
       source:label(sources,step.source) ?? (program || intervention ? "检查范围未记录" : null),
       scopeNote:program || intervention ? (step.status === "unavailable"
@@ -980,6 +1034,43 @@ const StudioResearch = (() => {
       return row;
     }
 
+    function decisionSummary(steps) {
+      const decision = steps.at(-1)?.depth;
+      if (decision?.kind !== "selection") return null;
+      const byId = new Map(steps.map(step => [step.id,step]));
+      const {winner,rival,support,challenge} = decision;
+      const [a,b,passed,other] = [winner,rival,support,challenge].map(id => byId.get(id)?.depth);
+      function hasIdeaParent(measurement,idea) {
+        const parents = byId.get(measurement).parents.filter(id => targets.get(id)?.step.depth?.kind === "idea");
+        return parents.length === 1 && parents[0] === idea;
+      }
+      if (a?.kind !== "idea" || b?.kind !== "idea" || passed?.kind !== "measurement"
+          || other?.kind !== "measurement" || a.plan !== passed.plan || b.plan !== other.plan
+          || a.mechanism === b.mechanism || a.focus !== b.focus || a.focus !== passed.focus
+          || a.focus !== other.focus || passed.panel !== other.panel || passed.domain !== other.domain
+          || passed.treatment === other.treatment || passed.rows !== other.rows
+          || passed.tolerance !== other.tolerance || passed.failed
+          || !hasIdeaParent(support,winner) || !hasIdeaParent(challenge,rival)
+          || !steps.at(-1).parents.includes(winner) || !steps.at(-1).parents.includes(support)
+          || Math.max(steps.indexOf(byId.get(winner)),steps.indexOf(byId.get(rival))) >=
+             Math.min(steps.indexOf(byId.get(support)),steps.indexOf(byId.get(challenge)))
+          || (other.failed && other.violations === 0)
+          || !(other.violations > 0 || passed.maxError < other.maxError)) return null;
+      const section = el("section",null,"research-comparison");
+      const title = el("h4","本轮选型依据");
+      const reason = other.violations > 0 ? "对照方案出现超差点，入选方案通过局部检验。" :
+        "两项预测均在容差内，入选方案的最大绝对误差较小。";
+      const pair = el("div",null,"research-comparison-pair");
+      for (const [label,idea,test,reading] of [["入选",winner,support,passed],["对照",rival,challenge,other]]) {
+        const column = el("div",null,"research-comparison-arm");
+        column.append(references(label + "假设与实测",[idea,test]),
+          el("strong",reading.range),paragraph([reading.points,reading.errors].join(" · ")));
+        pair.append(column);
+      }
+      section.append(title,pair,paragraph(reason + "两项实验使用相同输入和容差。整图结果见工程候选。"));
+      return section;
+    }
+
     function displayRound({report,container,steps},index) {
       container.open = index === 0;
       const [status,tone] = leadStops[report.stop];
@@ -987,6 +1078,8 @@ const StudioResearch = (() => {
       heading.append(el("strong","第 " + report.round + " 轮"),el("span",status,"pill " + tone),
         el("span",steps.length + " 项行动","research-note"));
       container.append(heading);
+      const comparison = report.stop === "handoff" && decisionSummary(steps);
+      if (comparison) container.append(comparison);
       const selected = asList(report.selected,100).map(leadId).filter(Boolean);
       const handoff = report.stop === "handoff" && references("工程试验输入",selected);
       if (handoff) container.append(handoff);
@@ -1006,6 +1099,7 @@ const StudioResearch = (() => {
           step.source,step.checked != null ? "已检验 " + step.checked + " 点" : null
         ].filter(Boolean);
         if (scope.length) card.append(paragraph(scope.join(" · ")));
+        if (step.depth) card.append(paragraph(step.depth.note,"research-action-reading"));
         if (step.scopeNote) card.append(paragraph(step.scopeNote));
         const next = descendants.get(step.id) ?? [];
         for (const row of [references("依据",step.parents),references(next.length > 1 ? "后续分支" : "后续行动",next)]) {

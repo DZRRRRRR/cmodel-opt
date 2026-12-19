@@ -156,10 +156,10 @@ class EvolutionTests(unittest.TestCase):
         return self.run_path, self.delivery_hash
 
     def _library(self, output, label):
-        path = output.with_suffix(".library.json")
-        return research_memory.load(
-            self.project.parent, {"path": path.name, "sha256": label["libraryHash"]}
-        )
+        ref = _read(output)["leadResearch"]["library"]
+        self.assertEqual(ref["path"], f"library-{label['libraryHash']}.json")
+        self.assertEqual(ref["path"], label["libraryFile"])
+        return research_memory.load(self.project.parent, ref)
 
     def test_evolves_verified_comparison_and_transfers_without_providers(self):
         output = self._output("transfer")
@@ -171,14 +171,15 @@ class EvolutionTests(unittest.TestCase):
         self.assertEqual(manifest["leadResearch"]["version"], 2)
         self.assertEqual(self.project.read_bytes(), source_before)
         library = self._library(output, result)
-        self.assertEqual(library["version"], 1)
+        self.assertEqual(library["version"], 2)
+        self.assertFalse(library["lineage"]["complete"])
         self.assertGreaterEqual(result["entries"], 1)
         self.assertEqual(result["entries"], len(library["entries"]))
         self.assertTrue(output.with_suffix(".replay.json").is_file())
         self.assertNotEqual(output.with_suffix(".replay.json").read_bytes(), b"")
         for path in (
             output,
-            output.with_suffix(".library.json"),
+            output.parent / result["libraryFile"],
             output.with_suffix(".replay.json"),
         ):
             body = path.read_text(encoding="utf-8")
@@ -233,10 +234,11 @@ class EvolutionTests(unittest.TestCase):
         for tag, sources in cases:
             with self.subTest(tag=tag):
                 output = self._output(tag)
+                libraries = set(output.parent.glob("library-*.json"))
                 with self.assertRaises(ValueError):
                     evolution.propose(self.project, output, sources)
                 self.assertFalse(output.exists())
-                self.assertFalse(output.with_suffix(".library.json").exists())
+                self.assertEqual(set(output.parent.glob("library-*.json")), libraries)
                 self.assertFalse(output.with_suffix(".replay.json").exists())
 
     def test_private_prototype_drift_is_rejected_under_unchanged_public_anchor(self):
@@ -283,6 +285,10 @@ class EvolutionTests(unittest.TestCase):
             "process",
         )
         self.assertEqual(card["leadResearch"]["libraryHash"], result["libraryHash"])
+        self.assertEqual(
+            card["leadResearch"]["libraryLineage"],
+            manifest["leadResearch"]["library"]["lineage"],
+        )
         candidate = demo.cli(env, "auto", candidate_run)
         self.assertEqual(candidate["execution"], "delivered")
         verification = demo.cli(

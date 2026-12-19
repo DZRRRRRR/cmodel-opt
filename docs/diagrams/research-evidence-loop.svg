@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1240" height="1320" viewBox="0 0 1240 1320">
+  <title id="title">算法研究如何形成可复核的证据闭环</title>
+  <desc id="desc">主研从原图提炼待检验的问题，在看到读数前登记竞争机制。局部证伪后交接工程，整图开发实测用于修订，锁定后的验收结果不回流。策略须通过相对直接优化和现役策略的两道门槛。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#6b8594"/></marker>
+    <marker id="loop" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#067665"/></marker>
+    <style>
+      text {font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#183547}
+      .top {font-size:31px;font-weight:700}.sub {font-size:16px;fill:#4c6674}
+      .idx {font:600 14px Menlo,Consolas,monospace;letter-spacing:1px;fill:#067665}
+      .section {font-size:19px;font-weight:650;fill:#067665}.h {font-size:20px;font-weight:650}
+      .b {font-size:16px;fill:#40596a}.muted {font-size:14px;fill:#536e79}
+      .panel {fill:white;stroke:#bdd0d6;stroke-width:1.4}.ok {fill:#e5f4ed;stroke:#97c8b5}
+      .edge,.back {fill:none;stroke:#6b8594;stroke-width:2;marker-end:url(#arrow)}
+      .back {stroke:#067665;marker-end:url(#loop)}.dotted {stroke-dasharray:5 5}
+      .light {fill:#f8fcfe}.teal {fill:#056857}.amber {fill:#885119}
+    </style>
+  </defs>
+  <rect width="1240" height="1320" fill="#f7fafb" rx="18"/>
+  <text x="54" y="60" class="top">算法研究如何形成可复核的证据闭环</text>
+  <text x="1186" y="56" text-anchor="end" class="idx">ISP WORKFLOW / 4.1</text>
+  <text x="54" y="93" class="sub">模型选择研究方向。程序固定证据范围、检验预测、核对工程改动，并决定是否启用新策略。</text>
+  <rect x="54" y="122" width="1132" height="75" rx="12" fill="#163a4f"/>
+  <text x="80" y="167" class="h light">启动前一次授权</text>
+  <text x="303" y="167" class="b light">原始图与 IQ　·　开发和留出边界　·　精确优先与误差上限　·　吞吐和成本口径　·　模型、权限和预算</text>
+  <text x="54" y="241" class="idx">01</text><text x="94" y="241" class="section">建立模型并主动证伪</text>
+  <path d="M620 197V261" class="edge"/>
+  <rect x="195" y="261" width="850" height="75" rx="11" class="panel"/>
+  <text x="620" y="291" text-anchor="middle" class="h">追踪原图中的依赖、舍入、状态和高成本路径</text>
+  <text x="620" y="317" text-anchor="middle" class="b">明确观察事实，提出可以被推翻的假设，查明哪些信号可测</text>
+  <path d="M620 336V354H399V373" class="edge"/>
+  <path d="M620 354H841V373" class="edge"/>
+  <rect x="195" y="373" width="408" height="90" rx="11" class="ok"/>
+  <rect x="637" y="373" width="408" height="90" rx="11" class="ok"/>
+  <text x="399" y="407" text-anchor="middle" class="h teal">替代机制 A</text>
+  <text x="841" y="407" text-anchor="middle" class="h teal">替代机制 B</text>
+  <text x="399" y="437" text-anchor="middle" class="b">登记原理、假设与可执行预测</text>
+  <text x="841" y="437" text-anchor="middle" class="b">登记不同的原理与预测，固定相同输入域</text>
+  <path d="M399 463V483H841V463" fill="none" stroke="#6b8594" stroke-width="2"/>
+  <path d="M620 483V500" class="edge"/>
+  <rect x="195" y="500" width="850" height="90" rx="11" class="panel"/>
+  <text x="620" y="534" text-anchor="middle" class="h">比较相同参考、相同容差下的误差</text>
+  <text x="620" y="564" text-anchor="middle" class="b">先登记，再测量。入选者须通过，且对手超差或最大误差更大。无可区分的结果就不交接。</text>
+  <path d="M1045 545H1136V299H1045" class="back"/>
+  <rect x="1063" y="397" width="130" height="50" rx="7" fill="#f7fafb"/>
+  <text x="1128" y="414" class="muted teal" text-anchor="middle">无区分且可继续</text>
+  <text x="1128" y="437" class="muted teal" text-anchor="middle">修正模型</text>
+  <path d="M1045 568H1136V596" class="edge"/>
+  <rect x="1058" y="596" width="156" height="92" rx="10" fill="#fff4df" stroke="#e1c18c"/>
+  <g class="muted" text-anchor="middle">
+    <text x="1136" y="618" class="amber">主动停止或预算耗尽</text>
+    <text x="1136" y="637" class="amber">仍无有效选型</text>
+    <text x="1136" y="659" class="amber">保留未决记录</text>
+    <text x="1136" y="678" class="amber">不派发工程候选</text>
+  </g>
+  <text x="54" y="640" class="idx">02</text><text x="94" y="640" class="section">核对实现和收益</text>
+  <path d="M620 590V653" class="edge"/>
+  <text x="638" y="628" class="muted teal">入选预测通过且有区分力</text>
+  <rect x="195" y="653" width="850" height="94" rx="11" class="panel"/>
+  <text x="620" y="688" text-anchor="middle" class="h">入选假设与测量 → 节点改动契约 → 工程候选及同父对照</text>
+  <text x="620" y="719" text-anchor="middle" class="b">根据实际父图复算改动、原型输出、画质和成本，区分实现偏差、质量超限与成本转移</text>
+  <path d="M195 701H38V299H195" class="back"/>
+  <rect x="15" y="418" width="155" height="65" rx="7" fill="#f7fafb"/>
+  <text x="90" y="443" text-anchor="middle" class="muted teal">下一轮只读</text>
+  <text x="90" y="467" text-anchor="middle" class="muted teal">本组开发证据</text>
+  <path d="M620 747V766H325V788" class="edge"/>
+  <path d="M620 766H915V788" class="edge"/>
+  <rect x="54" y="788" width="544" height="108" rx="11" class="ok"/>
+  <text x="79" y="823" class="h teal">开发证据进入经验库</text>
+  <text x="79" y="851" class="b">核验来源，保留反例、审查异议和原型绑定</text>
+  <text x="79" y="876" class="b">按历史前缀回放，在新项目重新检验程序</text>
+  <rect x="642" y="788" width="544" height="108" rx="11" fill="#fff4df" stroke="#e1c18c"/>
+  <text x="667" y="823" class="h amber">锁定后使用独立留出</text>
+  <text x="667" y="851" class="b">只决定保留或回退，核验交付并用于资格判断</text>
+  <text x="667" y="876" class="b">验收样本和盲验误差不进入下一轮研究</text>
+  <text x="54" y="949" class="idx">03</text><text x="94" y="949" class="section">决定是否换用策略</text>
+  <path d="M325 896V974" class="edge"/>
+  <path d="M915 896V974" class="edge dotted"/>
+  <rect x="54" y="974" width="1132" height="119" rx="12" fill="#163a4f"/>
+  <text x="620" y="1010" text-anchor="middle" class="h light">预检所有工况与已见家族，再验证新旧策略</text>
+  <text x="620" y="1042" text-anchor="middle" class="b light">两套策略分别与直接组对比　→　匹配工况比较保留代理节省　→　核对增量区间、画质和各家族表现</text>
+  <text x="620" y="1071" text-anchor="middle" class="b light">每个工况至少两份独立交付，共用同一留出的多次重复在统计中合并</text>
+  <path d="M620 1122H233V1147" class="edge"/>
+  <path d="M620 1093V1147" class="edge"/>
+  <path d="M620 1122H1007V1147" class="edge"/>
+  <rect x="54" y="1147" width="358" height="96" rx="11" fill="#fff4df" stroke="#e1c18c"/>
+  <rect x="441" y="1147" width="358" height="96" rx="11" class="panel"/>
+  <rect x="828" y="1147" width="358" height="96" rx="11" class="ok"/>
+  <g text-anchor="middle">
+    <text x="233" y="1183" class="h amber">阻断</text><text x="233" y="1214" class="b">现役未合格，不导出清单</text>
+    <text x="620" y="1183" class="h">保留现役</text><text x="620" y="1214" class="b">现役合格，候选或增量证据不足</text>
+    <text x="1007" y="1183" class="h teal">晋级</text><text x="1007" y="1214" class="b">双方合格，增量与防退化检查通过</text>
+  </g>
+  <text x="54" y="1287" class="muted">工程候选通过开发评测后仍需独立验收。策略清单用于后续任务，真实面积和时序由芯片实现流程验证。</text>
+</svg>

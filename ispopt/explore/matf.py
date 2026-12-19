@@ -17,6 +17,7 @@ from benchmark.matf_arch.graph import (
     LIMITS as GRAPH_LIMITS,
     ancestors,
     validate,
+    value_range,
 )
 from benchmark.matf_arch.quality import (
     PROBE_LIMITS,
@@ -34,6 +35,9 @@ from benchmark.matf_arch.resource import (
     WORD_BITS,
 )
 from benchmark.resource import INTRINSICS, compiler
+
+from ispopt.explore.engine import fingerprint
+from ispopt.workflow import development_panel
 
 
 TASK = "matf-arch"
@@ -393,6 +397,148 @@ def _information_trace(frames, expected):
     }
 
 
+_REPLAY_SCENES = ("static_texture", "local_motion", "flash", "scene_cut")
+_REPLAY_TREATMENTS = (
+    ("remove_motion_confidence", "spatial_motion_0", "mask", (1 << 20) - 1),
+    ("remove_cross_scale_history", "history_1", "fix", 0),
+    ("force_frame_cut", "cut", "fix", 1),
+)
+_REPLAY_COLUMNS = (
+    ("current_pixel", 0, 1023),
+    ("previous_pixel", 0, 1023),
+    ("spatial_current", 0, 1023),
+    ("spatial_previous", 0, 1023),
+    ("motion_confidence", 0, 255),
+    ("nearest_coarse_history", -2048, 2047),
+    ("cut_flag", 0, 1),
+)
+
+
+def _replay_split(frame):
+    if frame.scene in _REPLAY_SCENES:
+        index = frame.sequence - SCENES.index(frame.scene) * COUNTS["dev"]
+        if index in (0, 1):
+            return ("development", "challenge")[index]
+    return None
+
+
+def _replay_frames(frames, expected):
+    """Use the first transition of two fixed sequences per development scene."""
+    seen = set()
+    for frame, cached in zip(frames, expected, strict=True):
+        split = _replay_split(frame)
+        if split is not None and frame.sequence not in seen:
+            seen.add(frame.sequence)
+            yield frame, cached, split
+    if len(seen) != 2 * len(_REPLAY_SCENES):
+        raise ValueError("development replay scenes or sequence splits are incomplete")
+
+
+def _replay_points(shape, sequence):
+    height, width = shape
+    random = Random(11839 + sequence)
+    for block_y in range(4):
+        for block_x in range(4):
+            yield (
+                block_y,
+                block_x,
+                random.randrange(block_y * height // 4, (block_y + 1) * height // 4),
+                random.randrange(block_x * width // 4, (block_x + 1) * width // 4),
+            )
+
+
+def _replay_samples(frame, baseline, signals, split, graph_id):
+    def token(kind, *parts):
+        return fingerprint(
+            ["matf-development-replay-v1", graph_id, kind, frame.sequence, *parts]
+        )[:24]
+
+    sequence = token("sequence")
+    frame_id = token("frame", 0)
+    spatial = signals["spatial_motion_0"]
+    history = signals["history_1"]
+    cut = int(signals["cut"])
+    for block_y, block_x, y, x in _replay_points(baseline.shape, frame.sequence):
+        packed = int(spatial[y, x])
+        yield (
+            y,
+            x,
+            {
+                "sequence": sequence,
+                "frame": frame_id,
+                "block": token("block", 0, block_y, block_x),
+                "point": token("point", 0, y, x),
+                "split": split,
+                "inputs": [
+                    int(frame.current[y, x]),
+                    int(frame.reference[y, x]),
+                    packed & 1023,
+                    (packed >> 10) & 1023,
+                    packed >> 20,
+                    int(history[y // 2, x // 2]),
+                    cut,
+                ],
+                "original": int(baseline[y, x]),
+            },
+        )
+
+
+def _development_replay(graph, frames, expected):
+    """Measure paired changes on the exactly validated original development graph."""
+    graph_id = fingerprint(graph)
+    observation = graph["output"]
+    nodes = {node["id"]: node for node in graph["nodes"]}
+    sources = tuple(source for _, source, _, _ in _REPLAY_TREATMENTS)
+    panels = [
+        {
+            "id": identifier,
+            "source_node": source,
+            "observation_node": observation,
+            "change": {"kind": kind, "value": value},
+            "columns": [
+                {"name": name, "min": low, "max": high}
+                for name, low, high in _REPLAY_COLUMNS
+            ],
+            "output_range": list(value_range(nodes[observation])),
+            "rows": [],
+        }
+        for identifier, source, kind, value in _REPLAY_TREATMENTS
+    ]
+    with Executable(graph) as model:
+        if not set(sources).issubset(model.active):
+            raise ValueError("development replay intervention source is inactive")
+        for frame, cached, split in _replay_frames(frames, expected):
+            pair = (frame.current, frame.reference)
+            baseline, signals = model(*pair, observe=sources)
+            if not np.array_equal(baseline, cached[0]):
+                raise ValueError(
+                    "development replay original differs from the cached reference"
+                )
+            points = list(_replay_samples(frame, baseline, signals, split, graph_id))
+            for panel in panels:
+                source = panel["source_node"]
+                change = panel["change"]
+                original = signals[source]
+                value = change["value"]
+                replacement = (
+                    original & value
+                    if change["kind"] == "mask"
+                    else np.full_like(original, value)
+                )
+                low, high = value_range(nodes[source])
+                if np.any((replacement < low) | (replacement > high)):
+                    raise ValueError(
+                        "development replay replacement exceeds source format"
+                    )
+                changed, _ = model(*pair, replace={source: replacement})
+                panel["rows"].extend(
+                    {**row, "changed": int(changed[y, x])} for y, x, row in points
+                )
+    return development_panel.seal(
+        {"version": 1, "graph_digest": graph_id, "panels": panels}
+    )
+
+
 class Matf:
     name = TASK
     objective = {
@@ -424,8 +570,11 @@ class Matf:
 
     failure_guidance = staticmethod(failure_guidance)
 
-    def __init__(self, *, research=False):
+    def __init__(self, *, research=False, development_interventions=False):
+        if development_interventions and not research:
+            raise ValueError("development interventions require research mode")
         self.research = research
+        self.development_interventions = development_interventions
         if research:
             self.objective = {
                 **self.objective,
@@ -440,6 +589,8 @@ class Matf:
             "ispopt/explore/engine.py",
             "ispopt/explore/matf.py",
         )
+        if self.development_interventions:
+            files += ("ispopt/workflow/development_panel.py",)
         return {
             "sources": {
                 name: sha256((arch.ROOT / name).read_bytes()).hexdigest()
@@ -472,8 +623,22 @@ class Matf:
             )
         if self.research:
             frames, expected, _ = self._development
+            trace_frames, trace_expected = frames, expected
+            if self.development_interventions:
+                trace_frames, trace_expected = zip(
+                    *(
+                        (frame, cached)
+                        for frame, cached in zip(frames, expected, strict=True)
+                        if _replay_split(frame) != "challenge"
+                    )
+                )
             evaluation["diagnostics"]["information_trace"] = _information_trace(
-                frames, expected
+                trace_frames, trace_expected
+            )
+        if self.development_interventions:
+            frames, expected, _ = self._development
+            evaluation["diagnostics"][development_panel.DIAGNOSTIC] = (
+                _development_replay(graph, frames, expected)
             )
         return graph, evaluation
 

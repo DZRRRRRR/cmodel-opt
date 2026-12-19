@@ -1,6 +1,6 @@
 # 开发经验与离线回放
 
-[Workflow 4.0 离线研究与策略演进](research-v4.md)支持源码干预、数值原型、交接核对、迁移复验和可恢复的双组资格评估。[打开研究工作台](studio/research-v4-studio.html#research)。
+[Workflow 4.1 深研与策略验证](workflow-4.1.md)支持预先登记竞争原理、源码和开发集干预、工程核对、迁移复验以及增量晋级。[查看合成工作台的双方案对比](studio/research-deep.html#research)。
 
 系统组每次自主提案都会收到 `plan.development_memory`。该字段由同组先前已完成的开发尝试生成，随每轮证据更新。引擎提供最近历史和少量父图，摘要中的计数以实际可见的开发行作为分母。比较实验的 direct 组使用中性请求。项目作者可以单独登记算子卡，供系统组按可用节点检索。
 

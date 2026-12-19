@@ -1,6 +1,8 @@
 """Check the release bundle's dependency closure and reproducibility."""
 
 from hashlib import sha256
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import posixpath
@@ -10,11 +12,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 from ispopt.studio.__main__ import html_document
-from scripts.check_workflow_release import _unpack
+from scripts.check_workflow_release import _qualify_cycle, _unpack
 from scripts.package_workflow import build
 
 
@@ -29,6 +32,85 @@ def object_keys(value):
 
 
 class WorkflowBundleTests(unittest.TestCase):
+    def test_native_qualification_flag_and_report(self):
+        cli = [sys.executable, "-m", "scripts.check_workflow_release"]
+        for arguments, returncode, message in (
+            (["--help"], 0, "--qualify-cycle"),
+            (
+                ["--check-committed", "unused.zip", "--qualify-cycle"],
+                2,
+                "separate archive provenance check",
+            ),
+        ):
+            with self.subTest(arguments=arguments):
+                result = subprocess.run(
+                    cli + arguments, capture_output=True, text=True, timeout=10
+                )
+                self.assertEqual(result.returncode, returncode)
+                self.assertIn(
+                    message, result.stdout if returncode == 0 else result.stderr
+                )
+
+        valid = {
+            "scope": "SYNTHETIC SOFTWARE VERIFICATION ONLY",
+            "mode": "full",
+            "campaign_decision": "promote",
+            "verified_deliveries": {"candidate": 24, "fallback": 24},
+            "incumbent_comparison": {
+                "matched_workpoints": 12,
+                "passed": True,
+                "ci95_pp": [23, 23],
+            },
+            "verified_activation": True,
+            "additional_calls_on_resume": 0,
+        }
+        checkout = Path("/unpacked-fixture")
+        env = {"TEST": "1"}
+        stdout = StringIO()
+        with patch("scripts.check_workflow_release.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, json.dumps(valid), "")
+            with redirect_stdout(stdout):
+                _qualify_cycle(checkout, env)
+            self.assertEqual(json.loads(stdout.getvalue()), valid)
+            run.assert_called_once_with(
+                [sys.executable, "-m", "scripts.verify_qualification_cycle", "--full"],
+                cwd=checkout,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=720,
+            )
+            for bad in (
+                {"scope": "unexpected"},
+                {"verified_deliveries": {"candidate": 23, "fallback": 24}},
+                {
+                    "incumbent_comparison": {
+                        **valid["incumbent_comparison"],
+                        "matched_workpoints": 11,
+                    }
+                },
+                {
+                    "incumbent_comparison": {
+                        **valid["incumbent_comparison"],
+                        "passed": False,
+                    }
+                },
+                {
+                    "incumbent_comparison": {
+                        **valid["incumbent_comparison"],
+                        "ci95_pp": [0, 23],
+                    }
+                },
+                {"verified_activation": False},
+                {"additional_calls_on_resume": 1},
+            ):
+                with (
+                    self.subTest(bad=bad),
+                    self.assertRaisesRegex(ValueError, "summary"),
+                ):
+                    run.return_value.stdout = json.dumps({**valid, **bad})
+                    _qualify_cycle(checkout, env)
+
     def test_portable_bundle_contains_frozen_sources_and_review_assets(self):
         with tempfile.TemporaryDirectory() as folder:
             first = Path(folder, "first", "ispopt-workflow.zip")
@@ -66,20 +148,30 @@ class WorkflowBundleTests(unittest.TestCase):
                     "docs/studio/prestudy.html",
                     "docs/studio/lead-demo.html",
                     "docs/research-v4.md",
+                    "docs/workflow-4.1.md",
+                    "docs/diagrams/research-evidence-loop.svg",
+                    "docs/diagrams/research-evidence-loop.mmd",
                     "docs/studio/research-v4.html",
                     "docs/studio/research-v4-studio.html",
+                    "docs/studio/research-deep.html",
                     "docs/diagrams/research-v4.svg",
                     "docs/diagrams/research-v4.mmd",
                     "docs/diagrams/research-v4-architecture.svg",
                     "docs/diagrams/research-v4-architecture.mmd",
                     "examples/workflow/matf-research-v4.json",
+                    "examples/workflow/matf-research-deep.json",
                     "examples/workflow/research-cycle.json",
                     "scripts/research_v4_demo.py",
+                    "scripts/verify_qualification_cycle.py",
                     "ispopt/workflow/science.py",
                     "ispopt/workflow/science_worker.py",
                     "ispopt/workflow/intervention.py",
+                    "ispopt/workflow/development_panel.py",
                     "ispopt/workflow/attribution.py",
+                    "ispopt/workflow/research_depth.py",
+                    "ispopt/workflow/research_lineage.py",
                     "ispopt/workflow/research_memory.py",
+                    "ispopt/workflow/strategy_comparison.py",
                     "ispopt/workflow/strategy_replay.py",
                     "ispopt/workflow/evolution.py",
                     "ispopt/workflow/campaign.py",
@@ -90,6 +182,14 @@ class WorkflowBundleTests(unittest.TestCase):
                     "tests/test_workflow_lead_comparison.py",
                     "tests/test_workflow_evolution.py",
                     "tests/test_workflow_campaign.py",
+                    "tests/test_workflow_cycle_positive.py",
+                    "tests/test_workflow_development_panel.py",
+                    "tests/test_workflow_panel_integration.py",
+                    "tests/test_workflow_pilot_roles.py",
+                    "tests/test_workflow_research_depth.py",
+                    "tests/test_workflow_research_lineage.py",
+                    "tests/test_workflow_research_memory.py",
+                    "tests/test_workflow_strategy_comparison.py",
                     "tests/test_workflow_research_v4_demo.py",
                     "docs/studio/lead-research.html",
                     "docs/lead-research.md",
@@ -210,6 +310,7 @@ class WorkflowBundleTests(unittest.TestCase):
                 for relative in (
                     "index.html",
                     "prestudy.html",
+                    "research-deep.html",
                     "preview.png",
                     "quality.png",
                     "autonomy.png",
@@ -219,6 +320,11 @@ class WorkflowBundleTests(unittest.TestCase):
                     self.assertEqual(
                         bundle.read(prefix + path.as_posix()), path.read_bytes()
                     )
+                deep_example = bundle.read(
+                    prefix + "docs/studio/research-deep.html"
+                ).decode()
+                self.assertIn('aria-label="合成软件验证"', deep_example)
+                self.assertIn('"defaultGroup":"system-01"', deep_example)
                 archive_html = bundle.read(prefix + "docs/studio/index.html").decode()
                 embedded = re.search(
                     r'<script type="application/json" id="studio-data">(.*?)</script>',
@@ -351,7 +457,21 @@ class WorkflowBundleTests(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(version.returncode, 0, version.stderr)
-            self.assertRegex(version.stdout, r"^ispopt\.workflow 4\.[0-9]+\.[0-9]+")
+            self.assertEqual(version.stdout.strip(), "ispopt.workflow 4.1.0")
+            qualification_help = subprocess.run(
+                [sys.executable, "-m", "scripts.verify_qualification_cycle", "--help"],
+                cwd=expanded,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertEqual(
+                qualification_help.returncode, 0, qualification_help.stderr
+            )
+            self.assertIn("--check-one", qualification_help.stdout)
+            self.assertIn("--full", qualification_help.stdout)
+            self.assertIn("--studio-output", qualification_help.stdout)
             for command in (
                 "scaffold",
                 "doctor",

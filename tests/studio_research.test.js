@@ -122,6 +122,106 @@ test("labels v2 actions with only public research evidence in both panels", () =
   assert.doesNotMatch(study.textContent,/privateModel|privateWitness/);
 });
 
+function deepReport() {
+  const digest = role => role.repeat(64);
+  const idea = (plan,mechanism) => ({
+    kind:"idea",focus:digest("f"),plan:digest(plan),mechanism:digest(mechanism)
+  });
+  const measure = (plan,treatment,maxError,violations) => ({
+    kind:"measurement",focus:digest("f"),panel:digest("e"),domain:digest("d"),
+    plan:digest(plan),treatment:digest(treatment),rows:24,violations,maxError,tolerance:0
+  });
+  const step = (index,action,status,parents,depth,computed = {}) => ({
+    index,id:"r1a" + index,action,status,role:"lead",parents,depth,...computed,
+    witness:"LEAK_PRIVATE_WITNESS",prediction:"LEAK_PRIVATE_PREDICTION",raw:"LEAK_PRIVATE_ROWS"
+  });
+  const paired = {source:"development_intervention",checked:96};
+  return {round:1,stop:"handoff",selected:["r1a1","r1a3"],steps:[
+    step(1,"hypothesis","recorded",[],idea("1","3")),
+    step(2,"hypothesis","recorded",[],idea("2","4")),
+    step(3,"intervene","supported",["r1a1"],measure("1","a",0,0),paired),
+    step(4,"intervene","counterexample",["r1a2"],measure("2","b",2,3),paired),
+    step(5,"handoff","handed_off",["r1a1","r1a3"],{
+      kind:"selection",winner:"r1a1",rival:"r1a2",support:"r1a3",challenge:"r1a4",
+      reason:"LEAK_PRIVATE_SELECTION_REASON"
+    })
+  ]};
+}
+
+function deepView(report) {
+  const {render,evidence,nodes} = fixture();
+  const group = {id:"demo",attempts:[]};
+  const project = {groups:[group],evidence:{version:1,runId:"demo",nodes:report.steps.map(step => ({
+    nodeId:"N4/demo/r1/lead/" + step.index,stage:"N4",group:"demo",status:"passed",
+    artifacts:{round:1,step,hash:"a".repeat(64),privateMetadata:"c".repeat(64)}
+  }))}};
+  render({group,leadResearch:[report],leadRunRecords:evidence.leadRecords(project,group),
+    onRunRecord:id => evidence.openNode({project,group},id)});
+  const body = nodes.get("research-body");
+  const descendants = node => [node,...node.children.flatMap(descendants)];
+  const elements = descendants(body);
+  const comparison = elements.find(node => node.className === "research-comparison");
+  const action = index => elements.find(node => node.id === "research-action-r1a" + index);
+  return {body,comparison,action,trace:nodes.get("run-evidence-body")};
+}
+
+test("shows the selected and rival plans on the same challenge with linked action receipts", () => {
+  const {body,comparison,action,trace} = deepView(deepReport());
+  assert.ok(comparison);
+  assert.match(comparison.textContent,/本轮选型依据.*入选假设与实测 r1a1 r1a3.*最大绝对误差 0 · 容差 0.*挑战分区 24 点 · 超差 0 点/);
+  assert.match(comparison.textContent,/对照假设与实测 r1a2 r1a4.*最大绝对误差 2 · 容差 0.*挑战分区 24 点 · 超差 3 点/);
+  assert.match(comparison.textContent,/对照方案出现超差点，入选方案通过局部检验/);
+  assert.match(action(4).textContent,/已检验 96 点.*挑战分区 24 点.*独立验收另行进行/);
+  const links = comparison.querySelectorAll("a");
+  assert.deepEqual(links.map(link => link.href),[1,3,2,4].map(i => "#research-action-r1a" + i));
+  const focused = [];
+  for (const index of [1,2,3,4]) action(index).focus = () => focused.push(index);
+  for (const link of links) link.onclick();
+  assert.deepEqual(focused,[1,3,2,4]);
+  action(4).querySelectorAll("button")[0].onclick();
+  assert.match(trace.textContent,/N4 · r1a4 · 主研 · 跨节点干预/);
+  assert.match(trace.textContent,/已检验点 96.*挑战分区 24 点 · 超差 3 点/);
+  assert.doesNotMatch(body.textContent + trace.textContent,/LEAK_|privateMetadata|cccccccc|ffffffff|eeeeeeee/);
+});
+
+test("distinguishes both passing plans without rounding a nonzero residual to zero", () => {
+  const report = deepReport();
+  const [, , winner,rival] = report.steps;
+  winner.depth.tolerance = 1e-7;
+  winner.depth.maxError = 1.0000000001e-12;
+  rival.status = "supported";
+  Object.assign(rival.depth,{tolerance:1e-7,violations:0,maxError:1.0000000002e-12});
+  const {comparison,action,trace} = deepView(report);
+  assert.match(comparison.textContent,/两项预测均在容差内，入选方案的最大绝对误差较小/);
+  assert.match(comparison.textContent,/最大绝对误差 1\.0000000001e-12/);
+  assert.match(comparison.textContent,/最大绝对误差 1\.0000000002e-12/);
+  assert.doesNotMatch(comparison.textContent,/最大绝对误差 0 ·/);
+  action(3).querySelectorAll("button")[0].onclick();
+  assert.match(trace.textContent,/最大绝对误差 1\.0000000001e-12/);
+});
+
+test("omits invalid deep evidence and mismatched or unsupported comparison receipts", () => {
+  for (const alter of [
+    report => { report.steps.at(-1).depth.challenge = "<LEAK_BAD_ID>"; },
+    report => { report.steps[3].source = "development_trace"; },
+    report => { report.steps[3].depth.rows = report.steps[3].checked; },
+    report => { report.steps[3].depth.maxError = "LEAK_BAD_NUMBER"; },
+    report => { report.steps[3].depth.violations = 25; },
+    report => { report.steps[3].depth.tolerance = 2; report.steps[3].depth.violations = 0; },
+    report => { report.steps[3].depth.plan = "f".repeat(64); },
+    report => { report.steps[3].depth.panel = "a".repeat(64); },
+    report => { report.steps[3].depth.domain = "b".repeat(64); },
+    report => { report.steps[3].parents.push("r1a1"); },
+  ]) {
+    const report = deepReport();
+    alter(report);
+    const {body,comparison,action,trace} = deepView(report);
+    assert.equal(comparison,undefined);
+    action(4).querySelectorAll("button")[0].onclick();
+    assert.doesNotMatch(body.textContent + trace.textContent,/LEAK_|privateMetadata/);
+  }
+});
+
 test("links lead research branches and cross-round revisions without disclosing private records", () => {
   const {render,nodes} = fixture();
   const call = (id,index,role,action,status,parents = [],reading = {}) => ({

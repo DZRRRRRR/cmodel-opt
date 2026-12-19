@@ -6,7 +6,7 @@
 <rect width="1200" height="1170" rx="15" fill="#f7f9fb"/>
 <text x="48" y="53" font-size="29" text-anchor="start" fill="#0d2f46" class="bold">从算法假设到下一代研究策略</text>
 <text x="48" y="87" font-size="16" text-anchor="start" fill="#50697a" class="">用局部实验排除错误原理，用同父对照分离结构收益，用独立资格验证决定下一次启用哪套策略。</text>
-<text x="1150" y="51" font-size="15" text-anchor="end" fill="#00796c" class="num">WORKFLOW   /   4.0</text>
+<text x="1150" y="51" font-size="15" text-anchor="end" fill="#00796c" class="num">WORKFLOW   /   4.1</text>
 <rect x="48" y="116" width="1104" height="82" rx="14" stroke="#12384f" fill="#12384f"/>
 <text x="600.0" y="150" font-size="19" text-anchor="middle" fill="#ffffff" class="bold">启动前冻结项目约束与授权</text>
 <text x="600.0" y="178" font-size="15" text-anchor="middle" fill="#d5e7ef" class="">原始图和 IQ　·　开发数据范围　·　独立验收数据　·　质量线与吞吐　·　成本接口　·　模型角色与预算</text>
@@ -49,7 +49,7 @@
 <path d="M600 913V943" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="200" y="943" width="800" height="86" rx="14" stroke="#12384f" fill="#12384f"/>
 <text x="600.0" y="977" font-size="19" text-anchor="middle" fill="#ffffff" class="bold">06　多工况独立资格验证</text>
-<text x="600.0" y="1005" font-size="15" text-anchor="middle" fill="#d5e7ef" class="">候选与回退策略各自对比直接组。双方工程预算一致，额外研究调用单列。</text>
+<text x="600.0" y="1005" font-size="15" text-anchor="middle" fill="#d5e7ef" class="">先与直接组对照，再检验新旧策略增量、家族表现和画质。额外研究调用单列。</text>
 <path d="M600 1029V1049H224V1066" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="48" y="1066" width="352" height="81" rx="14" stroke="#ebca93" fill="#fff3df"/>
 <text x="224.0" y="1100" font-size="19" text-anchor="middle" fill="#884d1e" class="bold">阻断</text>
@@ -57,9 +57,9 @@
 <path d="M600 1029V1049H600V1066" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="424" y="1066" width="352" height="81" rx="14" stroke="#c4d4de" fill="#ffffff"/>
 <text x="600.0" y="1100" font-size="19" text-anchor="middle" fill="#143b55" class="bold">回退</text>
-<text x="600.0" y="1128" font-size="15" text-anchor="middle" fill="#39576a" class="">仅回退策略合格，保留旧策略</text>
+<text x="600.0" y="1128" font-size="15" text-anchor="middle" fill="#39576a" class="">回退合格，候选或增量未过</text>
 <path d="M600 1029V1049H976V1066" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="800" y="1066" width="352" height="81" rx="14" stroke="#9acbbb" fill="#e1f4ed"/>
 <text x="976.0" y="1100" font-size="19" text-anchor="middle" fill="#006653" class="bold">晋级</text>
-<text x="976.0" y="1128" font-size="15" text-anchor="middle" fill="#39576a" class="">双方均合格，导出新策略清单</text>
+<text x="976.0" y="1128" font-size="15" text-anchor="middle" fill="#39576a" class="">双方合格且增量通过，导出新策略</text>
 </svg>

@@ -76,6 +76,13 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(demo.cli(self.env, *args, returncode=1), result)
         self.assertEqual(demo.calls(self.root), checkpoint)
         self.assertFalse(self.candidate.with_name("active.json").exists())
+        prepared = demo.read_json(self.workspace / "campaign.json")["prepared"]
+        self.assertEqual(
+            set(prepared), {"evaluation-01-candidate", "evaluation-01-fallback"}
+        )
+        for slot in prepared:
+            state = demo.read_json(self.workspace / slot / "autonomy.json")
+            self.assertEqual(prepared[slot], campaign.fingerprint(state["taskCard"]))
 
         first = (
             self.workspace / "evaluation-01-candidate",

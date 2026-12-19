@@ -10,7 +10,15 @@ from tempfile import TemporaryDirectory
 
 from ispopt.explore.engine import fingerprint, read_json
 
-from . import autonomous, lead, promotion, provenance, research_memory, strategy_replay
+from . import (
+    autonomous,
+    lead,
+    promotion,
+    provenance,
+    research_lineage,
+    research_memory,
+    strategy_replay,
+)
 from .project import Project
 from .study_evidence import _digest
 from .verification import VerificationError, _json, _read_bundle, verify_delivery
@@ -39,12 +47,22 @@ def _output(directory, path):
     return directory / path.name
 
 
-def _publish(files):
+def _publish(files, *, reusable=None):
     """Publish the manifest last. Never overwrite a competing writer or an owner file."""
     directory = next(iter(files)).parent
     with TemporaryDirectory(dir=directory, prefix=".evolution-") as folder:
         staged = {}
         for path, raw in files.items():
+            if path == reusable and path.exists():
+                _require(
+                    path.parent == directory
+                    and not path.is_symlink()
+                    and path.is_file()
+                    and path.stat().st_size == len(raw)
+                    and path.read_bytes() == raw,
+                    "shared research library changed",
+                )
+                continue
             _require(
                 path.parent == directory
                 and not path.exists()
@@ -62,7 +80,7 @@ def _publish(files):
                 published.append(path)
         except OSError:
             for path in published:
-                if path.exists() and path.samefile(staged[path]):
+                if path != reusable and path.exists() and path.samefile(staged[path]):
                     path.unlink()
             raise
 
@@ -84,10 +102,7 @@ def _verified(run, trusted):
             card.get("leadResearch", {}).get("version") == 2,
             "source requires sealed research version 2",
         )
-        _require(
-            (card.get("qualification") or {}).get("dataSplit") != "unseen-module",
-            "unseen qualification modules are reserved for evaluation",
-        )
+        lineage = research_lineage.development(card)
         trace = _json(files["nodes.json"])["trace"]
         state = read_json(run / "autonomy.json")
         _require(
@@ -106,7 +121,9 @@ def _verified(run, trusted):
         # study verifies private response seals, the baseline and every round's
         # graph/measurement digest. Its projection excludes acceptance and seeds.
         groups = lead.study(run, state, private=True)
-        return [(trusted, key, rounds) for key, rounds in sorted(groups.items())]
+        return [
+            (trusted, key, rounds, lineage) for key, rounds in sorted(groups.items())
+        ]
     except (
         KeyError,
         IndexError,
@@ -124,7 +141,7 @@ def propose(project, output, sources):
     owner = Project.load(Path(project))
     output = _output(owner.directory, output)
     report, files = _derive(owner, output, _histories(sources))
-    _publish(files)
+    _publish(files, reusable=owner.directory / report["libraryFile"])
     return report
 
 
@@ -153,7 +170,15 @@ def _derive(owner, output, histories):
     replay = strategy_replay.replay(
         [item[2] for item in histories], research.get("policy", "adaptive")
     )
-    library, skipped = research_memory.collect(histories, prior)
+    library, skipped = research_memory.collect(
+        [(digest, group, rounds) for digest, group, rounds, _ in histories], prior
+    )
+    # Replay can learn from a source even if it contributed no catalog entries.
+    ancestors = [item[3] for item in histories]
+    if prior is not None:
+        ancestors.append(prior.get("lineage"))
+    lineage = research_lineage.merge(ancestors)
+    library.update(version=2, lineage=lineage)
     for entry in library["entries"]:
         research_memory._check_entry(entry)
     raw = _bytes(library)
@@ -161,13 +186,15 @@ def _derive(owner, output, histories):
         len(raw) <= research_memory._MAX_BYTES,
         "split sources into smaller research libraries",
     )
-    library_path = output.with_suffix(".library.json")
     pin = sha256(raw).hexdigest()
+    # Slot numbers belong in manifests, never in the qualified protocol.
+    library_path = output.with_name(f"library-{pin}.json")
+    _require(output != library_path, "output conflicts with content-addressed library")
     config["mode"] = "comparison"
     research.update(
         version=2,
         policy=replay["policy"],
-        library={"path": library_path.name, "sha256": pin},
+        library={"path": library_path.name, "sha256": pin, "lineage": lineage},
     )
     lead.policy_card(research)
     report = dict(
@@ -177,10 +204,13 @@ def _derive(owner, output, histories):
         entries=len(library["entries"]),
         skipped=skipped,
         libraryHash=pin,
+        libraryFile=library_path.name,
+        lineageComplete=lineage["complete"],
+        developmentFamilyCount=len(lineage["families"]),
         replay=replay,
         sources=[
             {"delivery": d, "group": k, "rounds": len(turns)}
-            for d, k, turns in histories
+            for d, k, turns, _ in histories
         ],
         scope="candidate_only_requires_independent_qualification",
     )

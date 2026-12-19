@@ -22,6 +22,15 @@ def claim(reference, *, alternative="0", tolerance=0, **variables):
 
 
 class SourceOracleTests(unittest.TestCase):
+    def test_theory_reference_requires_valid_source_format(self):
+        original = graph("return p[0];", ports=["input"])
+        original["nodes"][0].update(kind="map", bits=1, signed=False)
+        bindings = {"x": "p[0]"}
+        valid = assess_source(original, "point", bindings, claim("x", x=[0, 1]))
+        self.assertEqual(valid["status"], "source_exhaustive")
+        invalid = assess_source(original, "point", bindings, claim("x", x=[0, 2]))
+        self.assertEqual(invalid, {"status": "declared_subproblem", "check": None})
+
     def test_minimal_output_fixture_independently_checks_only_reference(self):
         result = assess_source(
             graph("return p[0];"),

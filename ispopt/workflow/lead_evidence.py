@@ -2,6 +2,7 @@
 
 import re
 
+from . import research_depth, research_lineage
 from .study_evidence import _count, _digest, _keys, _time, _USAGE_FIELDS
 
 ACTIONS = {
@@ -83,7 +84,14 @@ def validate_policy(policy):
             "providers",
             "developmentProbes",
             *(("policy",) if v2 else ()),
+            *(("depth",) if v2 and "depth" in policy else ()),
+            *(
+                ("developmentInterventions",)
+                if v2 and "developmentInterventions" in policy
+                else ()
+            ),
             *(("libraryHash",) if v2 and "libraryHash" in policy else ()),
+            *(("libraryLineage",) if v2 and "libraryLineage" in policy else ()),
         ),
     )
     require(
@@ -96,8 +104,20 @@ def validate_policy(policy):
     )
     require(type(policy["developmentProbes"]) is bool)
     if v2:
+        require(
+            "developmentInterventions" not in policy
+            or policy["developmentInterventions"] is True
+        )
         require(policy["policy"] in POLICIES)
+        if "depth" in policy:
+            require(
+                policy["depth"] == "deep"
+                and policy["maxActionsPerRound"] >= research_depth.MIN_ACTIONS
+            )
         require("libraryHash" not in policy or _digest(policy["libraryHash"]))
+        if "libraryLineage" in policy:
+            require("libraryHash" in policy)
+            research_lineage.validate(policy["libraryLineage"])
     roles = policy["providers"]
     require(type(roles) is dict and set(roles) in ({"lead"}, {"lead", "reviewer"}))
     for identity in roles.values():
@@ -180,6 +200,7 @@ def eligible(history):
 def validate_rounds(rounds, policy, *, complete=False):
     validate_policy(policy)
     limit = policy["maxActionsPerRound"]
+    deep = policy.get("depth") == "deep"
     require(type(rounds) is list and len(rounds) <= 20 and (not complete or rounds))
     history = {}
     previous = None
@@ -190,7 +211,7 @@ def validate_rounds(rounds, policy, *, complete=False):
         require(type(steps) is list and 1 <= len(steps) <= limit)
         pending = None
         for index, step in enumerate(steps, 1):
-            _keys(step, _FIELDS)
+            _keys(step, (*_FIELDS, "depth") if deep and "depth" in step else _FIELDS)
             require(
                 _count(step["index"])
                 and step["index"] == index
@@ -234,6 +255,11 @@ def validate_rounds(rounds, policy, *, complete=False):
                     require(count == 0 and source is None)
                 elif source == "graph_sampled":
                     require(count == 4096)
+                elif source == "development_intervention":
+                    require(
+                        policy.get("developmentInterventions") is True
+                        and 4 <= count <= 256
+                    )
                 else:
                     require(source == "graph_exhaustive" and 1 <= count <= 4096)
             elif action in ("program", "science", "transfer"):
@@ -269,6 +295,14 @@ def validate_rounds(rounds, policy, *, complete=False):
                     )
             else:
                 require(count is None and source is None)
+            if deep:
+                require(research_depth.valid_projection(step))
+                if action == "handoff":
+                    require(
+                        research_depth.selected(
+                            step["depth"], parents, history, turn, eligible(history)
+                        )
+                    )
             pending = step["id"] if action == "review" else None
             previous = _metadata(step, previous)
             history[step["id"]] = step

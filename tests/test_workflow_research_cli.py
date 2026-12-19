@@ -62,6 +62,17 @@ class ResearchCliTests(unittest.TestCase):
         self.assertEqual(0, found["rounding_witness"]["original_result"])
         self.assertEqual(1, found["rounding_witness"]["alternative_result"])
         self.assertIn("absolute", {item["node"] for item in report["junctions"]})
+        capabilities = report["capabilities"]
+        self.assertEqual(capabilities["alias_limit"], 12)
+        self.assertEqual(capabilities["sample_limit"], 4096)
+        measured = {node["node"]: node for node in capabilities["nodes"]}
+        for prefix in ("c", "r"):
+            pair = measured[f"{prefix}2_horizontal"]["incoming"][0]
+            self.assertEqual(pair["source"], f"{prefix}1")
+            self.assertEqual(pair["independent_boundary_dimensions"], 9)
+            self.assertEqual(pair["status"], "structurally_available")
+        self.assertEqual(measured["cut"]["reference_syntax"], "unsupported")
+        self.assertEqual(measured["cut"]["next_evidence"], "whole_graph")
         self.assertNotIn("original.json", stdout)
         self.assertNotIn("return ", stdout)
 
@@ -98,6 +109,9 @@ class ResearchCliTests(unittest.TestCase):
         self.assertIn("单例桶", markdown)
         self.assertIn("最坏整数误差至少 4", markdown)
         self.assertIn("有界候选", markdown)
+        self.assertIn("局部干预可测能力", markdown)
+        self.assertIn("`join`。参考语法受限", markdown)
+        self.assertIn("执行前还须验证", markdown)
 
     def test_trace_requires_frozen_ordered_columns(self):
         with tempfile.TemporaryDirectory() as root:

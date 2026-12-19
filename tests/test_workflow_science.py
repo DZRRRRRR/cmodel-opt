@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from ispopt.workflow import lab_experiment, science
+from ispopt.workflow import lab_experiment, science, science_worker
 
 
 def _require_native(test):
@@ -120,6 +120,71 @@ class ScienceTests(unittest.TestCase):
             [2.0, 3.0],
         )
         self.assertEqual(science.evaluate("result = x > 0", {"x": [-2, 3]}), [0, 1])
+
+    def test_native_assignment_matches_numpy_aliases_views_and_dtypes(self):
+        _require_native(self)
+        import numpy as np
+
+        inputs = {"x": [0, 1, 2, 3]}
+        programs = (
+            "a = np.array(x)\nb = a\na += 1\nresult = b",
+            "a = np.array(x)\nb = a[::2]\nb += 2\nresult = a",
+            "a = np.array(x)\nb = a\na[1:] += a[:-1]\nresult = b",
+            "a = np.array(x)\nb = np.reshape(a, (2, 2))\nb[:, 1] *= 3\nresult = a",
+            "a = np.array([1, 2, 3, 4])\nb = a\na[0] += 1.5\nresult = b",
+            "a = np.array([9007199254740991])\na += 2\n"
+            "result = x + (a - 9007199254740991)",
+            "a = np.array([9007199254740991])\na += 2\nresult = np.stack([a[0], a[0], a[0], a[0]])",
+        )
+        for code in programs:
+            with self.subTest(code=code):
+                x = np.array(inputs["x"], dtype=np.float64)
+                x.flags.writeable = False
+                namespace = {"np": np, "x": x}
+                exec(code, namespace)
+                actual = science.evaluate(code, inputs)
+                self.assertEqual(actual, namespace["result"].tolist())
+                self.assertIs(type(actual[0]), type(namespace["result"].tolist()[0]))
+
+        for code in (
+            "a = x\na += 1\nresult = a",
+            "a = x[1:]\na += 1\nresult = x",
+            "a = np.array([1, 2, 3, 4])\na += 1.5\nresult = a",
+        ):
+            with self.subTest(code=code):
+                with self.assertRaises((ValueError, TypeError)):
+                    exec(code, {"np": np, "x": x})
+                with self.assertRaisesRegex(ValueError, "numeric operation"):
+                    science.evaluate(code, inputs)
+
+    def test_native_rejects_unchecked_casts_integer_overflow_and_nonfinite_results(
+        self,
+    ):
+        _require_native(self)
+        programs = (
+            "a = np.array([9007199254740991]) + 2\nresult = x + a",
+            "a = np.array([9007199254740991]) + 2\nresult = np.where(x > 0, 0.0, a)",
+            "a = np.array([9007199254740991]) + 2\nb = np.array([a[0], 0.0])\nresult = x",
+            "a = np.array([9007199254740991]) * 4096\nresult = x",
+            "a = np.array([1, 2])\na[0] = 1e20\nresult = x",
+            "a = x + 1e100\na = a * 1e100\na = a * 1e100\n"
+            "result = x + np.where(a @ a > 0, 0, 1)",
+        )
+        for code in programs:
+            with (
+                self.subTest(code=code),
+                self.assertRaisesRegex(ValueError, "numeric operation"),
+            ):
+                science.evaluate(code, {"x": [0, 1]})
+
+    def test_matrix_finite_check_catches_silent_nonfinite_native_output(self):
+        import numpy as np
+
+        with (
+            patch.object(np, "matmul", return_value=np.float64(np.inf)),
+            self.assertRaisesRegex(ValueError, "arithmetic"),
+        ):
+            science_worker.run(np, "result = np.where(x @ x > 0, x, -x)", {"x": [0, 1]})
 
     def test_fail_closed_and_validate_input_before_launch(self):
         with (
@@ -301,3 +366,27 @@ print(json.dumps(result))
             graph, {}, original | {"parents": ["r1a1"]}, [control]
         )
         self.assertEqual(integer_revision["comparison"]["both_pass"], 4)
+
+    def test_science_reports_aliased_mutation_as_a_counterexample(self):
+        _require_native(self)
+        graph = {
+            "version": 1,
+            "output": "point",
+            "nodes": [{"id": "point", "inputs": ["source"], "body": "return p[0];"}],
+        }
+        proposal = {
+            "action": "science",
+            "target": {
+                "kind": "node",
+                "node": "point",
+                "bindings": {"x": "p[0]"},
+                "variables": {"x": [0, 1]},
+            },
+            "tolerance": 0,
+            "parents": [],
+            "code": "a = np.array(x)\nb = a\na += 1\nresult = b",
+        }
+        reading = lab_experiment.run(graph, {}, proposal, [])
+        self.assertEqual(reading["status"], "counterexample")
+        self.assertEqual(reading["violating_rows"], 2)
+        self.assertEqual(reading["witness"]["alternative"], 1)

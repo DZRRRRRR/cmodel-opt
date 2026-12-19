@@ -2,9 +2,21 @@
 
 启动前确定 CModel、IQ、可编辑范围、画质门槛、模型、预算和选择规则。启动后，AI 根据源码和开发实测提出结构改动，程序负责编译评测、反馈、锁定、独立盲验和打包。各轮无需人工选择父版本、放行候选或批准盲验。
 
-**[下载 Workflow 4.0 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+**[下载 Workflow 4.1 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
 
-## 4.0 离线研究与策略演进
+## 4.1 深研闭环
+
+[打开选型与实测工作台](docs/studio/research-deep.html#research) · [离线接入与复现](docs/workflow-4.1.md) · [MATF 深研模板](examples/workflow/matf-research-deep.json) · [完整流程图](docs/diagrams/research-evidence-loop.svg) · [Mermaid 源文件](docs/diagrams/research-evidence-loop.mmd)
+
+在 `leadResearch.version=2` 中启用 `depth=deep`。主研先从源码找出需要保留的行为，再围绕同一个节点登记至少两项竞争实验。工具对同一组输入和容差计算误差。入选结果必须关联真实改动，后续轮次能看到工程是否改对了节点、是否达到成本预测，以及开发画质在哪些场景失败。
+
+[公开工作台](docs/studio/research-deep.html#research)显示数值、引用和工程候选。授权专家可在本机用 `python3 -m ispopt.workflow study RUN --private --format html` 导出包含假设、数学模型、反例和工程归因的私有复盘页。该页只供内部使用。
+
+仓库另附[一项 Bayer 绿通道插值研究](dist/verification.md#bayer-绿通道插值的局部证伪)。Sol 从原始 C 公式提出两种舍入机制。局部通过的方案在两个域外输入上均失败，说明为什么交接时必须写明适用条件。用 `python3 -m benchmark.research_bayer_green` 可在仓库根目录重现。
+
+用 `python3 -m ispopt.workflow research --matf` 查看原图的局部可测范围。用 `python3 -m scripts.verify_qualification_cycle --full --studio-output deep.html` 在支持原生隔离的离线环境验证完整软件路径。后者使用固定响应和合成点运算。真实策略替换须通过相对直接优化和现役策略的两层检验，详见[晋级规则](docs/promotion.md)。
+
+## 离线研究与策略演进
 
 [打开研究工作台与 DAG](docs/studio/research-v4-studio.html#research) · [逐项查看反例和工程修改](docs/studio/research-v4.html) · [接入手册](docs/research-v4.md) · [系统架构](docs/diagrams/research-v4-architecture.svg) · [流程图](docs/diagrams/research-v4.svg) · [MATF 双组模板](examples/workflow/matf-research-v4.json)
 
@@ -18,7 +30,7 @@
 
 选择 `leadResearch` 后，主研究员可以从原始计算图提出替代机制，编写含循环、分支和小数组的定点程序，要求平台从原始节点或获准使用的开发观测计算参考输出。再次提交时可沿用同一组输入和容差，逐点核对消失和新增的反例。主研还可请求独立审查、转交工程实现，或依据实际成本偏差改换研究方向。
 
-**运行时无需外网。** 主研、审查员和工程模型分别接可信本地命令、本机回环服务或直接使用私有 IP 的内网 HTTPS 网关。此模式拒绝公网模型端点，不依赖在线论文检索。部署方提供离线可用的实际模型与依赖，并对本地程序、评估器和内网服务实施出口管控。详见[断网部署与程序实验](docs/lead-research.md)。离线复现使用 `python3 -m scripts.lead_demo .runs/lead-demo.html --studio-output .runs/lead-studio.html`，无需真实模型或 ISP 数据。
+**运行时无需外网。** 主研、审查员和工程模型可分别接本机回环服务或使用私有 IP 的内网 HTTPS 网关。可信本地命令限非试点模式。此模式拒绝公网模型端点，不依赖在线论文检索。部署方提供离线可用的实际模型与依赖，并对本地程序、评估器和内网服务实施出口管控。详见[断网部署与程序实验](docs/lead-research.md)。离线复现使用 `python3 -m scripts.lead_demo .runs/lead-demo.html --studio-output .runs/lead-studio.html`，无需真实模型或 ISP 数据。
 
 ## 七步研究怎样复用到不同 IP
 

@@ -9,8 +9,9 @@ import re
 from ispopt.explore.decode import parse
 from ispopt.explore.engine import atomic_write, fingerprint, read_json
 
-from . import autonomous, promotion, verification
-from .project import Project, assert_fields, digest, owner_file
+from . import autonomous, promotion, research_lineage, strategy_comparison, verification
+from .lead import policy_card
+from .project import Project, assert_fields, digest, owner_file, protocol_hash
 
 _ROLES = ("candidate", "fallback")
 _MAX_EVALUATIONS = 96
@@ -76,8 +77,19 @@ def _paired_plan(path, workspace, trust):
             if isolation != "sandbox" and config["intent"] != "smoke":
                 raise ValueError("qualification runs require native sandbox isolation")
             assets = project.frozen()
+            if config["intent"] == "exploration":
+                ref = config["leadResearch"].get("library")
+                if ref is not None:
+                    lineage = ref.get("lineage")
+                    if not research_lineage.complete(lineage):
+                        raise ValueError("requires_complete_research_lineage")
+                    if assets["original"] in lineage["originals"]:
+                        raise ValueError("research_evaluation_overlap")
             common[role] = (
                 {key: value for key, value in config.items() if key != "leadResearch"},
+                strategy_comparison.research_conditions(
+                    policy_card(config["leadResearch"])
+                ),
                 {
                     key: value
                     for key, value in assets.items()
@@ -119,7 +131,7 @@ def _paired_plan(path, workspace, trust):
     return freeze, pairs, target
 
 
-def _delivery(workspace, slot, project, freeze, trust):
+def _prepare_slot(workspace, slot, project, freeze, trust):
     identifier = slot["slot"]
     run = workspace / identifier
     location = workspace / f"{identifier}-delivery"
@@ -138,10 +150,27 @@ def _delivery(workspace, slot, project, freeze, trust):
         isolation=freeze["isolation"],
         require_pilot=current.config["intent"] == "exploration",
     )
-    if card["protocolHash"] != fingerprint(
-        {"config": current.config, "sources": sources}
-    ):
+    if card["protocolHash"] != protocol_hash(current.config, sources):
         raise ValueError("campaign prepared protocol differs from its authorized input")
+    if current.config["intent"] == "exploration":
+        profile = card.get("qualification") or {}
+        if (
+            profile.get("tier") != "real-isp"
+            or profile.get("dataSplit") != "unseen-module"
+        ):
+            raise autonomous.Blocked("requires_unseen_real_module")
+        if gap := research_lineage.qualification_gap(card):
+            raise autonomous.Blocked(gap)
+    return card
+
+
+def _delivery(workspace, slot, project, freeze, trust):
+    identifier = slot["slot"]
+    run = workspace / identifier
+    location = workspace / f"{identifier}-delivery"
+    current = Project.load(project)
+    if fingerprint([current.config, current.frozen()]) != slot["freeze"]:
+        raise ValueError("campaign evaluation project changed before dispatch")
     result = autonomous.execute(
         run,
         project,
@@ -162,6 +191,8 @@ def _delivery(workspace, slot, project, freeze, trust):
         raise ValueError("campaign slot failed external digest verification")
     files, _ = verification._read_bundle(location, pinned)
     card = json.loads(files["task-card.json"])
+    if fingerprint(card) != slot["taskCardHash"]:
+        raise ValueError("campaign delivered task differs from the prepared grid")
     role = identifier.rsplit("-", 1)[-1]
     if {
         "strategyHash": card["identity"]["strategyHash"],
@@ -169,6 +200,72 @@ def _delivery(workspace, slot, project, freeze, trust):
     } != freeze["identities"][role]:
         raise ValueError("campaign delivery identity differs from the frozen plan")
     return {"path": location.name, "sha256": pinned}
+
+
+def _check_prepared(card, ownership):
+    """Bind each original asset and actual normalized graph to one evaluation family."""
+    if card.get("intent") != "exploration":
+        return None
+    profile = card["qualification"]
+    family, original, baseline = research_lineage.identities(card)
+    owner = (profile["moduleId"], family)
+    for source, value in (("original", original), ("baseline", baseline)):
+        if not isinstance(value, str) or not _SHA256.fullmatch(value):
+            raise autonomous.Blocked("requires_original_and_baseline_identity")
+        if ownership.setdefault((source, value), owner) != owner:
+            raise autonomous.Blocked("cross_family_original_or_baseline_reuse")
+    if ownership.setdefault(("family", family), owner) != owner:
+        raise autonomous.Blocked("module_identity_conflict")
+    return strategy_comparison.stratum(card, profile)
+
+
+def _blocked(error, slot):
+    return {
+        "decision": "blocked",
+        "selected": None,
+        "reason": error.code,
+        "slot": slot,
+        **({"missing": error.missing} if error.missing else {}),
+        **(
+            {"unrestricted_roles": error.unrestricted_roles}
+            if error.unrestricted_roles
+            else {}
+        ),
+    }
+
+
+def _prepare_grid(workspace, state_path, state, pairs, trust):
+    """Preflight every slot before any model sees an evaluation project."""
+    freeze = state["freeze"]
+    ownership = {}
+    for manifests, pair in zip(pairs, freeze["evaluations"], strict=True):
+        strata = []
+        for role in _ROLES:
+            spec = pair[role]
+            slot = spec["slot"]
+            if slot in state["deliveries"]:
+                _check_receipt(workspace, slot, state["deliveries"][slot])
+            if slot not in state["reserved"]:
+                occupied = (workspace / slot, workspace / f"{slot}-delivery")
+                if any(path.exists() or path.is_symlink() for path in occupied):
+                    raise ValueError("campaign slot already belongs to another run")
+                state["reserved"].append(slot)
+                atomic_write(state_path, state)
+            try:
+                card = _prepare_slot(workspace, spec, manifests[role], freeze, trust)
+                strata.append(_check_prepared(card, ownership))
+                if len(set(strata)) != 1:
+                    raise autonomous.Blocked("unmatched_workpoints_or_protocols")
+            except autonomous.Blocked as error:
+                return _blocked(error, slot)
+            pin = fingerprint(card)
+            if slot in state["prepared"]:
+                if state["prepared"][slot] != pin:
+                    raise ValueError("campaign prepared task changed before dispatch")
+            else:
+                state["prepared"][slot] = pin
+                atomic_write(state_path, state)
+    return None
 
 
 def _check_receipt(workspace, slot, receipt):
@@ -262,20 +359,29 @@ def run(plan_path: Path, workspace: Path, *, trust=False) -> dict:
         if state_path.exists():
             state = read_json(state_path)
             assert_fields(
-                state, {"freeze", "reserved", "deliveries"}, optional={"activation"}
+                state,
+                {"freeze", "reserved", "prepared", "deliveries"},
+                optional={"activation"},
             )
             if state["freeze"] != freeze:
                 raise ValueError("campaign plan, inputs or provider identities changed")
             ordered = [
                 pair[role]["slot"] for pair in freeze["evaluations"] for role in _ROLES
             ]
-            reserved, delivered = state["reserved"], state["deliveries"]
+            reserved, prepared, delivered = (
+                state["reserved"],
+                state["prepared"],
+                state["deliveries"],
+            )
             if (
                 type(reserved) is not list
+                or type(prepared) is not dict
                 or type(delivered) is not dict
                 or reserved != ordered[: len(reserved)]
+                or set(prepared) != set(reserved[: len(prepared)])
+                or len(reserved) - len(prepared) not in (0, 1)
+                or (delivered and len(prepared) != len(ordered))
                 or set(delivered) != set(reserved[: len(delivered)])
-                or len(reserved) - len(delivered) not in (0, 1)
             ):
                 raise ValueError("campaign slot history changed")
         else:
@@ -283,13 +389,15 @@ def run(plan_path: Path, workspace: Path, *, trust=False) -> dict:
                 raise ValueError(
                     "new qualification campaign requires an empty workspace"
                 )
-            state = {"freeze": freeze, "reserved": [], "deliveries": {}}
+            state = {"freeze": freeze, "reserved": [], "prepared": {}, "deliveries": {}}
         if "activation" not in state and (target.exists() or target.is_symlink()):
             raise ValueError("activation manifest already exists")
         if not state_path.exists():
             atomic_write(state_path, state)
+        if blocked := _prepare_grid(workspace, state_path, state, pairs, trust):
+            return blocked
         matrix = {
-            "version": 1,
+            "version": 2,
             **{
                 role: {**freeze["identities"][role], "deliveries": []}
                 for role in _ROLES
@@ -299,25 +407,16 @@ def run(plan_path: Path, workspace: Path, *, trust=False) -> dict:
         for manifests, pair in zip(pairs, freeze["evaluations"], strict=True):
             for role in _ROLES:
                 slot = pair[role]["slot"]
-                if slot in state["deliveries"]:
-                    _check_receipt(workspace, slot, state["deliveries"][slot])
-                if slot not in state["reserved"]:
-                    occupied = [workspace / slot, workspace / f"{slot}-delivery"]
-                    if any(path.exists() or path.is_symlink() for path in occupied):
-                        raise ValueError("campaign slot already belongs to another run")
-                    state["reserved"].append(slot)
-                    atomic_write(state_path, state)
                 try:
                     evidence = _delivery(
-                        workspace, pair[role], manifests[role], freeze, trust
+                        workspace,
+                        {**pair[role], "taskCardHash": state["prepared"][slot]},
+                        manifests[role],
+                        freeze,
+                        trust,
                     )
                 except autonomous.Blocked as error:
-                    return {
-                        "decision": "blocked",
-                        "selected": None,
-                        "reason": error.code,
-                        "slot": slot,
-                    }
+                    return _blocked(error, slot)
                 if (
                     state["deliveries"].setdefault(slot, evidence) != evidence
                     or evidence["sha256"] in digests

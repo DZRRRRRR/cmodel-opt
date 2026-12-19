@@ -105,6 +105,66 @@ def _handoff(*parents):
 
 
 class LabExperimentTests(unittest.TestCase):
+    def test_display_rounding_does_not_hide_an_exact_tolerance_violation(self):
+        actual, expected = [-1e-20, 0.0, 0.5], [1, 1, 1]
+        self.assertEqual(abs(actual[0] - expected[0]), 1.0)
+        self.assertEqual(lab_experiment._violations(actual, expected, 1), {0})
+
+    def test_checks_declared_node_format_before_using_local_samples(self):
+        graph = _graph()
+        graph["nodes"][0].update(kind="map", bits=1, signed=False)
+        result = lab_experiment.run(
+            graph, {}, _program(target=_target(bounds=(1, 2))), []
+        )
+        self.assertEqual((result["status"], result["checked"]), ("unavailable", 0))
+        self.assertIn("declared node format", result["reason"])
+        result = lab_experiment.run(
+            graph, {}, _program(target=_target(bounds=(0, 1))), []
+        )
+        self.assertEqual((result["status"], result["checked"]), ("supported", 2))
+
+        graph["nodes"][0].update(kind="scalar", bits=2, signed=True)
+        result = lab_experiment.run(
+            graph, {}, _program(target=_target(bounds=(-2, 1))), []
+        )
+        self.assertEqual((result["status"], result["checked"]), ("supported", 4))
+        result = lab_experiment.run(
+            graph, {}, _program(target=_target(bounds=(-3, 1))), []
+        )
+        self.assertEqual((result["status"], result["checked"]), ("unavailable", 0))
+
+        # Reduction format constrains the aggregate, while this panel measures
+        # the signed int32 contribution of each independent input row.
+        graph["nodes"][0].update(kind="sum", bits=1, signed=False)
+        result = lab_experiment.run(
+            graph, {}, _program(target=_target(bounds=(-2, 2))), []
+        )
+        self.assertEqual((result["status"], result["checked"]), ("supported", 5))
+
+    def test_declared_input_domain_must_fit_known_upstream_format(self):
+        graph = _graph()
+        graph["nodes"][0]["inputs"] = [{"source": "producer"}]
+        graph["nodes"].insert(
+            0,
+            {
+                "id": "producer",
+                "kind": "map",
+                "bits": 1,
+                "signed": False,
+                "inputs": ["input_0"],
+                "body": "return p[0] & 1;",
+            },
+        )
+        result = lab_experiment.run(
+            graph, {}, _program(target=_target(bounds=(0, 2))), []
+        )
+        self.assertEqual((result["status"], result["checked"]), ("unavailable", 0))
+        self.assertIn("source port format", result["reason"])
+        result = lab_experiment.run(
+            graph, {}, _program(target=_target(bounds=(0, 1))), []
+        )
+        self.assertEqual((result["status"], result["checked"]), ("supported", 2))
+
     def test_lead_restricts_trace_even_when_supplied_and_publishable_counts_are_checked(
         self,
     ):

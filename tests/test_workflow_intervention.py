@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 import unittest
 
+from benchmark.matf_arch.original import load as matf_original
 from ispopt.workflow import intervention
 
 
@@ -38,6 +39,89 @@ def spec():
 
 
 class InterventionTests(unittest.TestCase):
+    def test_high_dimensional_sampling_covers_each_axis_endpoint(self):
+        axes = tuple((axis, axis + 100) for axis in range(12))
+        size = 101**12
+        points = list(intervention._points(axes, size))
+        self.assertEqual(len(points), 4096)
+        self.assertEqual(len(set(points)), 4096)
+        self.assertEqual(points, list(intervention._points(axes, size)))
+        for index, (low, high) in enumerate(axes):
+            self.assertEqual(min(point[index] for point in points), low)
+            self.assertEqual(max(point[index] for point in points), high)
+
+    def test_two_real_matf_pairs_have_nine_independent_boundaries(self):
+        original = matf_original()
+        capabilities = intervention.capabilities(original)
+        nodes = {node["node"]: node for node in capabilities["nodes"]}
+        for prefix in ("c", "r"):
+            upstream, downstream = f"{prefix}1", f"{prefix}2_horizontal"
+            with self.subTest(pair=(upstream, downstream)):
+                self.assertEqual(
+                    nodes[downstream]["incoming"],
+                    [
+                        {
+                            "source": upstream,
+                            "independent_boundary_dimensions": 9,
+                            "status": "structurally_available",
+                            "reason": None,
+                        }
+                    ],
+                )
+                bound = [
+                    *(dict(node=upstream, port=i) for i in range(5)),
+                    *(dict(node=downstream, port=i) for i in (0, 1, 3, 4)),
+                ]
+                variables = "xyzwuvsta"
+                proposal = {
+                    "nodes": [upstream, downstream],
+                    "observe": downstream,
+                    "intervene": upstream,
+                    "bindings": {
+                        key: [port] for key, port in zip(variables, bound, strict=True)
+                    },
+                    "variables": {
+                        key: ([0, 16368] if i < 5 else [0, 1023])
+                        for i, key in enumerate(variables)
+                    },
+                    "change": {"kind": "fix", "value": 0},
+                    "model": {
+                        "baseline": "v+4*s+6*((x+4*y+6*z+4*w+u+128)//256)+4*t+a",
+                        "effect": "-6*((x+4*y+6*z+4*w+u+128)//256)",
+                        "tolerance": 0,
+                    },
+                }
+                exact = intervention.run(original, proposal)
+                self.assertEqual(
+                    (exact["status"], exact["source"], exact["checked"]),
+                    ("supported", "graph_sampled", 4096),
+                )
+                proposal["model"]["effect"] = "0"
+                wrong = intervention.run(original, proposal)
+                self.assertEqual(wrong["status"], "counterexample")
+                self.assertGreater(wrong["challenge"]["violations"], 0)
+                self.assertEqual(wrong["challenge"]["max_baseline_error"], 0)
+
+    def test_capabilities_reports_syntax_and_edges_without_evaluating_program(self):
+        original = graph()
+        original["nodes"].append({"id": "orphan", "inputs": [], "body": "return 1;"})
+        original["nodes"][0]["body"] = "return p[0] < 9;"
+        original["nodes"][1]["inputs"] = [{"source": "gain", "dx": 1}]
+        report = intervention.capabilities(original, replay_sources={"bias"})
+        nodes = {node["node"]: node for node in report["nodes"]}
+        self.assertNotIn("orphan", nodes)
+        self.assertEqual(nodes["gain"]["reference_syntax"], "unsupported")
+        self.assertEqual(nodes["gain"]["next_evidence"], "whole_graph")
+        self.assertEqual(nodes["bias"]["reason"], "reference_syntax_unsupported")
+        self.assertEqual(nodes["bias"]["next_evidence"], "development_intervention")
+        original["nodes"][0]["body"] = "return p[0] / (p[0] - 1);"
+        nodes = {
+            node["node"]: node for node in intervention.capabilities(original)["nodes"]
+        }
+        self.assertEqual(nodes["gain"]["reference_syntax"], "readable")
+        self.assertEqual(nodes["gain"]["next_evidence"], "node_reference")
+        self.assertEqual(nodes["bias"]["reason"], "cross_scale_or_offset_edge")
+
     def test_original_three_node_chain_and_sign_of_effect(self):
         original, proposal = graph(), spec()
         backup = deepcopy((original, proposal))

@@ -305,9 +305,10 @@ def validate_lineage(state):
 class CheckedAdapter:
     """Keep worker faults separate from ordinary rejection and bad evidence."""
 
-    def __init__(self, worker, policy):
+    def __init__(self, worker, policy, *, development_interventions=False):
         self.worker = worker
         self.policy = policy
+        self.development_interventions = development_interventions
         self.name = worker.name
         self.objective = worker.objective
         self.controls = assurance.contract(self.objective)
@@ -326,9 +327,27 @@ class CheckedAdapter:
         def reproduce():
             graph, result = self.worker.baseline()
             self._check_development(result)
-            return graph_contract(graph, self.objective), checked_measurement(
-                result, self.objective
-            )
+            graph = graph_contract(graph, self.objective)
+            reading = checked_measurement(result, self.objective)
+            if self.development_interventions:
+                from . import development_panel
+
+                try:
+                    development_panel.validate(
+                        reading.get("diagnostics", {}).get(
+                            development_panel.DIAGNOSTIC
+                        ),
+                        graph=graph,
+                    )
+                except ValueError as error:
+                    raise EvidenceError(
+                        "invalid frozen development intervention panel"
+                    ) from error
+                if not reading["passes"] or not reading["exact"]:
+                    raise EvidenceError(
+                        "development intervention requires exact baseline"
+                    )
+            return graph, reading
 
         baseline = reproduce()
         if self.policy["mode"] == "sandbox":
@@ -346,6 +365,7 @@ class CheckedAdapter:
                         probe_observations(reading),
                         assurance.gate_outcomes({"evaluation": reading}),
                         reading.get("diagnostics", {}).get("information_trace"),
+                        reading.get("diagnostics", {}).get("development_interventions"),
                     ]
                 )
 
@@ -544,7 +564,13 @@ class ManagedExperiment(Experiment):
             policy=self.policy,
             private_paths=(self.directory,),
         )
-        return CheckedAdapter(adapter, self.policy)
+        return CheckedAdapter(
+            adapter,
+            self.policy,
+            development_interventions=project.config.get("leadResearch", {}).get(
+                "developmentInterventions", False
+            ),
+        )
 
     def _engine(self, group, adapter, *, readonly=False):
         if readonly:

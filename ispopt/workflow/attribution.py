@@ -152,11 +152,46 @@ def _outside(graph, expected):
     return result
 
 
+def _retains_parent_field(item, parent, alternative):
+    name, field = item["node"], item["change"]
+    if field == "output":
+        return ("output" in parent) == ("output" in alternative) and parent.get(
+            "output"
+        ) == alternative.get("output")
+    before, after = _nodes(parent), _nodes(alternative)
+    if field == "added":
+        return name not in before and name not in after
+    if field == "removed":
+        return name in before and name in after and before[name] == after[name]
+    return (
+        name in before
+        and name in after
+        and (field in before[name]) == (field in after[name])
+        and before[name].get(field) == after[name].get(field)
+    )
+
+
+def _quality_comparable(candidate, control):
+    if candidate.get("passes") is not True or control.get("passes") is not True:
+        return False
+    if candidate.get("exact") is True and control.get("exact") is True:
+        return True
+    if candidate.get("exact") is not False or control.get("exact") is not False:
+        return False
+    error = candidate.get("error") or {}
+    return _number(error.get("max")) and error == control.get("error")
+
+
 def _control(row, parent, siblings, expected):
     graph = row.get("graph")
-    if row.get("status") != "scored" or not _nodes(graph):
-        return None
+    if row.get("status") != "scored" or not _nodes(graph) or not _nodes(parent):
+        return None, False
     outside = _outside(graph, expected)
+    candidate = row["evaluation"]
+    cost = candidate.get("cost")
+    if not _number(cost):
+        return None, False
+    matches = []
     for other in siblings:
         alternative = other.get("graph")
         if (
@@ -165,20 +200,25 @@ def _control(row, parent, siblings, expected):
             or other.get("parent") != row.get("parent")
             or other.get("status") != "scored"
             or not _nodes(alternative)
-            or any(_observed(c, parent, alternative) is not False for c in expected)
+            or not all(_retains_parent_field(c, parent, alternative) for c in expected)
             or _outside(alternative, expected) != outside
         ):
             continue
-        e = other["evaluation"]
-        cost = row["evaluation"].get("cost")
-        if _number(cost) and _number(e.get("cost")):
-            return dict(
-                candidate=other["id"],
-                total_delta=cost - e["cost"],
-                passes=e.get("passes"),
-                exact=e.get("exact"),
-            )
-    return None
+        matches.append(other)
+    if not matches:
+        return None, False
+    # Choose by preassigned identity. Disagreement anywhere in the eligible
+    # control set prevents a quality-matched gain claim.
+    chosen = min(matches, key=lambda match: match["id"])
+    evidence = chosen["evaluation"]
+    if not _number(evidence.get("cost")):
+        return None, False
+    return dict(
+        candidate=chosen["id"],
+        total_delta=cost - evidence["cost"],
+        passes=evidence.get("passes"),
+        exact=evidence.get("exact"),
+    ), any(not _quality_comparable(candidate, match["evaluation"]) for match in matches)
 
 
 def _costs(row):
@@ -209,10 +249,10 @@ def assess(row, parent, original, records, contract, forecast, siblings):
         k: after[k] - v if _number(v) and _number(after[k]) else None
         for k, v in before.items()
     }
-    control = (
+    control, quality_confounded = (
         _control(row, base, siblings, contract["expect"])
         if verdict == "consistent"
-        else None
+        else (None, False)
     )
     e = row.get("evaluation") or {}
     if row.get("status") != "scored":
@@ -240,7 +280,7 @@ def assess(row, parent, original, records, contract, forecast, siblings):
         diagnosis, route = "no_net_gain", "rethink_structure"
     elif control is None:
         diagnosis, route = "gain_unisolated", "request_matched_control"
-    elif not control["passes"] or control["exact"] != e.get("exact"):
+    elif quality_confounded:
         diagnosis, route = "quality_confounded", "request_quality_matched_control"
     elif control["total_delta"] >= 0:
         diagnosis, route = "control_not_beaten", "rethink_structure"

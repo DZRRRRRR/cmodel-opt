@@ -356,7 +356,8 @@ const StudioRunEvidence = (() => {
       title:[entry.id,entry.role,entry.action].join(" · "),record:step,
       facts:[
         ["轮次",measurement(data.round)],["行动结果",entry.outcome[0]],["上游引用",entry.parents.join("、") || null],
-        ["参考范围",entry.source],["已检验点",entry.checked],["说明",entry.scopeNote]
+        ["参考范围",entry.source],["已检验点",entry.checked],
+        ["深研记录",entry.depth?.note],["说明",entry.scopeNote]
       ]
     };
   }

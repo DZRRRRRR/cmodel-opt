@@ -38,6 +38,7 @@ from .project import (
     STRATEGY_SOURCES,
     digest,
     lead_strategy_hash,
+    protocol_hash,
     strategy_hash,
     strategy_implementation_hash,
 )
@@ -85,8 +86,11 @@ RUNTIME = (
     "science.py",
     "science_worker.py",
     "intervention.py",
+    "development_panel.py",
     "attribution.py",
     "research_memory.py",
+    "research_lineage.py",
+    "research_depth.py",
     "strategy_replay.py",
     "investigation.py",
     "investigation_evidence.py",
@@ -105,6 +109,7 @@ RUNTIME = (
     "verification.py",
     "review.py",
     "promotion.py",
+    "strategy_comparison.py",
     "area.py",
     "../studio/__main__.py",
     "../studio/data.py",
@@ -145,9 +150,10 @@ GATE_KEYS = frozenset(
 
 
 class Blocked(ValueError):
-    def __init__(self, code, *, missing=None):
+    def __init__(self, code, *, missing=None, unrestricted_roles=None):
         self.code = code
         self.missing = missing
+        self.unrestricted_roles = unrestricted_roles
         super().__init__(code)
 
 
@@ -155,7 +161,11 @@ def _admit(card):
     readiness = assurance.readiness(card)
     if not readiness["ready"]:
         missing = [check["id"] for check in readiness["checks"] if not check["passed"]]
-        raise Blocked("pilot_requirements_unmet", missing=missing)
+        raise Blocked(
+            "pilot_requirements_unmet",
+            missing=missing,
+            unrestricted_roles=assurance.unrestricted_provider_roles(card),
+        )
 
 
 @contextmanager
@@ -314,7 +324,7 @@ def _provider(kind, *, role=None, offline=False):
     else:
         # Never persist credential material or raw endpoint configuration.
         identity = [provider.url, provider.model, provider.timeout]
-        strategy_identity = [kind, provider.model, provider.timeout]
+        strategy_identity = [kind, *identity]
     return provider, {
         "kind": kind,
         "fingerprint": fingerprint(identity),
@@ -897,7 +907,7 @@ def _verify_round_origins(run, journal, metadata):
         raise Blocked("external_round")
     if (
         metadata["protocol_hash"] != state["protocolHash"]
-        or fingerprint({"config": metadata["config"], "sources": metadata["sources"]})
+        or protocol_hash(metadata["config"], metadata["sources"])
         != state["protocolHash"]
     ):
         raise Blocked("run_conflict")
@@ -1192,7 +1202,17 @@ def _card_markdown(card):
         f"Provider {card['provider']['kind']} ({card['provider']['fingerprint']}).",
         *(
             [
-                f"Research lead chooses actions, up to {card['leadResearch']['maxActionsPerRound']} per round. No mandatory stage sequence.",
+                f"Research lead chooses actions, up to {card['leadResearch']['maxActionsPerRound']} per round.",
+                *(
+                    [
+                        "Deep research requires preregistered competing experiments, a distinguishing measurement and a traceable selection before handoff."
+                    ]
+                    if card["leadResearch"].get("depth") == "deep"
+                    else [
+                        "The lead chooses the research sequence. A handoff requests an engineering test."
+                    ]
+                ),
+                f"Paired development interventions enabled: {card['leadResearch'].get('developmentInterventions', False)}.",
                 f"Approved brief SHA-256 {card['leadResearch']['briefHash']}. Development probe excerpts enabled: {card['leadResearch']['developmentProbes']}.",
                 "Research and engineering providers use trusted local commands, loopback HTTP(S), or private IP literals over HTTPS.",
                 *(
@@ -1509,6 +1529,8 @@ def main(command, argv):
         failure = {"execution": "blocked", "reason": error.code}
         if getattr(error, "missing", None):
             failure["missing"] = error.missing
+        if getattr(error, "unrestricted_roles", None):
+            failure["unrestricted_roles"] = error.unrestricted_roles
         print(json.dumps(failure), file=sys.stderr)
         return 2
     except EvaluationBlocked:

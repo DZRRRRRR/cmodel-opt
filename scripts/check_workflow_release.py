@@ -3,6 +3,7 @@
 import argparse
 import json
 from hashlib import sha256
+from math import isfinite
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -72,9 +73,18 @@ CHECKS = (
     "test_workflow_science.py",
     "test_workflow_intervention.py",
     "test_workflow_attribution.py",
+    "test_workflow_development_panel.py",
+    "test_workflow_panel_integration.py",
+    "test_workflow_research_depth.py",
+    "test_workflow_research_lineage.py",
+    "test_workflow_research_memory.py",
+    "test_workflow_research_review.py",
+    "test_workflow_strategy_comparison.py",
+    "test_workflow_pilot_roles.py",
     "test_workflow_lead_comparison.py",
     "test_workflow_evolution.py",
     "test_workflow_campaign.py",
+    "test_workflow_cycle_positive.py",
     "test_workflow_research_v4_demo.py",
     "test_workflow_offline.py",
     "test_workflow_lead.py",
@@ -243,7 +253,47 @@ def _expect_output(command, checkout, env, code, predicate):
         )
 
 
-def check(archive=None, *, require_native_sandbox=False):
+def _qualify_cycle(checkout, env):
+    result = subprocess.run(
+        [sys.executable, "-m", "scripts.verify_qualification_cycle", "--full"],
+        cwd=checkout,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=720,
+    )
+    if result.returncode:
+        raise ValueError(
+            f"native synthetic qualification failed\n{result.stderr.strip()}"
+        )
+    summary = json.loads(result.stdout)
+    comparison = (
+        summary.get("incumbent_comparison") if isinstance(summary, dict) else None
+    )
+    interval = comparison.get("ci95_pp") if isinstance(comparison, dict) else None
+    if not (
+        isinstance(comparison, dict)
+        and summary.get("scope") == "SYNTHETIC SOFTWARE VERIFICATION ONLY"
+        and summary.get("mode") == "full"
+        and summary.get("campaign_decision") == "promote"
+        and summary.get("verified_deliveries") == {"candidate": 24, "fallback": 24}
+        and comparison.get("matched_workpoints") == 12
+        and comparison.get("passed") is True
+        and isinstance(interval, list)
+        and len(interval) == 2
+        and all(type(value) in (int, float) and isfinite(value) for value in interval)
+        and 0 < interval[0] <= interval[1]
+        and summary.get("verified_activation") is True
+        and type(summary.get("additional_calls_on_resume")) is int
+        and summary["additional_calls_on_resume"] == 0
+    ):
+        raise ValueError(
+            "native synthetic qualification summary did not meet the release checks"
+        )
+    print(result.stdout.strip())
+
+
+def check(archive=None, *, require_native_sandbox=False, qualify_cycle=False):
     with tempfile.TemporaryDirectory(prefix="ispopt-release-") as temp:
         root = Path(temp).resolve()
         env = _clean_env()
@@ -349,6 +399,8 @@ def check(archive=None, *, require_native_sandbox=False):
             checkout,
             env,
         )
+        if qualify_cycle:
+            _qualify_cycle(checkout, env)
         print(f"Release archive passed: {files} regular files, SHA-256 {digest}")
 
 
@@ -361,6 +413,11 @@ def main(argv=None):
     )
     parser.add_argument("--require-native-sandbox", action="store_true")
     parser.add_argument(
+        "--qualify-cycle",
+        action="store_true",
+        help="run the full native synthetic qualification in the unpacked archive",
+    )
+    parser.add_argument(
         "--check-committed",
         type=Path,
         metavar="ZIP",
@@ -369,13 +426,21 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.check_committed is not None:
-            if args.archive is not None or args.require_native_sandbox:
+            if (
+                args.archive is not None
+                or args.require_native_sandbox
+                or args.qualify_cycle
+            ):
                 raise ValueError(
                     "--check-committed is a separate archive provenance check"
                 )
             check_committed_archive(args.check_committed)
         else:
-            check(args.archive, require_native_sandbox=args.require_native_sandbox)
+            check(
+                args.archive,
+                require_native_sandbox=args.require_native_sandbox,
+                qualify_cycle=args.qualify_cycle,
+            )
     except (
         ValueError,
         OSError,

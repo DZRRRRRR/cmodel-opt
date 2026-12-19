@@ -5,8 +5,8 @@ flowchart LR
     secret["隔离的独立验收数据"]
   end
   subgraph research["研究组私有工作区"]
-    lab["主研决策与行动记录"]
-    tools["有界整数解释器与跨节点干预"]
+    lab["主研决策、实验预登记与选型"]
+    tools["有界整数解释器、局部与开发序列干预"]
     science["独立进程中的数值原型<br/>Seatbelt 或 bubblewrap"]
     review["独立质疑"]
     library["摘要固定的本地经验库"]
@@ -22,7 +22,7 @@ flowchart LR
     private["私有研究记录及开发账本"]
     public["脱敏交付包与 DAG"]
     replay["经摘要核验的历史前缀回放"]
-    qualify["独立资格矩阵和启用清单"]
+    qualify["独立资格矩阵、增量检验和启用清单"]
   end
   cfg --> lab & adapter
   source --> lab & direct & sys

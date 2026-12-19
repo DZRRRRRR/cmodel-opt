@@ -161,7 +161,155 @@ def _study(*reports):
     return {"groups": {"single-01": {"investigation": list(reports)}}}
 
 
+def _lead_replay_notebook():
+    selection = {
+        "winner": "r1a1",
+        "rival": "r1a2",
+        "support": "r1a3",
+        "challenge": "r1a4",
+    }
+    records, steps = [], []
+    worst = {
+        "sequence": "PRIVATE_SEQUENCE",
+        "frame": "private-frame",
+        "block": "private-block",
+        "point": "private-point",
+        "inputs": {"x": 79},
+        "original": 11,
+        "changed": 7,
+        "observed_effect": -4,
+        "predicted_effect": -1,
+        "residual": 3,
+    }
+    for index, prediction in enumerate(("-x", "0"), 1):
+        spec = {
+            "replay": "PRIVATE_REPLAY",
+            "bindings": {"x": "PRIVATE_FEATURE"},
+            "prediction": prediction,
+            "tolerance": 1,
+        }
+        steps.append(
+            {
+                "id": f"r1a{index}",
+                "role": "lead",
+                "action": "hypothesis",
+                "status": "recorded",
+                "parents": [],
+            }
+        )
+        records.append(
+            {
+                "id": f"r1a{index}",
+                "proposal": {
+                    "observation": "PRIVATE_OBSERVATION",
+                    "mechanism": f"candidate {index}",
+                    "model": "PRIVATE_MODEL",
+                    "assumption": "PRIVATE_ASSUMPTION",
+                    "falsifier": "PRIVATE_FALSIFIER",
+                    "experiment": {"action": "intervene", "spec": spec},
+                },
+                "evidence": {"status": "recorded"},
+            }
+        )
+        status = "supported" if index == 1 else "counterexample"
+        steps.append(
+            {
+                "id": f"r1a{index + 2}",
+                "role": "lead",
+                "action": "intervene",
+                "status": status,
+                "parents": [f"r1a{index}"],
+                "source": "development_intervention",
+                "checked": 8,
+            }
+        )
+        records.append(
+            {
+                "id": f"r1a{index + 2}",
+                "proposal": {"spec": spec},
+                "evidence": {
+                    "status": status,
+                    "source_node": "PRIVATE_NODE",
+                    "observation_node": "PRIVATE_OUTPUT",
+                    "change": {"kind": "fix", "value": 0},
+                    "tolerance": 1,
+                    "splits": {
+                        "development": {
+                            "rows": 4,
+                            "changed_rows": 2,
+                            "max_error": 0,
+                            "violating_rows": 0,
+                        },
+                        "challenge": {
+                            "rows": 4,
+                            "changed_rows": 3,
+                            "max_error": 3,
+                            "violating_rows": 1,
+                            "worst": worst,
+                        },
+                    },
+                },
+            }
+        )
+    steps.append(
+        {
+            "id": "r1a5",
+            "role": "lead",
+            "action": "handoff",
+            "status": "handed_off",
+            "parents": ["r1a1", "r1a3"],
+            "depth": {"kind": "selection", **selection},
+        }
+    )
+    records.append(
+        {
+            "id": "r1a5",
+            "proposal": {"selection": {**selection, "reason": "PRIVATE_SELECTION"}},
+            "evidence": {},
+        }
+    )
+    steps.sort(key=lambda row: row["id"])
+    report = {
+        "round": 1,
+        "selected": ["r1a1", "r1a3"],
+        "records": records,
+        "steps": steps,
+    }
+    return {"groups": {"single-01": {"leadResearch": [report]}}}
+
+
 class ResearchNotebookTests(unittest.TestCase):
+    def test_deep_lead_notebook_displays_precommit_and_replay_details_only_privately(
+        self,
+    ):
+        payload = _lead_replay_notebook()
+        public = markdown(payload)
+        self.assertIn("竞争模型 `r1a2`、挑战读数 `r1a4`", public)
+        self.assertIn("同输入开发干预回放", public)
+        self.assertNotIn("PRIVATE", public)
+        self.assertNotIn("预注册参数", public)
+        self.assertNotIn("最大误差点", public)
+
+        private = markdown(payload, private=True)
+        self.assertEqual(private.count("预注册实验"), 2)
+        for text in (
+            "原始观察",
+            "PRIVATE&#95;OBSERVATION",
+            "数学模型",
+            "模型假设",
+            "反证条件",
+            "选型理由",
+            "竞争模型 `r1a2`、挑战读数 `r1a4`",
+            "固定输出为 0",
+            "开发子集 — 检查 4 点，输出改变 2 点，超差 0 点，最大绝对误差 0",
+            "挑战子集 — 检查 4 点，输出改变 3 点，超差 1 点，最大绝对误差 3",
+            "最大误差点 `PRIVATE_SEQUENCE`",
+            "输入 `x=79`",
+            "干预前 11，干预后 7",
+            "实际效应 -4，预测效应 -1，残差 3",
+        ):
+            self.assertIn(text, private)
+
     def test_public_report_has_stop_status_selection_and_local_metrics_only(self):
         report = _report(_records())
         report["steps"][4]["payload"] = "private input record"

@@ -31,7 +31,12 @@ def without_research_metadata(value):
             for key, item in value.items()
             if not isinstance(key, str)
             or re.sub("[^a-z0-9]", "", key.casefold())
-            not in ("informationtrace", "informationcolumns", "informationstudy")
+            not in (
+                "informationtrace",
+                "informationcolumns",
+                "informationstudy",
+                "developmentinterventions",
+            )
         }
     if isinstance(value, list):
         return [without_research_metadata(item) for item in value]

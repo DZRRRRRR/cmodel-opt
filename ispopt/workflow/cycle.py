@@ -114,7 +114,15 @@ def run(plan_path, workspace, *, trust=False):
             output = path.with_name(f"candidate-{generation}-{index:02}.json")
             report, files = evolution._derive(owner, output, histories)
             strategy = {
-                k: report[k] for k in ("policy", "libraryHash", "entries", "skipped")
+                k: report[k]
+                for k in (
+                    "policy",
+                    "libraryHash",
+                    "entries",
+                    "skipped",
+                    "lineageComplete",
+                    "developmentFamilyCount",
+                )
             }
             if selected is None:
                 selected = strategy

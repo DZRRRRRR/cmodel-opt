@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "mode": "comparison",
+  "intent": "exploration",
+  "adapter": "matf-arch",
+  "assets": "matf-arch-v1",
+  "strategy": "research",
+  "selection": "exact-preferred",
+  "budget": {
+    "rounds": 3,
+    "batch": 2,
+    "repeats": 1
+  },
+  "leadResearch": {
+    "version": 2,
+    "depth": "deep",
+    "lead": "openai-compatible",
+    "reviewer": "openai-compatible",
+    "maxActionsPerRound": 16,
+    "developmentProbes": false,
+    "developmentInterventions": true,
+    "policy": "adaptive",
+    "brief": "理解两帧时域降噪必须保留的行为。沿原图追踪不同尺度如何提取信息、判定运动并重建置信度，区分可观测事实、数学模型和可挑战的设计假设。允许重构金字塔、运动判别、跨层融合和缓存。先找逐位等价的表示，再检验受固定质量线约束的近似。每轮围绕同一个瓶颈，提出至少两种不同的替代原理。读数前登记各自的可执行预测和共同输入域，主动寻找能区分它们的边界、运动、遮挡或切场反例。用已有干预面板检查哪些支路对最终输出有影响。干预效应不等于删去支路可带来的收益。给出要移除的运算或状态、引入的代价和被证伪的条件。交接时声明目标节点改动，尽量预报相对实际父图的成本变化，利用第二个工程槽位构造只保留目标原值的对照。下一轮先解释实现偏差、画质失败和成本转移，再修正模型或改换原理。证据不足时保留疑点并停止交接。"
+  }
+}

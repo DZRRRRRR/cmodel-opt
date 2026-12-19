@@ -19,6 +19,8 @@ def describe():
             "integer expression. Bind ALL referenced ports once (e.g. x to p[0]) and "
             "give inclusive signed 16-bit [min,max] per alias. Up to 4096 input tuples "
             "are exhaustively enumerated, larger domains use 4096 deterministic samples. "
+            "Declared port and return formats must accommodate the domain. A sum node "
+            "panel compares individual signed 32-bit contributions. "
             "Choose trace only when probe.available, binding aliases to distinct allowed "
             "input columns. Every supplied row is checked against original_output. "
             "The reference and the row number are never program inputs. Rows are independent."
@@ -176,7 +178,22 @@ def _predictions(proposal, samples):
     ]
 
 
-def _compare(parent, panel, samples, expected, errors, tolerance):
+def _violations(actual, expected, tolerance):
+    failed = set()
+    for i, (value, reference) in enumerate(zip(actual, expected, strict=True)):
+        if type(value) is float:
+            # Subtracting first in binary64 can erase a small residual above
+            # an integer gate (for example abs(-1e-20 - 1) rounds to 1).
+            numerator, denominator = value.as_integer_ratio()
+            exceeds = abs(numerator - reference * denominator) > tolerance * denominator
+        else:
+            exceeds = abs(value - reference) > tolerance
+        if exceeds:
+            failed.add(i)
+    return failed
+
+
+def _compare(parent, panel, samples, expected, now, tolerance):
     previous = parent["evidence"]
     base = {"parent": parent["id"]}
     if previous["status"] == "unavailable":
@@ -192,12 +209,7 @@ def _compare(parent, panel, samples, expected, errors, tolerance):
     before = _predictions(control, samples)
     if fingerprint(before) != previous["outputDigest"]:
         raise ValueError("cannot reproduce the parent program")
-    failed = {
-        i
-        for i, (a, b) in enumerate(zip(before, expected, strict=True))
-        if abs(a - b) > tolerance
-    }
-    now = {i for i, error in enumerate(errors) if error > tolerance}
+    failed = _violations(before, expected, tolerance)
     return {
         **base,
         "status": "paired",
@@ -219,8 +231,8 @@ def run(graph, local, proposal, records):
         actual = _predictions(proposal, samples)
         residuals = [a - b for a, b in zip(actual, expected, strict=True)]
         errors = list(map(abs, residuals))
-        worst = max(range(len(errors)), key=errors.__getitem__)
-        failed = sum(e > tolerance for e in errors)
+        failed = _violations(actual, expected, tolerance)
+        worst = max(range(len(errors)), key=lambda i: (errors[i], i in failed))
         panel = fingerprint([proposal["target"], tolerance, samples, expected])
         result = {
             "status": "counterexample" if failed else "supported",
@@ -229,7 +241,7 @@ def run(graph, local, proposal, records):
             "source": source,
             "max_error": errors[worst],
             "sum_absolute_error": sum(errors),
-            "violating_rows": failed,
+            "violating_rows": len(failed),
             "panel": panel,
             "outputDigest": fingerprint(actual),
             "witness": None
@@ -261,7 +273,7 @@ def run(graph, local, proposal, records):
                 "transfer",
             ):
                 result["comparison"] = _compare(
-                    parent, panel, samples, expected, errors, tolerance
+                    parent, panel, samples, expected, failed, tolerance
                 )
                 break
         return result

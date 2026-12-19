@@ -322,6 +322,19 @@ def historical_checks(prior, current, image_limit=None):
     return coverage(witnesses, gate_outcomes(current, image_limit))
 
 
+def unrestricted_provider_roles(card):
+    """Identify the roles that bypass the restricted model gateway."""
+    providers = {
+        "engineering": card["provider"],
+        **card.get("leadResearch", {}).get("providers", {}),
+    }
+    return [
+        role
+        for role, provider in providers.items()
+        if provider["kind"] != "openai-compatible"
+    ]
+
+
 def readiness(card):
     """Software pilot admission for a frozen task. Does not grant a hardware release."""
     controls = card.get("assurance") or {}
@@ -335,7 +348,7 @@ def readiness(card):
         "isolated_evaluator": card.get("executionPolicy", {}).get("mode") == "sandbox",
         # A model gateway only receives a JSON request. A local command acts with
         # the caller's file permissions and is therefore a separate trust boundary.
-        "restricted_provider": card["provider"]["kind"] == "openai-compatible",
+        "restricted_provider": not unrestricted_provider_roles(card),
         "distinct_splits": len(sources) == 3 and None not in sources,
         "independent_holdout": profile.get("independentHoldout") is True
         and bool(profile.get("holdoutSplits")),

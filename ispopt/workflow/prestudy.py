@@ -343,13 +343,20 @@ def main(argv):
     )
     parser.add_argument("run", type=Path)
     parser.add_argument("--group", help="limit the report to one research group")
-    parser.add_argument("--format", choices=("json", "markdown"), default="json")
+    parser.add_argument(
+        "--format",
+        choices=("json", "markdown", "html"),
+        default="json",
+        help="html renders a local lead review and requires --private",
+    )
     parser.add_argument(
         "--private",
         action="store_true",
         help="show local principles, reviews, formulas and witnesses",
     )
     args = parser.parse_args(argv)
+    if args.format == "html" and not args.private:
+        parser.error("local lead HTML requires --private")
     error_code = "prestudy_changed"
     try:
         state = read_json(args.run / "autonomy.json")
@@ -403,10 +410,22 @@ def main(argv):
     ):
         print(json.dumps({"error": error_code}), file=sys.stderr)
         return 2
-    if args.format == "markdown":
+    if args.format == "html":
+        from .research_review import document
+
+        try:
+            page = document({"groups": result}, private=args.private)
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+            print(
+                json.dumps({"error": "private_lead_review_unavailable"}),
+                file=sys.stderr,
+            )
+            return 2
+        print(page)
+    elif args.format == "markdown":
         from .research_notebook import markdown
 
-        print(markdown({"groups": result}))
+        print(markdown({"groups": result}, private=args.private))
     else:
         print(
             json.dumps(

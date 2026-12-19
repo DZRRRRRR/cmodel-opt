@@ -742,10 +742,30 @@ class ResearchStrategyTests(unittest.TestCase):
             for strategy in ("released", "direct", "research"):
                 project = Project({**config, "strategy": strategy}, Path("."))
                 project.load_adapter(trust_plugin=False)
-                constructor.assert_called_with(research=strategy == "research")
+                constructor.assert_called_with(
+                    research=strategy == "research", development_interventions=False
+                )
                 self.assertEqual(
                     "planner:information" in project.frozen(), strategy == "research"
                 )
+            opted_in = Project(
+                {
+                    **config,
+                    "strategy": "research",
+                    "leadResearch": {
+                        "version": 2,
+                        "brief": "Compare alternatives on frozen development inputs.",
+                        "lead": "local",
+                        "maxActionsPerRound": 6,
+                        "developmentInterventions": True,
+                    },
+                },
+                Path("."),
+            )
+            opted_in.load_adapter(trust_plugin=False)
+            constructor.assert_called_with(
+                research=True, development_interventions=True
+            )
 
     def test_builtin_research_attaches_trace_from_cached_development_only(self):
         import numpy as np

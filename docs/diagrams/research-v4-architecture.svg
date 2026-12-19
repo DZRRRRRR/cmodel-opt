@@ -6,7 +6,7 @@
 <rect width="1200" height="956" rx="15" fill="#f7f9fb"/>
 <text x="48" y="53" font-size="29" text-anchor="start" fill="#0d2f46" class="bold">离线研究平台的系统边界</text>
 <text x="48" y="87" font-size="16" text-anchor="start" fill="#50697a" class="">主研和直接组使用分开的上下文。开发证据可以回流，独立验收结果只用于交付决策与资格验证。</text>
-<text x="1150" y="51" font-size="15" text-anchor="end" fill="#00796c" class="num">WORKFLOW   /   4.0</text>
+<text x="1150" y="51" font-size="15" text-anchor="end" fill="#00796c" class="num">WORKFLOW   /   4.1</text>
 <rect x="48" y="115" width="1104" height="86" rx="14" stroke="#12384f" fill="#12384f"/>
 <text x="600.0" y="149" font-size="19" text-anchor="middle" fill="#ffffff" class="bold">项目方提供可复现的输入和本地部署</text>
 <text x="600.0" y="177" font-size="15" text-anchor="middle" fill="#d5e7ef" class="">原版、IQ、开发数据、独立验收集、模型接入、可信适配器和质量约束</text>
@@ -19,10 +19,10 @@
 <rect x="48" y="274" width="350" height="99" rx="14" stroke="#9acbbb" fill="#e1f4ed"/>
 <text x="223.0" y="308" font-size="19" text-anchor="middle" fill="#006653" class="bold">主研决策与独立质疑</text>
 <text x="223.0" y="336" font-size="15" text-anchor="middle" fill="#39576a" class="">原理、数学模型、假设、反例</text>
-<text x="223.0" y="359" font-size="15" text-anchor="middle" fill="#39576a" class="">主研按证据自主选下一步</text>
+<text x="223.0" y="359" font-size="15" text-anchor="middle" fill="#39576a" class="">深研先登记两项预测，再实测选型</text>
 <rect x="48" y="419" width="350" height="99" rx="14" stroke="#c4d4de" fill="#ffffff"/>
 <text x="223.0" y="453" font-size="19" text-anchor="middle" fill="#143b55" class="bold">离线实验室</text>
-<text x="223.0" y="481" font-size="15" text-anchor="middle" fill="#39576a" class="">有界整数解释器、跨节点干预</text>
+<text x="223.0" y="481" font-size="15" text-anchor="middle" fill="#39576a" class="">整数解释器、局部与开发序列干预</text>
 <text x="223.0" y="504" font-size="15" text-anchor="middle" fill="#39576a" class="">独立沙箱中的数值程序</text>
 <rect x="48" y="564" width="350" height="99" rx="14" stroke="#9acbbb" fill="#e1f4ed"/>
 <text x="223.0" y="598" font-size="19" text-anchor="middle" fill="#006653" class="bold">经验库与迁移验证</text>
@@ -30,7 +30,7 @@
 <text x="223.0" y="649" font-size="15" text-anchor="middle" fill="#39576a" class="">目标图、绑定与输入域重新测量</text>
 <rect x="48" y="709" width="350" height="114" rx="14" stroke="#c4d4de" fill="#ffffff"/>
 <text x="223.0" y="743" font-size="19" text-anchor="middle" fill="#143b55" class="bold">离线运行边界</text>
-<text x="223.0" y="771" font-size="15" text-anchor="middle" fill="#39576a" class="">可信本机命令或受控内网服务</text>
+<text x="223.0" y="771" font-size="15" text-anchor="middle" fill="#39576a" class="">试点所有模型角色通过受控网关</text>
 <text x="223.0" y="794" font-size="15" text-anchor="middle" fill="#39576a" class="">主机负责出口策略</text>
 <text x="223.0" y="817" font-size="15" text-anchor="middle" fill="#39576a" class="">数值进程禁止访问网络</text>
 <rect x="425" y="274" width="350" height="99" rx="14" stroke="#c4d4de" fill="#ffffff"/>
@@ -60,7 +60,7 @@
 <text x="977.0" y="504" font-size="15" text-anchor="middle" fill="#39576a" class="">形成候选策略与固定版本经验库</text>
 <rect x="802" y="564" width="350" height="99" rx="14" stroke="#c4d4de" fill="#ffffff"/>
 <text x="977.0" y="598" font-size="19" text-anchor="middle" fill="#143b55" class="bold">独立对照与发布门槛</text>
-<text x="977.0" y="626" font-size="15" text-anchor="middle" fill="#39576a" class="">配对交付、跨模块覆盖、置信区间</text>
+<text x="977.0" y="626" font-size="15" text-anchor="middle" fill="#39576a" class="">来源隔离、直接对照、新旧策略增量</text>
 <text x="977.0" y="649" font-size="15" text-anchor="middle" fill="#39576a" class="">晋级、回退或阻断</text>
 <rect x="802" y="709" width="350" height="114" rx="14" stroke="#c4d4de" fill="#ffffff"/>
 <text x="977.0" y="743" font-size="19" text-anchor="middle" fill="#143b55" class="bold">脱敏交付与工作台</text>

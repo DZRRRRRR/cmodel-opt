@@ -1,8 +1,10 @@
 # 结构探索工作台
 
-[Workflow 4.0 离线研究与策略演进](research-v4.md)支持源码干预、数值原型、交接核对、迁移复验和可恢复的双组资格评估。[打开研究工作台](studio/research-v4-studio.html#research)。
+[Workflow 4.1 深研与策略验证](workflow-4.1.md)支持预先登记竞争原理、源码和开发集干预、工程核对、迁移复验以及增量晋级。[查看合成工作台的双方案对比](studio/research-deep.html#research)。
 
 [主研究员工作台](studio/lead-research.html#research)按轮次列出行动、因果引用、审查结果与工程候选。点击记录编号可跨轮追踪，具体的假设与公式可用本机 `study RUN --private --format markdown` 查看。[主研究模式说明](lead-research.md)
+
+需要逐项核对预测、公式、反例与工程实现时，在授权机器上运行 `python3 -m ispopt.workflow study RUN --private --format html`。将标准输出保存到仅授权人员可读的本机 HTML 文件。主研组的两种预测可并排比较，行动引用能跳到对应记录，工程表列出实际父图、修改核对、画质状态与同父对照。私有页面可能包含算法源码和开发读数，不会自动写入公开工作台或交付包。
 
 程序实验区分原始节点穷举、确定性采样与开发样本检查。点击第二轮的 `r2a1` 和 `r2a2` 可定位同一组输入上的反例和修正。[两轮讲解](studio/lead-demo.html)提供合成案例的代码、数值和新增超差计数。
 

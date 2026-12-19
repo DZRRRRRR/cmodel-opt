@@ -575,6 +575,61 @@ def _intervention(lines, proposal, evidence):
     )
 
 
+def _registered_experiment(lines, experiment):
+    import json
+
+    if experiment:
+        lines.append(f"- 预注册实验 — {_code(experiment.get('action'))}")
+        fields = {k: v for k, v in experiment.items() if k != "action"}
+        lines.append(
+            "  - 预注册参数 — "
+            + _text(json.dumps(fields, ensure_ascii=False, sort_keys=True))
+        )
+
+
+def _development_intervention(lines, proposal, evidence):
+    spec = _obj(proposal.get("spec"))
+    lines.append(f"- 开发干预回放 — {_code(spec.get('replay'))}")
+    if evidence.get("status") == "unavailable":
+        lines.append("- 本次未测量 — " + _text(evidence.get("reason")))
+        return
+    change = _obj(evidence.get("change"))
+    node = _code(evidence.get("source_node"))
+    target = _code(evidence.get("observation_node"))
+    intervention = _label(
+        {"fix": "固定输出为", "mask": "输出按位与掩码"}, change.get("kind")
+    )
+    lines.extend(
+        [
+            f"- 干预前，{node} 按原图计算。干预后，{node} {intervention} {_reading(change.get('value'))}。在 {target} 观察输出变化。",
+            "- 预测输入绑定 — " + _bindings(spec.get("bindings")),
+            f"- 预测式 — {_code(spec.get('prediction'))}。效应为干预后输出减干预前输出，绝对误差容差 {_reading(evidence.get('tolerance'))}。",
+            "- 建模和挑战均使用开发序列。挑战序列未参与建模。",
+        ]
+    )
+    splits = _obj(evidence.get("splits"))
+    for split, label in (("development", "开发子集"), ("challenge", "挑战子集")):
+        result = _obj(splits.get(split))
+        if not result:
+            continue
+        lines.append(
+            f"- {label} — 检查 {_reading(result.get('rows'))} 点，输出改变 {_reading(result.get('changed_rows'))} 点，"
+            f"超差 {_reading(result.get('violating_rows'))} 点，最大绝对误差 {_reading(result.get('max_error'))}。"
+        )
+        if worst := _obj(result.get("worst") or result.get("witness")):
+            position = _ids(
+                [worst.get(key) for key in ("sequence", "frame", "block", "point")]
+            )
+            values = ""
+            if "original" in worst and "changed" in worst:
+                values = f"干预前 {_reading(worst['original'])}，干预后 {_reading(worst['changed'])}，"
+            lines.append(
+                f"  - 最大误差点 {position}，输入 {_inputs(worst.get('inputs'))}。"
+                f"{values}实际效应 {_reading(worst.get('observed_effect'))}，预测效应 {_reading(worst.get('predicted_effect'))}，"
+                f"残差 {_reading(worst.get('residual'))}。"
+            )
+
+
 def _attribution(lines, row):
     attribution = _obj(row.get("attribution"))
     if not attribution:
@@ -618,7 +673,7 @@ def _attribution(lines, row):
     _bullets(lines, attribution, [("diagnosis", "排查线索"), ("next", "下一项验证")])
 
 
-def _lead(lines, rounds):
+def _lead(lines, rounds, *, private):
     import json
 
     actions = {
@@ -649,6 +704,7 @@ def _lead(lines, rounds):
     sources = {
         **_SOURCE,
         "development_trace": "原版开发观测表",
+        "development_intervention": "同输入开发干预回放",
         "graph_exhaustive": "原图子图声明边界域穷举",
         "graph_sampled": "原图子图声明边界域抽样",
     }
@@ -661,7 +717,9 @@ def _lead(lines, rounds):
                 "",
             ]
         )
-        private = {r.get("id"): r for r in _rows(report.get("records"))}
+        records = (
+            {r.get("id"): r for r in _rows(report.get("records"))} if private else {}
+        )
         for step in _rows(report.get("steps")):
             role = "独立审查员" if step.get("role") == "reviewer" else "主研究员"
             action = step.get("action")
@@ -677,7 +735,14 @@ def _lead(lines, rounds):
                 lines.append(
                     f"- 检查范围 — {_label(sources, step.get('source'))} · {_number(step['checked'])} 点"
                 )
-            if record := private.get(step.get("id")):
+            depth = _obj(step.get("depth"))
+            if depth.get("kind") == "selection":
+                lines.append(
+                    f"- 比较关系 — 入选模型 {_code(depth.get('winner'))}、支持读数 {_code(depth.get('support'))}，"
+                    f"竞争模型 {_code(depth.get('rival'))}、挑战读数 {_code(depth.get('challenge'))}。"
+                )
+                lines.append("- 局部读数用于选择工程试验。整图效果仍待测量。")
+            if record := records.get(step.get("id")):
                 proposal = _obj(record["proposal"])
                 evidence = _obj(record["evidence"])
                 _bullets(
@@ -686,6 +751,10 @@ def _lead(lines, rounds):
                     [
                         ("purpose", "试验目的"),
                         ("principle", "算法原理"),
+                        ("observation", "原始观察"),
+                        ("mechanism", "候选机制"),
+                        ("model", "数学模型"),
+                        ("assumption", "模型假设"),
                         ("prediction", "预期变化"),
                         ("falsifier", "反证条件"),
                         ("question", "审查问题"),
@@ -700,6 +769,10 @@ def _lead(lines, rounds):
                     )
                 if proposal.get("nodes"):
                     lines.append(f"- 原图节点 — {_ids(proposal['nodes'])}")
+                _registered_experiment(lines, _obj(proposal.get("experiment")))
+                _bullets(
+                    lines, _obj(proposal.get("selection")), [("reason", "选型理由")]
+                )
                 if action == "test":
                     claim = proposal["claim"]
                     lines.append(f"- 变量绑定 — {_bindings(proposal['bindings'])}")
@@ -723,8 +796,13 @@ def _lead(lines, rounds):
                     _representation(lines, evidence["representation"])
                 if action in ("program", "science"):
                     _program(lines, proposal, evidence)
+                if action == "transfer" and (reused := _obj(evidence.get("reused"))):
+                    _program(lines, {**proposal, **reused}, evidence)
                 if action == "intervene":
-                    _intervention(lines, proposal, evidence)
+                    if "replay" in _obj(proposal.get("spec")):
+                        _development_intervention(lines, proposal, evidence)
+                    else:
+                        _intervention(lines, proposal, evidence)
                 if action == "probe":
                     lines.append(
                         "- 试验定义 — "
@@ -744,7 +822,7 @@ def _lead(lines, rounds):
                                 + _text(json.dumps(evidence[key], ensure_ascii=False))
                             )
             lines.append("")
-        if report.get("engineering"):
+        if private and report.get("engineering"):
             lines.extend(
                 [
                     "#### 本轮工程读数",
@@ -775,8 +853,8 @@ def _lead(lines, rounds):
             lines.append("")
 
 
-def markdown(study):
-    """Render verified reports and any private records already present in the payload."""
+def markdown(study, *, private=False):
+    """Render verified reports, including lead notebook data only when requested."""
     groups = _obj(_obj(study).get("groups"))
     lines = ["# 算法研究记录", "", "局部证据适用于各轮声明的输入域与已检查点。", ""]
     if not groups:
@@ -786,7 +864,7 @@ def markdown(study):
             continue
         lines.extend([f"## 研究组 {_text(identifier) or '未记录'}", ""])
         if "leadResearch" in report:
-            _lead(lines, _list(report["leadResearch"]))
+            _lead(lines, _list(report["leadResearch"]), private=private)
         elif "investigation" in report:
             _deep(lines, _list(report["investigation"]))
         else:

@@ -1,6 +1,6 @@
 # ISP CModel 自主优化流程 · 软件接入手册
 
-[Astra 主导的研究模式](lead-research.md)允许主研究员自行选择行动顺序，用独立模型审查争议假设，核对交接后每个开发候选的量化预测。用户可在启动前分别指定研究、审查和工程模型。3.1 主研模式只接可信本地命令、回环服务和使用私有 IP 的内网 HTTPS 网关，运行时不依赖外网。部署前准备好离线依赖和模型服务。
+[Workflow 4.1](workflow-4.1.md)将深度研究、工程试点和策略晋级连成可复核的流程。[合成深度研究工作台](studio/research-deep.html#research)可离线打开。项目方可启动前为工程、主研和评审分别指定模型。受信研究可使用本地命令。工程试点要求工程和所有已配置的研究角色均通过获准的 JSON 网关。含主研的离线项目允许回环 HTTP(S) 或私有 IP 直连 HTTPS。
 
 交付单元是一次可复核的算法选择。项目方在启动前确认源码边界、质量规则、数据权限、评分器与预算。启动后，程序负责守住边界、计算证据与决定保留项，AI 根据同组开发反馈重写候选。完成一次运行不意味着成本下降。独立验收失败时，程序按冻结规则恢复原版。
 
@@ -44,7 +44,7 @@ N0–N3 由程序生成任务卡。已审核项目可以一次启动。N4–N9 �
 | 工具接线 | `scaffold` 生成样例，或运行 `examples/workflow/auto-smoke.sh` | 固定提案的 smoke，不计策略收益 |
 | 研究探索 | `prepare` 后 `auto` | 受信项目、可选隔离、开发选择、独立验收与回退 |
 | 工程试点 | `prepare --isolation sandbox --require-pilot`，再用 `verify --require-pilot` | 强制核对 12 项启动条件、外部摘要与各组独立验收 |
-| 策略晋级 | `promote` 读取多份独立、已封存的对照交付 | 判断新策略能否替代已有验证的版本，不自动修改默认配置 |
+| 策略晋级 | `promote` 读取已封存的对照交付矩阵，或用 `evolve campaign`／`evolve cycle` 执行预授权评估 | 先分别验证候选和回退对 direct 的资格，再验证候选相对回退的增量。编排可写出经核验的单组清单，生产生效由项目方管理 |
 
 工程试点仅描述软件证据。硬件面积、时序、功耗、主观画质和全输入域等价均需要相应的独立证据。默认研究入口允许部分缺项，用于接入调试，不能通过试点门禁。
 
@@ -163,6 +163,8 @@ def record_audit_inputs(reading, measured_pairs):
 
 在执行环境中配置 `ISPOPT_OPENAI_URL`、`ISPOPT_OPENAI_MODEL`、`ISPOPT_OPENAI_API_KEY`。URL 为网关完整 chat completions 地址。密钥由部署环境注入，不写进项目文件。以下命令面向已经完成真实适配的试点项目，不能直接将原样点核或内置 MATF 预设置为试点。
 
+若启用主研和评审，为相应角色设置 `ISPOPT_LEAD_OPENAI_` 和 `ISPOPT_REVIEWER_OPENAI_` 前缀的 `URL`、`MODEL`、`API_KEY`。每个已配置角色均须以 `openai-compatible` 接入。运行身份绑定网关地址、模型标识和超时，公开记录使用摘要。部署方应从服务端记录查证实际模型版本，客户端无法凭相同模型别名证明权重未变。
+
 ```sh
 python3 -m ispopt.workflow doctor "$PROJECT" --provider openai-compatible \
   --isolation sandbox --format markdown
@@ -172,13 +174,13 @@ python3 -m ispopt.workflow prepare "$RUN" "$PROJECT" \
 python3 -m ispopt.workflow auto "$RUN" --require-pilot
 ```
 
-`doctor` 做静态检查，不加载插件。`prepare` 实际运行隔离探针、复现基线并计算任务卡，不请求模型。缺项时返回 `pilot_requirements_unmet` 及 `missing`，不创建可启动的新账本。核对任务卡后执行 `auto` 即确认。若项目已按相同配置获得前置批准，可在新目录执行 `auto RUN PROJECT` 并带上相同 provider、trust、isolation、timeout 和 pilot 选项。
+`doctor` 做静态检查，不加载插件。`prepare` 实际运行隔离探针、复现基线并计算任务卡，不请求模型。缺项时返回 `pilot_requirements_unmet` 及 `missing`，限制不满足的模型角色会列在 `unrestricted_roles`。核对任务卡后执行 `auto` 即确认。若项目已按相同配置获得前置批准，可在新目录执行 `auto RUN PROJECT` 并带上相同 provider、trust、isolation、timeout 和 pilot 选项。
 
 | 试点检查 ID | 要求 |
 | --- | --- |
 | `real_project` | exploration 且冻结真实 ISP 工况 |
 | `isolated_evaluator` | 强制 sandbox，后端不可用时停止 |
-| `restricted_provider` | 模型经 JSON 网关交互，不启动具有本机权限的提供方命令 |
+| `restricted_provider` | 工程、已配置的主研和评审角色均经 JSON 网关交互 |
 | `distinct_splits` | train、development、holdout 的资产摘要两两不同 |
 | `independent_holdout` | 明确独立留出并声明切分维度 |
 | `sample_contract` | 开发与验收样本数、单位和基线检查齐全 |
@@ -225,6 +227,8 @@ python3 -m ispopt.workflow promote examples/workflow/promotion-matrix.json
 `verify` 的退出码 0 表示所请求条件成立，1 表示交付无效，2 表示参数错误，3 表示包有效但额外门槛未过。试点要求 v2 交付、可信外部摘要、启动条件完整、所有组独立验收通过且登记相同的实际样本集摘要。对照实验还需配对完整。试点允许合格原版。收益门要求 exploration 至少一组独立通过且保留更低成本的候选。两者都不证明 system 优于 direct。摘要校验验证交付字节与可信记录一致，不能代替签名、测量真实性审计或数据独立性审计。
 
 最后一条命令使用随包的空证据矩阵，预期返回 `blocked` 和退出码 1，用于检查证据缺口处理。实际晋级请复制矩阵，按[策略门禁](promotion.md)填入候选和回退策略的真实身份及独立交付。
+
+运行预授权的资格评估时，先冻结工况及候选和回退任务。campaign 在派发首个模型请求前准备整个矩阵，核对两个策略的冻结配置、三类家族来源身份、匹配工况和各任务的工程试点条件。cycle 先从封存的开发历史和继承库派生候选，再执行同一预检。重入须通过现有任务卡、身份与交付校验。交付验证会重算试点条件，矩阵晋级再评估相对 direct 的资格和相对回退的增量。单组激活清单是经验证的部署输入，交付本身仍只是已核验的测量与流程证据。软件演练可用 `python3 -m scripts.verify_qualification_cycle --full`，该命令使用固定响应、合成运算和原生沙箱。
 
 | 现场状态 | 处置 |
 | --- | --- |

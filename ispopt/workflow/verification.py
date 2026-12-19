@@ -15,6 +15,7 @@ import stat
 from ispopt.studio.data import _autonomy_card
 
 from .acceptance import classify_acceptance
+from .assurance import unrestricted_provider_roles
 from .review import (
     ERROR,
     GUIDANCE,
@@ -1346,7 +1347,7 @@ def _verify(files):
         "cost_unit": card["costUnit"],
         "groups": group_results,
         "calibration_queue": _calibration_queue(card, nodes),
-        "engineering_readiness": _readiness_result(readiness),
+        "engineering_readiness": _readiness_result(readiness, card),
         "unpaired_repeats": expected["unpaired"] if paired else [],
         "comparison": ("complete" if expected["complete"] else "unavailable")
         if paired
@@ -1354,7 +1355,7 @@ def _verify(files):
     }
 
 
-def _readiness_result(readiness):
+def _readiness_result(readiness, card):
     if readiness is None:
         return None
     code = "invalid_node_evidence"
@@ -1381,9 +1382,11 @@ def _readiness_result(readiness):
         and all(passed.values()) is readiness["ready"],
         code,
     )
+    roles = unrestricted_provider_roles(card)
     return {
         "ready": readiness["ready"],
         "missing_checks": [key for key in _PILOT_CHECKS if not passed[key]],
+        **({"unrestricted_roles": roles} if roles else {}),
     }
 
 

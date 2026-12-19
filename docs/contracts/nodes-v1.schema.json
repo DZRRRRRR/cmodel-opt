@@ -865,6 +865,50 @@
     },
     "leadId": {"type":"string","pattern":"^r([1-9]|1[0-9]|20)a([1-9]|[1-3][0-9]|40)$"},
     "leadIds": {"type":"array","items":{"$ref":"#/$defs/leadId"},"maxItems":16,"uniqueItems":true},
+    "leadDepth": {
+      "oneOf": [
+        {
+          "type":"object",
+          "properties": {
+            "kind":{"const":"idea"},
+            "focus":{"$ref":"#/$defs/digest"},
+            "mechanism":{"$ref":"#/$defs/digest"},
+            "plan":{"$ref":"#/$defs/digest"}
+          },
+          "required":["kind","focus","mechanism","plan"],
+          "additionalProperties":false
+        },
+        {
+          "type":"object",
+          "properties": {
+            "kind":{"const":"measurement"},
+            "focus":{"$ref":"#/$defs/digest"},
+            "panel":{"$ref":"#/$defs/digest"},
+            "domain":{"$ref":"#/$defs/digest"},
+            "plan":{"$ref":"#/$defs/digest"},
+            "treatment":{"$ref":"#/$defs/digest"},
+            "rows":{"type":"integer","minimum":4,"maximum":4096},
+            "violations":{"type":"integer","minimum":0,"maximum":4096},
+            "maxError":{"type":"number","minimum":0},
+            "tolerance":{"type":"number","minimum":0}
+          },
+          "required":["kind","focus","panel","domain","plan","treatment","rows","violations","maxError","tolerance"],
+          "additionalProperties":false
+        },
+        {
+          "type":"object",
+          "properties": {
+            "kind":{"const":"selection"},
+            "winner":{"$ref":"#/$defs/leadId"},
+            "rival":{"$ref":"#/$defs/leadId"},
+            "support":{"$ref":"#/$defs/leadId"},
+            "challenge":{"$ref":"#/$defs/leadId"}
+          },
+          "required":["kind","winner","rival","support","challenge"],
+          "additionalProperties":false
+        }
+      ]
+    },
     "leadStep": {
       "type":"object",
       "properties":{
@@ -875,7 +919,8 @@
         "parents":{"$ref":"#/$defs/leadIds"},
         "status":{"enum":["recorded","supported","counterexample","unavailable","review_requested","challenged","endorsed","handed_off"]},
         "checked":{"type":["integer","null"],"minimum":0,"maximum":4096},
-        "source":{"enum":[null,"source_exhaustive","source_sampled","reference_mismatch","declared_subproblem","development_trace","graph_exhaustive","graph_sampled"]},
+        "source":{"enum":[null,"source_exhaustive","source_sampled","reference_mismatch","declared_subproblem","development_trace","development_intervention","graph_exhaustive","graph_sampled"]},
+        "depth":{"$ref":"#/$defs/leadDepth"},
         "startedAt":{"$ref":"#/$defs/time"},
         "endedAt":{"$ref":"#/$defs/time"},
         "durationMs":{"$ref":"#/$defs/count"},

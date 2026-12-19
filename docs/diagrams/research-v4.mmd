@@ -11,10 +11,10 @@ flowchart TD
   Pin["核验交付摘要、研究记录与开发轮次封存"]
   Map["仅用开发记录分组回放<br/>原型及反例入库，导出候选策略"]
   Compare["候选与回退策略分别对比 direct<br/>按工况冻结，记录额外研究调用"]
-  Gate{"独立资格矩阵"}
+  Gate{"独立资格矩阵与现役增量"}
   Block["回退策略未合格<br/>不生成启用清单"]
-  Back["仅回退合格<br/>导出回退清单"]
-  Promote["两者均合格<br/>导出候选清单"]
+  Back["回退合格，候选或增量未过<br/>导出回退清单"]
+  Promote["两者合格且增量通过<br/>导出候选清单"]
   Owner --> Lead --> Test --> Result
   Result -->|修正模型或改换机制| Lead
   Result -->|无可用路线| Stop

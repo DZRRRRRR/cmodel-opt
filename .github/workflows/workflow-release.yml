@@ -23,7 +23,7 @@ jobs:
           - os: macos-latest
             python: "3.12"
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,5 +45,12 @@ jobs:
           python -m pip check
       - name: Check that the checked-in ZIP matches the release sources
         run: python -m scripts.check_workflow_release --check-committed dist/ispopt-workflow.zip
+      - name: Cross-check the independent Bayer Green example against the C++ reference
+        run: python -m benchmark.research_bayer_green --check
       - name: Require the native sandbox and verify the deterministic package
-        run: python -m scripts.check_workflow_release --require-native-sandbox
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            python -m scripts.check_workflow_release --require-native-sandbox --qualify-cycle
+          else
+            python -m scripts.check_workflow_release --require-native-sandbox
+          fi

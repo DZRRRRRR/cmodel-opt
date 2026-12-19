@@ -33,6 +33,11 @@ STRATEGY_SOURCES = (
 )
 
 
+def protocol_hash(config, sources):
+    """The same exact identity protects experiment creation, resume and qualification."""
+    return fingerprint({"config": config, "sources": sources})
+
+
 def strategy_implementation_hash(config, sources):
     return fingerprint(
         [
@@ -56,8 +61,23 @@ def lead_strategy_hash(implementation, research_card):
                 "version": research_card["version"],
                 "maxActionsPerRound": research_card["maxActionsPerRound"],
                 "developmentProbes": research_card.get("developmentProbes", False),
+                **(
+                    {"developmentInterventions": True}
+                    if research_card.get("developmentInterventions")
+                    else {}
+                ),
                 "policy": research_card.get("policy", "adaptive"),
                 "libraryHash": research_card.get("libraryHash"),
+                **(
+                    {"depth": research_card["depth"]}
+                    if "depth" in research_card
+                    else {}
+                ),
+                **(
+                    {"libraryLineage": research_card["libraryLineage"]}
+                    if "libraryLineage" in research_card
+                    else {}
+                ),
                 "providers": {
                     role: {
                         "kind": identity["kind"],
@@ -303,8 +323,11 @@ class Project:
                         "science",
                         "science_worker",
                         "intervention",
+                        "development_panel",
                         "attribution",
                         "research_memory",
+                        "research_lineage",
+                        "research_depth",
                         "strategy_replay",
                         "theory",
                         "theory_check",
@@ -380,7 +403,12 @@ class Project:
         if not self.plugin:
             from ispopt.explore.matf import Matf
 
-            return Matf(research=self.strategy == "research")
+            return Matf(
+                research=self.strategy == "research",
+                development_interventions=self.config.get("leadResearch", {}).get(
+                    "developmentInterventions", False
+                ),
+            )
         if not trust_plugin:
             raise ValueError(
                 "a trusted local adapter requires --trust-local-adapter at init"
