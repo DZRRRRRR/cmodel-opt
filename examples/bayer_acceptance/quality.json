@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "threshold_note": "PSNR > 50 dB is required. All other numeric thresholds are initial project settings and have not been calibrated against a production dataset.",
+  "psnr_gt_db": 50,
+  "bit_depth": 10,
+  "mode": "rgb",
+  "require_channel_psnr": true,
+  "min_support": 8,
+  "edge_min_10bit": 12,
+  "edge_direction_ratio": 2,
+  "diagonal_edges": true,
+  "neutral_chroma_max_10bit": 8,
+  "texture_min_10bit": 12,
+  "false_color": {"p99_limit_10bit": 2, "max_limit_10bit": 6},
+  "zipper": {"p99_limit_10bit": 2, "max_limit_10bit": 6},
+  "texture": {"p99_limit_10bit": 3, "max_limit_10bit": 8},
+  "cfa_site": {"p99_limit_10bit": 0, "max_limit_10bit": 0},
+  "border": {"p99_limit_10bit": 3, "max_limit_10bit": 8}
+}

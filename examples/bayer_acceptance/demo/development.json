@@ -1,0 +1,6 @@
+{
+  "split": "development",
+  "identifier": "fixture-development-v1",
+  "base_interval": [160, 180],
+  "seed": 1740
+}

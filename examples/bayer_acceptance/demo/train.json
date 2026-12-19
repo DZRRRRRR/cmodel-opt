@@ -1,0 +1,4 @@
+{
+  "split": "train",
+  "purpose": "Scripted proposal smoke with no training inputs"
+}

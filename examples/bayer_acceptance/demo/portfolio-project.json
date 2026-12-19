@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "mode": "single",
+  "intent": "smoke",
+  "adapter": "trusted:adapter.py:create_adapter",
+  "assets": {
+    "original": "original.c",
+    "iq": "iq.json",
+    "train": "train.json",
+    "development": "development.json",
+    "holdout": "holdout.json",
+    "quality": "quality.json",
+    "area_tool": "predictor.example.json",
+    "dependencies": [
+      "gate_bundle/__init__.py",
+      "gate_bundle/gate.py",
+      "gate_bundle/predictor.py",
+      "gate_bundle/quality.py",
+      "gate_bundle/tradeoff.py",
+      "task.json",
+      "fixture_predictor.py",
+      "kernel.h",
+      "propose.py",
+      "portfolio-strict.c",
+      "portfolio-near.c",
+      "portfolio-cheap.c",
+      "portfolio-dominated.c",
+      "portfolio-cfa.c"
+    ]
+  },
+  "strategy": "direct",
+  "budget": {
+    "rounds": 1,
+    "batch": 5,
+    "repeats": 1
+  },
+  "selection": "cheapest"
+}

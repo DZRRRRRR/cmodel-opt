@@ -1,0 +1,36 @@
+{
+  "frames": [
+    {
+      "id": "development-rggb-01",
+      "scene": "axis_edges_diagonal_texture",
+      "pattern": "RGGB",
+      "raw": "images/rggb-01-raw.npy",
+      "reference": "images/rggb-01-original.npy",
+      "candidate": "images/rggb-01-candidate.npy"
+    },
+    {
+      "id": "development-grbg-01",
+      "scene": "axis_edges_diagonal_texture",
+      "pattern": "GRBG",
+      "raw": "images/grbg-01-raw.npy",
+      "reference": "images/grbg-01-original.npy",
+      "candidate": "images/grbg-01-candidate.npy"
+    },
+    {
+      "id": "development-gbrg-01",
+      "scene": "axis_edges_diagonal_texture",
+      "pattern": "GBRG",
+      "raw": "images/gbrg-01-raw.npy",
+      "reference": "images/gbrg-01-original.npy",
+      "candidate": "images/gbrg-01-candidate.npy"
+    },
+    {
+      "id": "development-bggr-01",
+      "scene": "axis_edges_diagonal_texture",
+      "pattern": "BGGR",
+      "raw": "images/bggr-01-raw.npy",
+      "reference": "images/bggr-01-original.npy",
+      "candidate": "images/bggr-01-candidate.npy"
+    }
+  ]
+}

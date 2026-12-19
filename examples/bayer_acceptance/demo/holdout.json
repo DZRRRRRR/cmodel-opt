@@ -1,0 +1,5 @@
+{
+  "split": "audit",
+  "identifier": "fixture-independent-v1",
+  "base_interval": [540, 560]
+}

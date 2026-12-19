@@ -1,0 +1,23 @@
+{
+  "argv": ["./private/company-area-predictor", "--cmodel", "{cmodel}", "--json-report", "{report}"],
+  "value_path": ["prediction", "area", "value"],
+  "tool": "company-area-predictor-example",
+  "tool_version": "0.0-example",
+  "scope": "Bayer block",
+  "unit": "um2",
+  "constraints_id": "bayer-constraints-example",
+  "dependencies": {
+    "abc": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "dependency_files": {"abc": "private/abc"},
+  "fixture": false,
+  "timeout_s": 120,
+  "report_identity_paths": {
+    "tool": ["metadata", "tool", "name"],
+    "tool_version": ["metadata", "tool", "version"],
+    "scope": ["metadata", "scope"],
+    "unit": ["prediction", "area", "unit"],
+    "constraints_id": ["metadata", "constraints_id"],
+    "dependencies": ["metadata", "dependency_sha256"]
+  }
+}

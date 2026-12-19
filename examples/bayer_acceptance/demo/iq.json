@@ -1,0 +1,6 @@
+{
+  "module": "Bayer demosaic smoke fixture",
+  "bit_depth": 10,
+  "raster": [256, 256],
+  "patterns": ["RGGB", "GRBG", "GBRG", "BGGR"]
+}

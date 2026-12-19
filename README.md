@@ -4,6 +4,14 @@
 
 **[下载 Workflow 4.1 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
 
+## 对接公司预测器与 Bayer 画质验收
+
+[接入手册和任务书](examples/bayer_acceptance/README.md) · [五个候选的离线对照](docs/studio/bayer-tradeoff.html) · [下载 4.1 增补包](dist/ispopt-bayer-acceptance.zip) · [SHA-256](dist/ispopt-bayer-acceptance.zip.sha256)
+
+当严格画质下的面积降幅不足时，系统会列出当前严格版、达到目标所需让步最小的版本和允许范围内降幅最大的版本。示例中，严格版预测降幅为 31%，另一个候选为 35%，最差必检 PSNR 为 49.871 dB。报告给出修复所需的误差降幅，也允许在启动前授权具体的例外档位。原 50 dB 判定始终保留。五个 C 候选使用合成输入与预设面积分数，演示如何决策。
+
+源码仓库已含此功能。离线使用时，将基础包和增补包解压到同一父目录。用 `python3 -m examples.bayer_acceptance brief` 生成研究任务书。用 `python3 -m examples.bayer_acceptance.demo .runs/bayer-demo --scenario portfolio-authorized` 复现预授权情形，并打开 `.runs/bayer-demo/bayer-report.html`。
+
 ## 4.1 深研闭环
 
 [打开选型与实测工作台](docs/studio/research-deep.html#research) · [离线接入与复现](docs/workflow-4.1.md) · [MATF 深研模板](examples/workflow/matf-research-deep.json) · [完整流程图](docs/diagrams/research-evidence-loop.svg) · [Mermaid 源文件](docs/diagrams/research-evidence-loop.mmd)

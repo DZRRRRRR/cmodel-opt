@@ -1,0 +1,21 @@
+{
+  "argv": ["python3", "fixture_predictor.py", "--cmodel", "{cmodel}", "--report", "{report}"],
+  "value_path": ["metrics", "predicted_area"],
+  "tool": "synthetic-score-fixture",
+  "tool_version": "1",
+  "scope": "synthetic Bayer demo",
+  "unit": "score",
+  "constraints_id": "synthetic-score-v1",
+  "dependencies": {},
+  "fixture": true,
+  "timeout_s": 10,
+  "report_identity_paths": {
+    "tool": ["identity", "tool"],
+    "tool_version": ["identity", "tool_version"],
+    "scope": ["identity", "scope"],
+    "unit": ["identity", "unit"],
+    "constraints_id": ["identity", "constraints_id"],
+    "dependencies": ["identity", "dependencies"],
+    "fixture": ["identity", "fixture"]
+  }
+}

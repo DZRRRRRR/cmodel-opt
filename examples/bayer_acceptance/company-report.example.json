@@ -1,0 +1,14 @@
+{
+  "prediction": {
+    "area": {"value": 1320.5, "unit": "um2"}
+  },
+  "metadata": {
+    "example": true,
+    "tool": {"name": "company-area-predictor-example", "version": "0.0-example"},
+    "scope": "Bayer block",
+    "constraints_id": "bayer-constraints-example",
+    "dependency_sha256": {
+      "abc": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

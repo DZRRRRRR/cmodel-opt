@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "operator": "bayer_demosaic",
+  "metric": "cmodel_area_prediction",
+  "target_reduction_pct": 34,
+  "reference": "original_output",
+  "raw_bit_depth": 10,
+  "required_patterns": ["RGGB", "GRBG", "GBRG", "BGGR"],
+  "required_scenes": [],
+  "min_development_frames": 4,
+  "min_audit_frames": 4,
+  "tradeoff": {
+    "baseline_value_decimal": null,
+    "profiles": [
+      {"id": "near", "psnr_gt_db": 49.8, "min_saving_pct": 34, "reserve_pp": 3, "authorized": false},
+      {"id": "stretch", "psnr_gt_db": 49.5, "min_saving_pct": 40, "reserve_pp": 7, "authorized": false}
+    ]
+  }
+}

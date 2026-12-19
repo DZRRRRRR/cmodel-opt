@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Bayer 优化验收</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #142932; --muted: #516571; --line: #d8e3e6; --bg: #eff4f5;
+  --good: #136149; --bad: #9b3833; --warn: #704f1b; --paper: #fff;
+  font: 16px/1.55 system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+main { width: min(72rem, 100% - 3rem); margin: 3.25rem auto; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(1.9rem, 4.5vw, 3.25rem); line-height: 1.06; font-weight: 670; }
+h2 { font-size: 1.22rem; margin-bottom: .7rem; }
+header { background: #172d37; color: #fff; border-radius: 1.1rem; padding: clamp(1.25rem, 4vw, 3rem); }
+.hero-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+header p { color: #cbdde2; margin-top: .75rem; }
+header .summary { color: #fff; border-left: 2px solid #afced5; padding-left: .7rem; }
+.outcome { font-weight: 670; padding: .32rem .68rem; border-radius: .45rem; background: #f7e5bf; color: #563807; }
+.outcome.good { background: #c7ecda; color: #0c513b; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: #526b75;
+  border: 1px solid #526b75; margin: 1.45rem 0 0; border-radius: .65rem; overflow: hidden; }
+.kpis div { min-width: 0; background: #203944; padding: .8rem 1rem; }
+.kpis dt { color: #cbdde2; font-size: .88rem; }
+.kpis dd { margin: .15rem 0 0; font-weight: 690; font-size: clamp(1.35rem, 4.1vw, 2.45rem); overflow-wrap: anywhere; }
+section { margin-top: 1.15rem; background: var(--paper); padding: 1.2rem 1.45rem; border: 1px solid var(--line);
+  border-radius: .8rem; }
+.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .7rem 1rem; margin: 0; }
+.details dt { color: var(--muted); font-size: .85rem; }
+.details dd { margin: .12rem 0 0; overflow-wrap: anywhere; }
+.note { color: var(--muted); font-size: .87rem; margin: .6rem 0; }
+.ip-alert { border-left: 3px solid #b65046; padding-left: .7rem; color: var(--bad); font-weight: 650; }
+summary { color: var(--ink); cursor: pointer; font-weight: 625; padding: .5rem 0; }
+.scroll { overflow-x: auto; }
+.scroll:focus-visible { outline: 2px solid var(--good); outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .58rem .65rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+thead th { font-size: .82rem; color: var(--muted); background: #f3f7f8; }
+tbody th { font-weight: 625; }
+tbody tr:last-child > * { border-bottom: 0; }
+.num { font-variant-numeric: tabular-nums; }
+small { display: block; color: var(--muted); }
+.portfolio .details { margin: .7rem 0 1rem; }
+.portfolio th { min-width: 5rem; }
+.portfolio tbody th small { font-weight: 400; }
+.portfolio td strong { display: block; font-variant-numeric: tabular-nums; }
+.portfolio .step { display: inline-block; margin-right: .75rem; }
+.audit-profile { margin: .75rem 0; }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.warn { color: var(--warn); }
+ul { padding-left: 1.35rem; margin: .5rem 0; }
+li + li { margin-top: .4rem; }
+code { font: .88em/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+@media (max-width: 38rem) {
+  main { width: calc(100% - 1.15rem); margin: .8rem auto; }
+  section, header { padding: 1rem; }
+  .kpis { grid-template-columns: 1fr; }
+  .kpis div { display: flex; justify-content: space-between; align-items: baseline; gap: .7rem; }
+  .scroll table, .scroll tbody { display: block; }
+  .scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scroll tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: .55rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .scroll tbody tr:last-child { border-bottom: 0; }
+  .scroll tbody th { grid-column: 1 / -1; padding-bottom: .25rem; }
+  .scroll tbody td, .scroll tbody th { border: 0; padding: .26rem 0; }
+  .scroll tbody td::before { display: block; color: var(--muted); font-size: .77rem; content: attr(data-label); }
+  .scroll tbody td[colspan] { grid-column: 1 / -1; }
+}
+@media print {
+  body, section, header { background: #fff; color: #172d37; }
+  header { border: 1px solid var(--line); }
+  main { width: 100%; margin: 0; }
+  .kpis div { background: #fff; }
+  header p, header .summary, .kpis dt { color: var(--muted); }
+  tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="hero-head"><h1>Bayer 优化验收</h1><span class="outcome">授权例外通过，原标准未达</span></div>
+  <p>合成样本（fixture） · 面积读数为预测值，未经过实际布局布线（P&amp;R）验证。</p>
+  <dl class="kpis">
+    <div><dt>目标降幅</dt><dd class="num">34%</dd></div>
+    <div><dt>锁定候选预测降幅</dt><dd class="num">42%</dd></div>
+    <div><dt>最终保留预测降幅</dt><dd class="num">42%</dd></div>
+  </dl>
+  <p class="summary">锁定候选通过预授权档位的独立盲验（PSNR &gt; 49.5 dB）。原要求未达。已保留锁定候选。</p>
+</header>
+<section><h2>面积预测与版本</h2><dl class="details"><div><dt>锁定候选</dt><dd><code>c003</code></dd></div><div><dt>最终保留</dt><dd><code>c003</code></dd></div><div><dt>候选预测降幅达标</dt><dd><span class="good">通过</span></dd></div><div><dt>原版预测值</dt><dd>100 score</dd></div><div><dt>锁定候选预测值</dt><dd>58 score</dd></div><div><dt>预测工具</dt><dd>synthetic-score-fixture</dd></div><div><dt>工具版本</dt><dd>1</dd></div><div><dt>计量约束</dt><dd>synthetic-score-v1</dd></div><div><dt>预测统计范围</dt><dd>synthetic Bayer demo</dd></div><div><dt>预测报告身份来源</dt><dd>由预测报告验证</dd></div></dl></section>
+<section><h2>配对合成对照</h2><p>未开放放宽档位的运行锁定 <code>c001</code>，通过原画质标准，最差 PSNR 为 50.2465619 dB，最终预测降幅 31%，低于 34% 目标。两组运行各自仅对锁定候选做了一次独立盲验。</p><p class="note">可用 Bayer demo 的 portfolio 与 portfolio-authorized 场景分别复现。</p></section>
+<section><h2>独立验收画质</h2>
+<p class="note">对照原版输出 · 4 帧 · RAW 10 位 → 输出 10 位 · 存在像素差异</p>
+<dl class="details audit-profile"><div><dt>本次审批档位</dt><dd><code>stretch</code> · 已预授权</dd><dd>PSNR &gt; 49.5 dB · 最低预测降幅 40% · 预留量 7 个百分点</dd></div><div><dt>原标准画质</dt><dd><span class="bad">未通过</span></dd></div><div><dt>锁定候选独立盲验</dt><dd><span class="good">通过</span></dd></div><div><dt>审批条件</dt><dd><span class="good">通过</span></dd></div></dl>
+
+<p class="note">下表保留原标准的逐帧 PSNR 判定。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="PSNR"><table role='table'><thead><tr><th scope='col'>指标</th><th scope='col'>最差值</th><th scope='col'>要求</th><th scope='col'>最差帧</th><th scope='col'>判定</th></tr></thead><tbody role='rowgroup'><tr role='row'><th scope='row' role='rowheader'>主 PSNR · RGB 联合</th><td data-label='最差值' class='num'>49.6425684 dB</td><td data-label='要求'>&gt; 50 dB</td><td data-label='最差帧'>fixture-independent-v1-BGGR</td><td data-label='判定'><span class="bad">未通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>R 通道 PSNR</th><td data-label='最差值' class='num'>49.6568216 dB</td><td data-label='要求'>&gt; 50 dB</td><td data-label='最差帧'>fixture-independent-v1-BGGR</td><td data-label='判定'><span class="bad">未通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>G 通道 PSNR</th><td data-label='最差值' class='num'>49.6142016 dB</td><td data-label='要求'>&gt; 50 dB</td><td data-label='最差帧'>fixture-independent-v1-BGGR</td><td data-label='判定'><span class="bad">未通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>B 通道 PSNR</th><td data-label='最差值' class='num'>49.6568216 dB</td><td data-label='要求'>&gt; 50 dB</td><td data-label='最差帧'>fixture-independent-v1-BGGR</td><td data-label='判定'><span class="bad">未通过</span></td></tr></tbody></table></div>
+<details><summary>展开验收样本 · 4 帧</summary><div class="scroll" tabindex="0" role="region" aria-label="验收样本"><table role='table'><thead><tr><th scope='col'>帧</th><th scope='col'>Bayer 相位</th><th scope='col'>对照结果</th><th scope='col'>主 PSNR</th><th scope='col'>逐帧画质</th></tr></thead><tbody role='rowgroup'><tr role='row'><th scope='row' role='rowheader'><code>fixture-independent-v1-RGGB</code></th><td data-label='Bayer 相位'>RGGB</td><td data-label='对照结果'>存在像素差异</td><td data-label='主 PSNR' class='num'>49.6425684 dB</td><td data-label='逐帧画质'><span class="bad">未通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'><code>fixture-independent-v1-GRBG</code></th><td data-label='Bayer 相位'>GRBG</td><td data-label='对照结果'>存在像素差异</td><td data-label='主 PSNR' class='num'>49.6425684 dB</td><td data-label='逐帧画质'><span class="bad">未通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'><code>fixture-independent-v1-GBRG</code></th><td data-label='Bayer 相位'>GBRG</td><td data-label='对照结果'>存在像素差异</td><td data-label='主 PSNR' class='num'>49.6425684 dB</td><td data-label='逐帧画质'><span class="bad">未通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'><code>fixture-independent-v1-BGGR</code></th><td data-label='Bayer 相位'>BGGR</td><td data-label='对照结果'>存在像素差异</td><td data-label='主 PSNR' class='num'>49.6425684 dB</td><td data-label='逐帧画质'><span class="bad">未通过</span></td></tr></tbody></table></div></details></section>
+<section><h2>Bayer 专项画质</h2>
+<p class="note">P99 和峰值采用归一到 10 位的码值，取各帧最差。每项累计至少 8 个覆盖像素。
+专项阈值为待校准的项目配置。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="专项画质指标"><table role='table'><thead><tr><th scope='col'>指标</th><th scope='col'>最差 P99／帧</th><th scope='col'>最高峰值／帧</th><th scope='col'>覆盖像素</th><th scope='col'>上限 P99／峰值</th><th scope='col'>判定</th></tr></thead><tbody role='rowgroup'><tr role='row'><th scope='row' role='rowheader'>中性边缘伪色</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='覆盖像素' class='num'>7,556</td><td data-label='上限 P99／峰值' class='num'>2 / 6</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>拉链纹 · 斜向切向</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='覆盖像素' class='num'>1,472</td><td data-label='上限 P99／峰值' class='num'>2 / 6</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>拉链纹 · X 切向</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='覆盖像素' class='num'>2,574</td><td data-label='上限 P99／峰值' class='num'>2 / 6</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>拉链纹 · Y 切向</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='覆盖像素' class='num'>3,510</td><td data-label='上限 P99／峰值' class='num'>2 / 6</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>纹理与细节</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='覆盖像素' class='num'>31,088</td><td data-label='上限 P99／峰值' class='num'>3 / 8</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · B（行 0／列 0）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-BGGR</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-BGGR</small></td><td data-label='覆盖像素' class='num'>16,384</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · B（行 0／列 1）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-GBRG</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-GBRG</small></td><td data-label='覆盖像素' class='num'>16,384</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · B（行 1／列 0）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-GRBG</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-GRBG</small></td><td data-label='覆盖像素' class='num'>16,384</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · B（行 1／列 1）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='覆盖像素' class='num'>16,384</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · G（行 0／列 0）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-GRBG</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-GRBG</small></td><td data-label='覆盖像素' class='num'>32,768</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · G（行 0／列 1）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='覆盖像素' class='num'>32,768</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · G（行 1／列 0）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='覆盖像素' class='num'>32,768</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · G（行 1／列 1）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-GRBG</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-GRBG</small></td><td data-label='覆盖像素' class='num'>32,768</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · R（行 0／列 0）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='覆盖像素' class='num'>16,384</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · R（行 0／列 1）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-GRBG</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-GRBG</small></td><td data-label='覆盖像素' class='num'>16,384</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · R（行 1／列 0）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-GBRG</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-GBRG</small></td><td data-label='覆盖像素' class='num'>16,384</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>CFA 实采位置 · R（行 1／列 1）</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-BGGR</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-BGGR</small></td><td data-label='覆盖像素' class='num'>16,384</td><td data-label='上限 P99／峰值' class='num'>0 / 0</td><td data-label='判定'><span class="good">通过</span></td></tr><tr role='row'><th scope='row' role='rowheader'>边界</th><td data-label='最差 P99／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='最高峰值／帧' class='num'>0<small>fixture-independent-v1-RGGB</small></td><td data-label='覆盖像素' class='num'>4,080</td><td data-label='上限 P99／峰值' class='num'>3 / 8</td><td data-label='判定'><span class="good">通过</span></td></tr></tbody></table></div></section>
+<section><h2>原标准失败帧与覆盖缺口</h2><ul><li><code>fixture-independent-v1-BGGR</code><small>BGGR · axis_edges_diagonal_texture</small><ul><li>主 PSNR · PSNR 必须严格大于 50 dB</li><li>B 通道 PSNR · PSNR 必须严格大于 50 dB</li><li>G 通道 PSNR · PSNR 必须严格大于 50 dB</li><li>R 通道 PSNR · PSNR 必须严格大于 50 dB</li></ul></li><li><code>fixture-independent-v1-GBRG</code><small>GBRG · axis_edges_diagonal_texture</small><ul><li>主 PSNR · PSNR 必须严格大于 50 dB</li><li>B 通道 PSNR · PSNR 必须严格大于 50 dB</li><li>G 通道 PSNR · PSNR 必须严格大于 50 dB</li><li>R 通道 PSNR · PSNR 必须严格大于 50 dB</li></ul></li><li><code>fixture-independent-v1-GRBG</code><small>GRBG · axis_edges_diagonal_texture</small><ul><li>主 PSNR · PSNR 必须严格大于 50 dB</li><li>B 通道 PSNR · PSNR 必须严格大于 50 dB</li><li>G 通道 PSNR · PSNR 必须严格大于 50 dB</li><li>R 通道 PSNR · PSNR 必须严格大于 50 dB</li></ul></li><li><code>fixture-independent-v1-RGGB</code><small>RGGB · axis_edges_diagonal_texture</small><ul><li>主 PSNR · PSNR 必须严格大于 50 dB</li><li>B 通道 PSNR · PSNR 必须严格大于 50 dB</li><li>G 通道 PSNR · PSNR 必须严格大于 50 dB</li><li>R 通道 PSNR · PSNR 必须严格大于 50 dB</li></ul></li></ul></section>
+<section class="portfolio"><h2>开发集方案对照</h2><p class="note">原面积目标 34%。列表仅使用开发集。一次独立盲验只用于实际锁定候选。代表方案可包含未获预授权的候选。排序净值等于预测降幅减档位预留量。</p><dl class="details"><div><dt>严格代表</dt><dd><code>c001</code></dd></div><div><dt>面积达标中画质优选</dt><dd><code>c002</code></dd></div><div><dt>硬约束内最大预测降幅</dt><dd><code>c003</code></dd></div><div><dt>实际锁定</dt><dd><code>c003</code></dd></div></dl><p class="note">严格代表距原目标 3 个百分点。前沿边际变化（各步相对上一候选）。<span class='step'><code>c001 → c002</code> · +4 个百分点 · PSNR 变化 −0.376 dB</span><span class='step'><code>c002 → c003</code> · +7 个百分点 · PSNR 变化 −0.257 dB</span></p><p class="note">开发建议：若要满足原标准，可先修复 <code>c002</code>。达到 34% 仍有 1 个百分点的预测面积余量，最紧张的帧或通道需把平方误差和至少降低约 2.93%。修复后仍需逐帧、逐通道复测。</p><div class="scroll" tabindex="0" role="region" aria-label="开发集方案对照"><table role='table'><thead><tr><th scope='col'>方案与代表</th><th scope='col'>开发集判定</th><th scope='col'>最差 PSNR</th><th scope='col'>预测降幅</th><th scope='col'>排序净值</th><th scope='col'>限制或原因</th></tr></thead><tbody role='rowgroup'><tr role='row'><th scope='row' role='rowheader'><code>c001</code><small>档位 strict</small><small>严格代表</small><small>帕累托前沿</small></th><td data-label='开发集判定'><strong class="good">档位可选</strong><small>原标准通过</small></td><td data-label='最差 PSNR'><strong>50.2465619 dB</strong><small>G 通道 PSNR</small></td><td data-label='预测降幅'><strong>31%</strong><small>相对严格代表 0 个百分点</small></td><td data-label='排序净值'><strong>31%</strong><small>预留量 0 个百分点</small></td><td data-label='限制或原因'>—</td></tr><tr role='row'><th scope='row' role='rowheader'><code>c002</code><small>档位 near</small><small>面积达标中画质优选</small><small>帕累托前沿</small></th><td data-label='开发集判定'><strong class="good">档位可选</strong><small>放宽已获预授权</small><small>原标准未达</small></td><td data-label='最差 PSNR'><strong>49.8708215 dB</strong><small>G 通道 PSNR</small><small>低于原门槛 0.129178493 dB</small></td><td data-label='预测降幅'><strong>35%</strong><small>相对严格代表 +4 个百分点</small></td><td data-label='排序净值'><strong>32%</strong><small>预留量 3 个百分点</small></td><td data-label='限制或原因'>主 PSNR、B 通道 PSNR、G 通道 PSNR、R 通道 PSNR</td></tr><tr role='row'><th scope='row' role='rowheader'><code>c003</code><small>档位 stretch</small><small>硬约束内最大预测降幅</small><small>实际锁定</small><small>帕累托前沿</small></th><td data-label='开发集判定'><strong class="good">档位可选</strong><small>放宽已获预授权</small><small>原标准未达</small></td><td data-label='最差 PSNR'><strong>49.6142016 dB</strong><small>G 通道 PSNR</small><small>低于原门槛 0.385798397 dB</small></td><td data-label='预测降幅'><strong>42%</strong><small>相对严格代表 +11 个百分点</small></td><td data-label='排序净值'><strong>35%</strong><small>预留量 7 个百分点</small></td><td data-label='限制或原因'>主 PSNR、B 通道 PSNR、G 通道 PSNR、R 通道 PSNR</td></tr><tr role='row'><th scope='row' role='rowheader'><code>c004</code><small>档位 stretch</small></th><td data-label='开发集判定'><strong class="warn">档位不可选</strong><small>原标准未达</small></td><td data-label='最差 PSNR'><strong>49.6142016 dB</strong><small>G 通道 PSNR</small><small>低于原门槛 0.385798397 dB</small></td><td data-label='预测降幅'><strong>37%</strong><small>相对严格代表 +6 个百分点</small></td><td data-label='排序净值'><strong>30%</strong><small>预留量 7 个百分点</small></td><td data-label='限制或原因'>主 PSNR、B 通道 PSNR、G 通道 PSNR、R 通道 PSNR、预测降幅不足、被其他方案支配</td></tr><tr role='row'><th scope='row' role='rowheader'><code>c005</code><small>档位 stretch</small></th><td data-label='开发集判定'><strong class="bad">硬拒绝</strong><small>原标准未达</small></td><td data-label='最差 PSNR'><strong>91.4603512 dB</strong><small>B 通道 PSNR</small></td><td data-label='预测降幅'><strong>50%</strong><small>相对严格代表 +19 个百分点</small></td><td data-label='排序净值'><strong>43%</strong><small>预留量 7 个百分点</small></td><td data-label='限制或原因'>CFA 实采位置 · B（行 0／列 0）、CFA 实采位置 · G（行 0／列 0）、CFA 实采位置 · R（行 0／列 0）</td></tr></tbody></table></div></section>
+</main>
+</body>
+</html>

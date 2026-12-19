@@ -41,10 +41,19 @@ jobs:
           sudo apt-get install -y --no-install-recommends bubblewrap
       - name: Install the project and schema test dependencies
         run: |
-          python -m pip install -r requirements.txt 'jsonschema>=4,<5'
+          python -m pip install -r requirements.txt 'jsonschema>=4,<5' 'pytest>=8,<10'
           python -m pip check
       - name: Check that the checked-in ZIP matches the release sources
         run: python -m scripts.check_workflow_release --check-committed dist/ispopt-workflow.zip
+      - name: Verify and exercise the isolated Bayer overlay on the published runtime
+        run: |
+          python -m scripts.package_bayer_acceptance --check-committed
+          python -m pytest -q tests/test_package_bayer_acceptance.py
+          overlay_root="$(mktemp -d)"
+          unzip -q dist/ispopt-workflow.zip -d "$overlay_root"
+          unzip -q dist/ispopt-bayer-acceptance.zip -d "$overlay_root"
+          cd "$overlay_root/ispopt-workflow"
+          python -m pytest -q examples/bayer_acceptance
       - name: Cross-check the independent Bayer Green example against the C++ reference
         run: python -m benchmark.research_bayer_green --check
       - name: Require the native sandbox and verify the deterministic package
