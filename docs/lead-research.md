@@ -1,5 +1,7 @@
 # Astra 主导的跨 IP 算法研究平台
 
+[Workflow 4.0 离线研究与策略演进](research-v4.md)支持源码干预、数值原型、交接核对、迁移复验和可恢复的双组资格评估。[打开研究工作台](studio/research-v4-studio.html#research)。
+
 [打开工作台](studio/lead-research.html#research) · [看两轮研究示例](studio/lead-demo.html) · [下载可编辑图](diagrams/lead-research.mmd) · [MATF 项目清单](../examples/workflow/matf-lead-research.json) · [适配器契约](../ispopt/workflow/CONTRACT.md)
 
 **本模式在无外网的环境中运行。** 研究依据限于项目授权的源码、IQ、开发证据和本组实验记录。无需论文检索、联网安装或公共模型 API。部署前须准备好模型服务、工具链和 Python 依赖。

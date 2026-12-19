@@ -2,7 +2,15 @@
 
 启动前确定 CModel、IQ、可编辑范围、画质门槛、模型、预算和选择规则。启动后，AI 根据源码和开发实测提出结构改动，程序负责编译评测、反馈、锁定、独立盲验和打包。各轮无需人工选择父版本、放行候选或批准盲验。
 
-**[下载 Workflow 3.1 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+**[下载 Workflow 4.0 完整流程包](dist/ispopt-workflow.zip)** · [SHA-256](dist/ispopt-workflow.zip.sha256) · [发布验收记录](dist/verification.md) · [工程接入手册](docs/production-workflow.md) · [工业审查整改与验收矩阵](docs/industrial-acceptance.md)
+
+## 4.0 离线研究与策略演进
+
+[打开研究工作台与 DAG](docs/studio/research-v4-studio.html#research) · [逐项查看反例和工程修改](docs/studio/research-v4.html) · [接入手册](docs/research-v4.md) · [系统架构](docs/diagrams/research-v4-architecture.svg) · [流程图](docs/diagrams/research-v4.svg) · [MATF 双组模板](examples/workflow/matf-research-v4.json)
+
+主研可以在离线沙箱编写数值原型，对源码子图做干预，设计可证伪的模型，再把要改的节点和可选的原型交给工程模型。平台核对实际父图、候选改动和同父对照，区分整体成本变化与单项改动的收益。示例首轮候选成本下降，却改错了节点。第二轮修正后才有可比对照。
+
+启动前指定受信开发记录和独立评测工况。用 `python3 -m ispopt.workflow evolve cycle PLAN WORKSPACE` 完成历史回放、候选策略生成、目标 IP 复验与双组对照。合格后生成下一次可用的项目清单，证据不足时保留原有配置。运行真实本地适配器要在审查后显式传入信任选项。演示使用预写响应与合成读数，真实跨 IP 收益仍待独立验证。
 
 ## Astra 主导的离线研究
 

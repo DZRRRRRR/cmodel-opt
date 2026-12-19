@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "provider": "openai-compatible",
+  "isolation": "sandbox",
+  "sources": [
+    {
+      "run": "development/run-01",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "evaluations": [
+    {
+      "fallback": "qualification/ip-a/baseline.json"
+    },
+    {
+      "fallback": "qualification/ip-b/baseline.json"
+    }
+  ],
+  "activation": "active-research.json"
+}

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1200" height="956" viewBox="0 0 1200 956">
+<title id="title">离线研究平台的系统边界</title><desc id="desc">主研和直接组使用分开的上下文。开发证据可以回流，独立验收结果只用于交付决策与资格验证。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#59778c"/></marker>
+<marker id="return" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#00796c"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-weight:450}.bold{font-weight:680}.num{font-family:Menlo,Consolas,monospace;font-weight:600;letter-spacing:1px}</style>
+<rect width="1200" height="956" rx="15" fill="#f7f9fb"/>
+<text x="48" y="53" font-size="29" text-anchor="start" fill="#0d2f46" class="bold">离线研究平台的系统边界</text>
+<text x="48" y="87" font-size="16" text-anchor="start" fill="#50697a" class="">主研和直接组使用分开的上下文。开发证据可以回流，独立验收结果只用于交付决策与资格验证。</text>
+<text x="1150" y="51" font-size="15" text-anchor="end" fill="#00796c" class="num">WORKFLOW   /   4.0</text>
+<rect x="48" y="115" width="1104" height="86" rx="14" stroke="#12384f" fill="#12384f"/>
+<text x="600.0" y="149" font-size="19" text-anchor="middle" fill="#ffffff" class="bold">项目方提供可复现的输入和本地部署</text>
+<text x="600.0" y="177" font-size="15" text-anchor="middle" fill="#d5e7ef" class="">原版、IQ、开发数据、独立验收集、模型接入、可信适配器和质量约束</text>
+<text x="51" y="252" font-size="18" text-anchor="start" fill="#006653" class="bold">A   研究组私有区</text>
+<path d="M223 201V223" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="428" y="252" font-size="18" text-anchor="start" fill="#12384f" class="bold">B   工程与测量</text>
+<path d="M600 201V223" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="805" y="252" font-size="18" text-anchor="start" fill="#12384f" class="bold">C   证据及后续策略</text>
+<path d="M977 201V223" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="274" width="350" height="99" rx="14" stroke="#9acbbb" fill="#e1f4ed"/>
+<text x="223.0" y="308" font-size="19" text-anchor="middle" fill="#006653" class="bold">主研决策与独立质疑</text>
+<text x="223.0" y="336" font-size="15" text-anchor="middle" fill="#39576a" class="">原理、数学模型、假设、反例</text>
+<text x="223.0" y="359" font-size="15" text-anchor="middle" fill="#39576a" class="">主研按证据自主选下一步</text>
+<rect x="48" y="419" width="350" height="99" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="223.0" y="453" font-size="19" text-anchor="middle" fill="#143b55" class="bold">离线实验室</text>
+<text x="223.0" y="481" font-size="15" text-anchor="middle" fill="#39576a" class="">有界整数解释器、跨节点干预</text>
+<text x="223.0" y="504" font-size="15" text-anchor="middle" fill="#39576a" class="">独立沙箱中的数值程序</text>
+<rect x="48" y="564" width="350" height="99" rx="14" stroke="#9acbbb" fill="#e1f4ed"/>
+<text x="223.0" y="598" font-size="19" text-anchor="middle" fill="#006653" class="bold">经验库与迁移验证</text>
+<text x="223.0" y="626" font-size="15" text-anchor="middle" fill="#39576a" class="">按别名和端口数量初筛</text>
+<text x="223.0" y="649" font-size="15" text-anchor="middle" fill="#39576a" class="">目标图、绑定与输入域重新测量</text>
+<rect x="48" y="709" width="350" height="114" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="223.0" y="743" font-size="19" text-anchor="middle" fill="#143b55" class="bold">离线运行边界</text>
+<text x="223.0" y="771" font-size="15" text-anchor="middle" fill="#39576a" class="">可信本机命令或受控内网服务</text>
+<text x="223.0" y="794" font-size="15" text-anchor="middle" fill="#39576a" class="">主机负责出口策略</text>
+<text x="223.0" y="817" font-size="15" text-anchor="middle" fill="#39576a" class="">数值进程禁止访问网络</text>
+<rect x="425" y="274" width="350" height="99" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="600.0" y="308" font-size="19" text-anchor="middle" fill="#143b55" class="bold">工程模型分组执行</text>
+<text x="600.0" y="336" font-size="15" text-anchor="middle" fill="#39576a" class="">系统组收到研究交接</text>
+<text x="600.0" y="359" font-size="15" text-anchor="middle" fill="#39576a" class="">直接组只见中立开发上下文</text>
+<rect x="425" y="419" width="350" height="99" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="600.0" y="453" font-size="19" text-anchor="middle" fill="#143b55" class="bold">可信适配器与成本接口</text>
+<text x="600.0" y="481" font-size="15" text-anchor="middle" fill="#39576a" class="">验证候选、开发画质、资源分项</text>
+<text x="600.0" y="504" font-size="15" text-anchor="middle" fill="#39576a" class="">同轮、同父图、对照外改动一致</text>
+<rect x="425" y="564" width="350" height="99" rx="14" stroke="#9acbbb" fill="#e1f4ed"/>
+<text x="600.0" y="598" font-size="19" text-anchor="middle" fill="#006653" class="bold">实现核对与开发反馈</text>
+<text x="600.0" y="626" font-size="15" text-anchor="middle" fill="#39576a" class="">核对图改动、原型输出和预测</text>
+<text x="600.0" y="649" font-size="15" text-anchor="middle" fill="#39576a" class="">将本组结果返回下一轮主研</text>
+<rect x="425" y="709" width="350" height="114" rx="14" stroke="#ebca93" fill="#fff3df"/>
+<text x="600.0" y="743" font-size="19" text-anchor="middle" fill="#884d1e" class="bold">锁定后独立验收</text>
+<text x="600.0" y="771" font-size="15" text-anchor="middle" fill="#39576a" class="">独立数据仅在验收阶段使用</text>
+<text x="600.0" y="794" font-size="15" text-anchor="middle" fill="#39576a" class="">根据质量线保留候选或回退</text>
+<text x="600.0" y="817" font-size="15" text-anchor="middle" fill="#39576a" class="">验收结果不进入模型上下文</text>
+<rect x="802" y="274" width="350" height="99" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="977.0" y="308" font-size="19" text-anchor="middle" fill="#143b55" class="bold">私有记录和开发账本</text>
+<text x="977.0" y="336" font-size="15" text-anchor="middle" fill="#39576a" class="">源图与代码、反例、实际读数</text>
+<text x="977.0" y="359" font-size="15" text-anchor="middle" fill="#39576a" class="">研究动作及开发轮次均有摘要</text>
+<rect x="802" y="419" width="350" height="99" rx="14" stroke="#9acbbb" fill="#e1f4ed"/>
+<text x="977.0" y="453" font-size="19" text-anchor="middle" fill="#006653" class="bold">按旧记录重放决策</text>
+<text x="977.0" y="481" font-size="15" text-anchor="middle" fill="#39576a" class="">逐组只看已完成的历史前缀</text>
+<text x="977.0" y="504" font-size="15" text-anchor="middle" fill="#39576a" class="">形成候选策略与固定版本经验库</text>
+<rect x="802" y="564" width="350" height="99" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="977.0" y="598" font-size="19" text-anchor="middle" fill="#143b55" class="bold">独立对照与发布门槛</text>
+<text x="977.0" y="626" font-size="15" text-anchor="middle" fill="#39576a" class="">配对交付、跨模块覆盖、置信区间</text>
+<text x="977.0" y="649" font-size="15" text-anchor="middle" fill="#39576a" class="">晋级、回退或阻断</text>
+<rect x="802" y="709" width="350" height="114" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="977.0" y="743" font-size="19" text-anchor="middle" fill="#143b55" class="bold">脱敏交付与工作台</text>
+<text x="977.0" y="771" font-size="15" text-anchor="middle" fill="#39576a" class="">只公开许可字段和证据关系</text>
+<text x="977.0" y="794" font-size="15" text-anchor="middle" fill="#39576a" class="">离线校验摘要、追踪 DAG</text>
+<text x="977.0" y="817" font-size="15" text-anchor="middle" fill="#39576a" class="">本机私有复盘可查具体改动</text>
+<path d="M398 324H425" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M223 373V419" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M223 564V518" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M600 373V419" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M600 518V564" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M600 663V709" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M977 373V419" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M977 518V564" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M775 766H802" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M977 709V663" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M425 615H411V397H223V373" fill="none" stroke="#00796c" stroke-width="2" marker-end="url(#return)"/>
+<path d="M775 615H789V324H802" fill="none" stroke="#00796c" stroke-width="2" marker-end="url(#return)"/>
+<path d="M802 469H796V687H223V663" fill="none" stroke="#00796c" stroke-width="2" marker-end="url(#return)"/>
+<rect x="48" y="856" width="1104" height="67" rx="14" stroke="#d9e4eb" fill="#e6edf3"/>
+<text x="600" y="896" font-size="16" text-anchor="middle" fill="#23465b" class="bold">实验室只验证声明域内的局部行为。真实画质、资源代价和跨 IP 收益分别由开发评测、独立验收与资格矩阵确认。</text>
+</svg>

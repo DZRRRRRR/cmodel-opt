@@ -1,0 +1,43 @@
+flowchart LR
+  subgraph trusted["离线部署与授权"]
+    cfg["项目清单和受控环境<br/>模型部署、适配器、质量规则、预算"]
+    source["原始 CModel 图、IQ 和开发输入"]
+    secret["隔离的独立验收数据"]
+  end
+  subgraph research["研究组私有工作区"]
+    lab["主研决策与行动记录"]
+    tools["有界整数解释器与跨节点干预"]
+    science["独立进程中的数值原型<br/>Seatbelt 或 bubblewrap"]
+    review["独立质疑"]
+    library["摘要固定的本地经验库"]
+  end
+  subgraph execution["同预算工程评测"]
+    sys["系统组工程模型"]
+    direct["直接组工程模型"]
+    adapter["同一可信适配器和资源接口"]
+    feedback["实际父图、候选及配对对照"]
+    audit["锁定后独立验收"]
+  end
+  subgraph evidence["交付与策略演进"]
+    private["私有研究记录及开发账本"]
+    public["脱敏交付包与 DAG"]
+    replay["经摘要核验的历史前缀回放"]
+    qualify["独立资格矩阵和启用清单"]
+  end
+  cfg --> lab & adapter
+  source --> lab & direct & sys
+  lab <--> tools & science & review
+  library -->|目标 IP 重新验证| lab
+  lab -->|交接契约| sys
+  sys & direct --> adapter
+  adapter --> feedback -->|本组开发反馈| lab
+  adapter --> audit
+  secret --> audit
+  feedback --> private
+  lab --> private
+  audit --> public
+  private -->|仅开发证据| replay
+  public -->|校验身份| replay
+  replay --> library
+  replay -->|候选配置| qualify
+  public -->|独立对照交付| qualify

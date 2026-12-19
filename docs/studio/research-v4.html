@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跨节点研究与工程归因</title>
+<style>
+:root{color-scheme:light;--ink:#172e28;--muted:#415e55;--line:#c5d6cc;--paper:#f1f6ef;--accent:#29604c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+main{max-width:69rem;margin:auto;padding:clamp(1rem,4vw,3rem)}header{margin-bottom:1.2rem}
+h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1.1;margin:.3rem 0 .7rem}h2{font-size:1.22rem;margin:0}
+p{margin:.4rem 0;color:var(--muted)}a{color:var(--accent);text-underline-offset:.2em}
+nav{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin-top:.8rem}
+article{padding:1rem 1.15rem;background:white;border:1px solid var(--line);border-radius:.65rem;margin:.9rem 0}
+.scope{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.75rem}
+.scope div{padding:.6rem .8rem;background:var(--paper);border-left:3px solid var(--accent)}.scope p{margin:0}
+.table{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;margin:.7rem 0}
+th,td{vertical-align:top;padding:.5rem .55rem;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th[scope=col]{white-space:nowrap}tr:target{background:var(--paper)}code{overflow-wrap:anywhere}
+ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.55rem;padding:0;list-style:none}
+li{padding:.45rem .6rem;background:var(--paper);border:1px solid var(--line)}li small{display:block;color:var(--muted)}
+</style></head><body><main>
+<header><h1>局部原理成立后，工程是否实现了它？</h1>
+<p>这是固定公开数值夹具的离线演示。主研、独立评审和工程响应来自本地预写脚本。开发质量和成本代理读数由合成适配器预设。</p>
+<nav aria-label="页面导航"><a href="#intervention">跨节点干预</a><a href="#science">科学试验</a><a href="#engineering">工程归因</a><a href="#library">研究经验</a><a href="#actions">行动记录</a></nav></header>
+<article id="intervention"><h2>固定中间值，测量它对下游输出的影响</h2>
+<p>原图依次算出 <code>gain = 3x</code>、<code>phase = ⌊(gain + 1)/4⌋</code>，再将 phase 与 y 的整数商相加。两个边界输入各取 0 至 15。干预将 gain 固定为 0，y 保持不变。效应为干预后减干预前，单位是观察节点的整数输出单位。</p>
+<div class="scope"><div><strong>建模子集</strong><p>192 点，最大效应绝对残差 0</p></div><div><strong>挑战子集</strong><p>64 点，最大效应绝对残差 0</p></div></div>
+<p>两个子集来自同一声明输入域且互不重合。挑战点示例中，干预前为 11、干预后为 0，预测效应 -11。</p></article>
+<article id="science"><h2>局部残差区分了两种舍入方法</h2>
+<p>原版 point 的局部输入是 phase 和 y。试验 <a href="#r1a2">r1a2</a> 增加半入偏置，修订 <a href="#r1a3">r1a3</a> 恢复原版的截断。同域修复 96 点，新增超差 0 点。下表覆盖该节点的声明输入域。</p>
+<div class="table"><table><thead><tr><th scope="col">行动</th><th scope="col">结果</th><th scope="col">输入点</th><th scope="col">残差均值</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">超差</th></tr></thead><tbody><tr id="r1a2"><th scope="row">r1a2</th><td>发现反例</td><td>192</td><td>0.5</td><td>0.5</td><td>0.707107</td><td>96</td></tr><tr id="r1a3"><th scope="row">r1a3</th><td>局部检查支持</td><td>192</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr id="r2a1"><th scope="row">r2a1</th><td>局部检查支持</td><td>192</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></div></article>
+<article id="engineering"><h2>交接后核对实际图与配对对照</h2>
+<p>交接要求修改 point 的算式。首轮主候选实际改了 gain。第二轮收到结构核对的读数后重新验证原型，再将修改落实到 point。总代价代理变化以实际父图为基准，相对对照读数来自同轮、同父图且共用其他改动的候选。</p>
+<div class="table"><table><thead><tr><th scope="col">工程候选</th><th scope="col">结构归因</th><th scope="col">原型核对</th><th scope="col">总代价代理变化</th></tr></thead><tbody><tr><th scope="row">第 1 轮 · c001</th><td>候选偏离交接结构<br>point 未见修改</td><td>声明域内原型与候选一致</td><td>-15<br>本条未提供配对对照读数</td></tr><tr><th scope="row">第 1 轮 · c002</th><td>候选偏离交接结构<br>point 未见修改</td><td>声明域内原型与候选一致</td><td>-12<br>本条未提供配对对照读数</td></tr><tr><th scope="row">第 2 轮 · c003</th><td>候选符合交接结构<br>point 已修改</td><td>声明域内原型与候选一致</td><td>-38<br>配对对照 c004，相对对照 -20</td></tr><tr><th scope="row">第 2 轮 · c004</th><td>配对对照（用于 c003）<br>point 未见修改</td><td>声明域内原型与候选一致</td><td>-18<br>本条未提供配对对照读数</td></tr></tbody></table></div>
+<p>固定夹具交付验证通过。直接组最终代理读数 88，研究组 62。这些预设读数用于验证工作流。局部输入域的结果和合成验收分别记录。</p></article>
+<article id="library"><h2>从已验收记录编排下一轮研究</h2>
+<p>库提案从可信摘要核验后的历史生成了 3 条经验。回放覆盖 2 轮，其中 1 轮观察到可供排序的失败类型。优先策略 <code>mechanism_first</code> 的排序代理为 1。这衡量策略能否优先调查后来出现的问题。新策略的效果仍需独立验证。</p></article>
+<article id="actions"><h2>行动记录</h2><ol><li><code>r1a1</code> 跨节点干预 · 局部检查支持<small></small></li><li><code>r1a2</code> 科学试验 · 发现反例<small>引用 r1a1</small></li><li><code>r1a3</code> 科学试验 · 局部检查支持<small>引用 r1a2</small></li><li><code>r1a4</code> 请求独立评审 · 已请求评审<small>引用 r1a3</small></li><li><code>r1a5</code> 独立评审 · 评审支持<small>引用 r1a4</small></li><li><code>r1a6</code> 提交工程试验 · 已交接<small>引用 r1a3</small></li><li><code>r2a1</code> 科学试验 · 局部检查支持<small>引用 r1a3、r1a5</small></li><li><code>r2a2</code> 提交工程试验 · 已交接<small>引用 r2a1</small></li></ol></article>
+</main></body></html>

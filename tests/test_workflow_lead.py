@@ -243,7 +243,10 @@ class LeadTests(unittest.TestCase):
                             (lead_value, reviewer_value, engineering_value, "shared"),
                         )
                     )
-                    assert set(identity) == {"kind", "fingerprint"}
+                    expected = {"kind", "fingerprint"}
+                    if role is not None:
+                        expected.add("strategyFingerprint")
+                    assert set(identity) == expected
 
     def test_doctor_requires_separate_role_config_and_reports_only_fingerprints(self):
         temp = TemporaryDirectory()
@@ -279,7 +282,7 @@ class LeadTests(unittest.TestCase):
             assert ready["project"]["leadResearch"]["providers"] == frozen["providers"]
             assert set(frozen["providers"]) == {"lead", "reviewer"}
             for identity in frozen["providers"].values():
-                assert set(identity) == {"kind", "fingerprint"}
+                assert set(identity) == {"kind", "fingerprint", "strategyFingerprint"}
             assert "invalid_research_provider" not in {
                 item["code"] for item in ready["blockers"]
             }

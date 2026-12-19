@@ -89,6 +89,39 @@ test("shows program experiments and safe scope on both research and run evidence
   assert.doesNotMatch(study.textContent,/privateProgram|privateWitness|privateComment|hiddenSource/);
 });
 
+test("labels v2 actions with only public research evidence in both panels", () => {
+  const {render,evidence,nodes} = fixture();
+  const cases = [
+    ["intervene","graph_exhaustive","跨节点干预","声明边界输入域穷举"],
+    ["intervene","graph_sampled","跨节点干预","声明边界输入域抽样"],
+    ["science","source_exhaustive","科学试验","穷举逐点检查"],
+    ["transfer","development_trace","复验跨项目经验","授权开发样本"],
+  ];
+  const steps = cases.map(([action,source],i) => ({
+    action,source,role:"lead",id:"r1a" + (i+1),index:i+1,status:"supported",checked:32,
+    model:{coefficient:"privateModel"},witness:{value:"privateWitness"}
+  }));
+  const nodesForRun = steps.map(step => ({
+    nodeId:"N4/demo/r1/lead/" + step.index,stage:"N4",group:"demo",status:"passed",
+    artifacts:{round:1,step,hash:"ab".repeat(32),privateMetadata:"cd".repeat(32)}
+  }));
+  const group = {id:"demo",attempts:[]};
+  const project = {evidence:{version:1,runId:"demo",nodes:nodesForRun}};
+  render({group,leadResearch:[{round:1,stop:"abstained",steps}],leadRunRecords:evidence.leadRecords(project,group),
+    onRunRecord:id => evidence.openNode({project,group},id)});
+  const study = nodes.get("research-body");
+  const trace = nodes.get("run-evidence-body");
+  for (const [i,[,,action,scope]] of cases.entries()) {
+    assert.match(study.textContent,new RegExp(action + ".*" + scope));
+    study.querySelectorAll("button")[i].onclick();
+    assert.match(trace.textContent,new RegExp("N4 · r1a" + (i+1) + " · 主研 · " + action));
+    assert.match(trace.textContent,new RegExp(scope));
+    assert.doesNotMatch(trace.textContent,/privateModel|privateWitness|privateMetadata/);
+  }
+  assert.match(study.textContent,/显式边界输入在干预前后保持固定/);
+  assert.doesNotMatch(study.textContent,/privateModel|privateWitness/);
+});
+
 test("links lead research branches and cross-round revisions without disclosing private records", () => {
   const {render,nodes} = fixture();
   const call = (id,index,role,action,status,parents = [],reading = {}) => ({

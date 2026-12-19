@@ -741,6 +741,8 @@ def _snapshot(run, root):
 
         lab = lead_reports(journal)
         for row in groups:
+            if row["id"] not in lab:
+                continue
             row["leadResearch"] = [
                 {
                     "round": r["round"],

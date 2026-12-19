@@ -838,7 +838,8 @@ const StudioResearch = (() => {
 
   const leadRoles = {lead:"主研",reviewer:"独立评审"};
   const leadActions = {
-    hypothesis:"提出假设",test:"检验假设",probe:"运行探针",program:"程序实验",review:"请求评审",critique:"评审意见",
+    hypothesis:"提出假设",test:"检验假设",probe:"运行探针",program:"程序实验",science:"科学试验",
+    intervene:"跨节点干预",transfer:"复验跨项目经验",review:"请求评审",critique:"评审意见",
     handoff:"提交工程试验",abstain:"停止并暂不提交",unknown:"行动未识别"
   };
   const leadOutcomes = {
@@ -860,6 +861,10 @@ const StudioResearch = (() => {
     source_sampled:"原始节点声明的有界输入域 · 抽样逐点检查",
     development_trace:"授权开发样本 · 逐点检查"
   };
+  const interventionSources = {
+    graph_exhaustive:"原图局部子图 · 声明边界输入域穷举",
+    graph_sampled:"原图局部子图 · 声明边界输入域抽样"
+  };
   const leadId = value => typeof value === "string" && /^r[1-9]\d{0,8}a[1-9]\d{0,8}$/.test(value) ? value : null;
 
   function describeLeadStep(raw) {
@@ -869,14 +874,19 @@ const StudioResearch = (() => {
     const action = label(leadActions,step.action);
     const outcome = label(leadOutcomes,step.status);
     if (!id || !role || !action || !outcome || !Number.isSafeInteger(step.index) || step.index < 1) return null;
-    const program = step.action === "program";
+    const program = ["program","science","transfer"].includes(step.action);
+    const intervention = step.action === "intervene";
+    const sources = intervention ? interventionSources : program ? programSources : leadSources;
+    const availableScope = intervention
+      ? "覆盖同尺度、零偏移的局部计算链。显式边界输入在干预前后保持固定。"
+      : "结论限于所示输入范围，整图等价性仍需验证。";
     return {
       id,role,action,outcome,
       parents:[...new Set(asList(step.parents,100).map(leadId).filter(parent => parent && parent !== id))],
-      source:program ? label(programSources,step.source) ?? "检查范围未记录" : label(leadSources,step.source),
-      scopeNote:program ? (step.status === "unavailable"
+      source:label(sources,step.source) ?? (program || intervention ? "检查范围未记录" : null),
+      scopeNote:program || intervention ? (step.status === "unavailable"
         ? "可引用本次行动，修正后重试。"
-        : "结论限于所示输入范围，整图等价性仍需验证。") : null,
+        : availableScope) : null,
       checked:Number.isSafeInteger(step.checked) && step.checked >= 0 ? number(step.checked) : null
     };
   }

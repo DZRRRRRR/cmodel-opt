@@ -1,0 +1,31 @@
+flowchart TD
+  Owner["一次冻结原版、IQ、开发与独立数据、质量线、成本接口、模型和预算"]
+  Lead["Astra 从原始图解释意图<br/>提出竞争原理和可推翻的预测"]
+  Test["按疑点选工具<br/>干预、整数实验、数值原型、迁移复验、独立质疑"]
+  Result{"局部证据是否支持工程实验？"}
+  Stop["放弃交接并保留记录"]
+  Spec["声明父图相对改动、风险、验证方法<br/>可附原型和成本预测"]
+  Sol["Sol 实现候选与同父对照"]
+  Score["适配器测开发画质和资源分项<br/>核对实际改动、原型、对照及预测偏差"]
+  Lock["开发结束后锁定<br/>单次独立验收，保留或回退"]
+  Pin["核验交付摘要、研究记录与开发轮次封存"]
+  Map["仅用开发记录分组回放<br/>原型及反例入库，导出候选策略"]
+  Compare["候选与回退策略分别对比 direct<br/>按工况冻结，记录额外研究调用"]
+  Gate{"独立资格矩阵"}
+  Block["回退策略未合格<br/>不生成启用清单"]
+  Back["仅回退合格<br/>导出回退清单"]
+  Promote["两者均合格<br/>导出候选清单"]
+  Owner --> Lead --> Test --> Result
+  Result -->|修正模型或改换机制| Lead
+  Result -->|无可用路线| Stop
+  Result -->|可以验证| Spec --> Sol --> Score
+  Score -->|下一轮只取本组已完成开发证据| Lead
+  Score --> Lock
+  Lock -->|仅校验交付身份| Pin
+  Score -->|封存开发证据| Pin
+  Pin --> Map --> Compare --> Gate
+  Gate --> Block
+  Gate --> Back
+  Gate --> Promote
+  Back -->|新项目| Owner
+  Promote -->|新项目| Owner

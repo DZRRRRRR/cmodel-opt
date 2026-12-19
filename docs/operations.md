@@ -1,5 +1,7 @@
 # ISP 自主优化接入和运行
 
+[Workflow 4.0 离线研究与策略演进](research-v4.md)支持源码干预、数值原型、交接核对、迁移复验和可恢复的双组资格评估。[打开研究工作台](studio/research-v4-studio.html#research)。
+
 在仓库或解压后的工作流目录执行 CLI。项目清单和资产可以放在单独目录，资产路径相对于该清单解析。使用 macOS 或 Linux 和 Python 3.10+。本机评估器的依赖由所选项目决定。内置 MATF 和点核夹具需要 `clang++`，并按发行包的 `requirements.txt` 安装 Python 依赖。
 
 ## 建立本机项目

@@ -33,7 +33,14 @@ from .runtime import (
     utc_now,
     validate_lineage,
 )
-from .project import Project, digest
+from .project import (
+    Project,
+    STRATEGY_SOURCES,
+    digest,
+    lead_strategy_hash,
+    strategy_hash,
+    strategy_implementation_hash,
+)
 from . import assurance
 from .semantics import semantic_profile, validate_profile
 from .worker import WorkerError
@@ -75,6 +82,12 @@ RUNTIME = (
     "lab_probe.py",
     "lab_program.py",
     "lab_experiment.py",
+    "science.py",
+    "science_worker.py",
+    "intervention.py",
+    "attribution.py",
+    "research_memory.py",
+    "strategy_replay.py",
     "investigation.py",
     "investigation_evidence.py",
     "research_agenda.py",
@@ -197,9 +210,16 @@ def _execution_policy(mode, timeout):
     return {"mode": mode, "timeoutSeconds": timeout}
 
 
-def _frozen_identity(meta, first, runtime):
+def _frozen_identity(meta, first, runtime, research_card=None):
     # Keys in sources are engine-defined roles, never local asset names.
     sources = meta["sources"]
+    implementation = strategy_implementation_hash(
+        meta["config"], {**sources, **runtime}
+    )
+    bind_research = research_card is not None and all(
+        "strategyFingerprint" in identity
+        for identity in research_card["providers"].values()
+    )
     return {
         "sources": {
             role: sources[role]
@@ -218,19 +238,10 @@ def _frozen_identity(meta, first, runtime):
         "baselineEvidenceHash": fingerprint(first["baseline"]),
         "objectiveHash": fingerprint(first["objective"]),
         "evaluatorHash": fingerprint(first["identity"]),
-        "strategyHash": fingerprint(
-            [
-                meta["config"]["strategy"],
-                {k: v for k, v in sources.items() if k.startswith("planner:")},
-                runtime["guidance.py"],
-                runtime["learning.py"],
-                runtime["semantics.py"],
-                runtime["hypothesis.py"],
-                runtime["assurance.py"],
-                runtime["model_context.py"],
-                runtime["runtime.py"],
-            ]
-        ),
+        "strategyHash": lead_strategy_hash(implementation, research_card)
+        if bind_research
+        else implementation,
+        **({"strategyImplementationHash": implementation} if bind_research else {}),
         "workerHash": runtime["workerIdentity"],
         "holdoutCommitment": meta["commitment"],
     }
@@ -282,11 +293,33 @@ def _provider(kind, *, role=None, offline=False):
                         assets[str(path)] = digest(path)
                         break
         identity = [provider.argv, str(Path.cwd()), assets, provider.timeout]
+        if role:
+            arguments = []
+            for arg in provider.argv[1:]:
+                path = Path(arg)
+                if (file_digest := assets.get(str(path.resolve()))) is not None:
+                    arguments.append(["file", file_digest])
+                elif path.is_absolute() or path.is_dir():
+                    arguments.append(["path"])
+                else:
+                    arguments.append(["argument", arg])
+            strategy_identity = [
+                kind,
+                assets[str(executable)],
+                arguments,
+                sorted(assets.values()),
+                provider.timeout,
+            ]
         provider.argv = (str(executable), *provider.argv[1:])
     else:
         # Never persist credential material or raw endpoint configuration.
         identity = [provider.url, provider.model, provider.timeout]
-    return provider, {"kind": kind, "fingerprint": fingerprint(identity)}
+        strategy_identity = [kind, provider.model, provider.timeout]
+    return provider, {
+        "kind": kind,
+        "fingerprint": fingerprint(identity),
+        **({"strategyFingerprint": fingerprint(strategy_identity)} if role else {}),
+    }
 
 
 def _role_identities(config):
@@ -294,6 +327,28 @@ def _role_identities(config):
         role: _provider(config[role], role=role)[1]
         for role in ("lead", "reviewer")
         if role in config
+    }
+
+
+def preview_identity(project: Project, provider_kind: str):
+    """Resolve promotion identities without loading the adapter or sending a request."""
+    lead = project.config.get("leadResearch")
+    _, engineering = _provider(provider_kind, offline=lead is not None)
+    folder = Path(__file__).parent
+    sources = {
+        **project.frozen(),
+        **{key: digest(folder / key) for key in STRATEGY_SOURCES},
+    }
+    if lead is not None:
+        sources.update(
+            {
+                f"research-provider:{role}": identity["strategyFingerprint"]
+                for role, identity in _role_identities(lead).items()
+            }
+        )
+    return {
+        "strategyHash": strategy_hash(project.config, sources),
+        "providerFingerprint": engineering["fingerprint"],
     }
 
 
@@ -339,6 +394,11 @@ def _task_card(run, manifest, identity, runtime, policy, role_identities=None):
     from .foundation import policy_card as deep_policy
 
     config = manifest["config"]
+    research_card = (
+        _research_card(config["leadResearch"], role_identities)
+        if "leadResearch" in config
+        else None
+    )
     group = manifest["groups"][0]["id"]
     first = read_json(run / "groups" / group / "state.json")
     objective = first["objective"]
@@ -384,13 +444,9 @@ def _task_card(run, manifest, identity, runtime, policy, role_identities=None):
             if "deepResearch" in config
             else {}
         ),
-        **(
-            {"leadResearch": _research_card(config["leadResearch"], role_identities)}
-            if "leadResearch" in config
-            else {}
-        ),
+        **({"leadResearch": research_card} if research_card is not None else {}),
         "provider": identity,
-        "identity": _frozen_identity(manifest, first, runtime),
+        "identity": _frozen_identity(manifest, first, runtime, research_card),
         "qualification": qualification,
         "assurance": controls,
         **(
@@ -892,7 +948,12 @@ def _verify_round_origins(run, journal, metadata):
             ledger["holdout_commitment"] != metadata["commitment"]
             or ledger["limits"]
             != {k: metadata["config"]["budget"][k] for k in ("rounds", "batch")}
-            or _frozen_identity(metadata, ledger, state["runtime"])
+            or _frozen_identity(
+                metadata,
+                ledger,
+                state["runtime"],
+                state["taskCard"].get("leadResearch"),
+            )
             != state["taskCard"]["identity"]
         ):
             raise Blocked("group_identity_changed")

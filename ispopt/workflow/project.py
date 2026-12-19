@@ -22,6 +22,76 @@ STRATEGIES = {
     "planner-b": "benchmark.explore_ab.planner_b",
     "planner-c": "benchmark.explore_ab.planner_c",
 }
+STRATEGY_SOURCES = (
+    "guidance.py",
+    "learning.py",
+    "semantics.py",
+    "hypothesis.py",
+    "assurance.py",
+    "model_context.py",
+    "runtime.py",
+)
+
+
+def strategy_implementation_hash(config, sources):
+    return fingerprint(
+        [
+            config["strategy"],
+            {
+                key: value
+                for key, value in sources.items()
+                if key.startswith("planner:")
+            },
+            *(sources[key] for key in STRATEGY_SOURCES),
+        ]
+    )
+
+
+def lead_strategy_hash(implementation, research_card):
+    """Bind search policy to portable role identities, leaving the brief per project."""
+    return fingerprint(
+        [
+            implementation,
+            {
+                "version": research_card["version"],
+                "maxActionsPerRound": research_card["maxActionsPerRound"],
+                "developmentProbes": research_card.get("developmentProbes", False),
+                "policy": research_card.get("policy", "adaptive"),
+                "libraryHash": research_card.get("libraryHash"),
+                "providers": {
+                    role: {
+                        "kind": identity["kind"],
+                        "strategyFingerprint": identity.get("strategyFingerprint"),
+                    }
+                    for role, identity in research_card["providers"].items()
+                },
+            },
+        ]
+    )
+
+
+def strategy_hash(config, sources):
+    """Compute a release policy identity from planner, runtime and portable role digests.
+
+    Role digests use research-provider:<role> keys. Project assets and local paths
+    have separate evidence identities and are intentionally outside this hash.
+    """
+    implementation = strategy_implementation_hash(config, sources)
+    if "leadResearch" not in config:
+        return implementation
+    from .lead import policy_card
+
+    lead = policy_card(config["leadResearch"])
+    lead["providers"] = {
+        role: {
+            "kind": kind,
+            "strategyFingerprint": sources.get(f"research-provider:{role}"),
+        }
+        for role, kind in lead["providers"].items()
+    }
+    return lead_strategy_hash(implementation, lead)
+
+
 MATF_ASSETS = {
     "original": "benchmark/matf_arch/original.json",
     "iq": "benchmark/matf/pipeline.py",
@@ -160,12 +230,11 @@ class Project:
             from .lead import policy_card
 
             if (
-                config["mode"] != "single"
-                or self.strategy != "research"
+                self.strategy != "research"
                 or {"prestudy", "deepResearch"} & config.keys()
             ):
                 raise ValueError(
-                    "leadResearch requires a standalone managed research project"
+                    "leadResearch requires a managed research project without other research modes"
                 )
             policy_card(config["leadResearch"])
         if not isinstance(self.adapter_spec, str):
@@ -196,6 +265,17 @@ class Project:
 
     def frozen(self):
         paths = dict(self.paths)
+        library = self.config.get("leadResearch", {}).get("library")
+        if library:
+            from .research_memory import load
+
+            path = owner_file(self.directory, library["path"])
+            if any(path.samefile(asset) for asset in self.paths.values()):
+                raise ValueError(
+                    "research library must be separate from evaluator assets"
+                )
+            load(self.directory, library)
+            paths["lead:library"] = path
         paths.update({f"core:{file}": ROOT / file for file in CORE_FILES})
         if self.strategy != "direct":
             released = STRATEGIES["released"]
@@ -220,6 +300,12 @@ class Project:
                         "lab_probe",
                         "lab_program",
                         "lab_experiment",
+                        "science",
+                        "science_worker",
+                        "intervention",
+                        "attribution",
+                        "research_memory",
+                        "strategy_replay",
                         "theory",
                         "theory_check",
                         "prestudy",
@@ -269,6 +355,18 @@ class Project:
             hashes[role] = seen[path]
         if self.strategy == "research":
             hashes["planner:parser"] = _parser_identity()
+        if self.config.get("leadResearch", {}).get("version") == 2:
+            from importlib.metadata import PackageNotFoundError, version
+
+            try:
+                numpy_version = version("numpy")
+            except PackageNotFoundError:
+                numpy_version = None
+            hashes["planner:numericalRuntime"] = fingerprint(
+                [sys.version_info[:3], numpy_version]
+            )
+        if library and hashes["lead:library"] != library["sha256"]:
+            raise ValueError("research library changed while freezing")
         self._frozen_assets = {role: hashes[role] for role in self.paths}
         return hashes
 

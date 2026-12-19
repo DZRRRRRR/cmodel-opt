@@ -219,6 +219,19 @@ def _load_evidence(ref, directory, spec):
         or card["provider"]["fingerprint"] != spec["providerFingerprint"].lower()
     ):
         return None, "strategy_or_provider_mismatch"
+    if lead := card.get("leadResearch"):
+        from .project import lead_strategy_hash
+
+        implementation = identity.get("strategyImplementationHash")
+        if (
+            not _digest(implementation)
+            or not all(
+                _digest(role.get("strategyFingerprint"))
+                for role in lead["providers"].values()
+            )
+            or identity["strategyHash"] != lead_strategy_hash(implementation, lead)
+        ):
+            return None, "strategy_or_provider_mismatch"
     profile = qualification_profile({"qualification": card.get("qualification")})
     if profile is None:
         return None, "qualification_profile_missing"
@@ -341,6 +354,11 @@ def _bundle(evidence):
     profile, delivery, card, summary, nodes = evidence
     trace = nodes["trace"]
     pairs = list(_pairs(summary, trace))
+    research_calls = defaultdict(int)
+    for rounds in trace.get("leadResearch", {}).values():
+        for turn in rounds:
+            for step in turn["steps"]:
+                research_calls[step["role"]] += 1
     sample_set = _independent_sample_set(summary["groups"], trace)
     commitments = {
         arm["seed_commitment"]
@@ -378,6 +396,7 @@ def _bundle(evidence):
         "commitments": commitments,
         "sample_set": sample_set,
         "pairs": pairs,
+        "research_calls": dict(research_calls),
         "gaps": gaps,
         "cluster_delta_pp": mean(delta for _, _, delta in pairs) if pairs else None,
     }
@@ -548,6 +567,10 @@ def _strategy(spec, directory):
     for bundle in bundles:
         by_module[bundle["workpoint"]["originalFamilyHash"]].append(bundle)
     modules = [_module(by_module[key]) for key in sorted(by_module)]
+    research_calls = defaultdict(int)
+    for bundle in bundles:
+        for role, count in bundle["research_calls"].items():
+            research_calls[role] += count
     global_gaps = set()
     if invalid:
         global_gaps.add("invalid_or_repeated_evidence")
@@ -577,6 +600,7 @@ def _strategy(spec, directory):
         "providerFingerprint": spec["providerFingerprint"].lower(),
         "qualified": not global_gaps and all(not module["gaps"] for module in modules),
         "verified_deliveries": len(bundles),
+        **({"research_calls": dict(research_calls)} if research_calls else {}),
         "invalid_evidence": invalid,
         "modules": modules,
         "statistics": statistics,

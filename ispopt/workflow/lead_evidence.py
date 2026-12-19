@@ -9,6 +9,9 @@ ACTIONS = {
     "test": ("supported", "counterexample"),
     "probe": ("supported", "counterexample", "unavailable"),
     "program": ("supported", "counterexample", "unavailable"),
+    "science": ("supported", "counterexample", "unavailable"),
+    "intervene": ("supported", "counterexample", "unavailable"),
+    "transfer": ("supported", "counterexample", "unavailable"),
     "review": ("review_requested",),
     "critique": ("challenged", "endorsed"),
     "handoff": ("handed_off",),
@@ -45,10 +48,32 @@ def require(value):
 
 
 def group_id(key):
-    require(type(key) is str and re.fullmatch(r"single-(?:0[1-9]|10)", key))
+    require(type(key) is str and re.fullmatch(r"(?:single|system)-(?:0[1-9]|10)", key))
+
+
+def research_group_ids(groups):
+    keys = set()
+    research = []
+    for group in groups:
+        key = group["id"]
+        require(type(key) is str and key not in keys)
+        keys.add(key)
+        if group["strategy"] == "direct":
+            require(re.fullmatch(r"direct-(?:0[1-9]|10)", key))
+        else:
+            require(group["strategy"] == "research")
+            group_id(key)
+            research.append(key)
+    require(research)
+    return research
+
+
+POLICIES = ("adaptive", "mechanism_first", "counterexample_first", "cost_first")
 
 
 def validate_policy(policy):
+    require(type(policy) is dict)
+    v2 = policy.get("version") == 2
     _keys(
         policy,
         (
@@ -57,25 +82,48 @@ def validate_policy(policy):
             "maxActionsPerRound",
             "providers",
             "developmentProbes",
+            *(("policy",) if v2 else ()),
+            *(("libraryHash",) if v2 and "libraryHash" in policy else ()),
         ),
     )
     require(
         _count(policy["version"])
-        and policy["version"] == 1
+        and policy["version"] in (1, 2)
         and _digest(policy["briefHash"])
     )
     require(
         _count(policy["maxActionsPerRound"]) and 2 <= policy["maxActionsPerRound"] <= 40
     )
     require(type(policy["developmentProbes"]) is bool)
+    if v2:
+        require(policy["policy"] in POLICIES)
+        require("libraryHash" not in policy or _digest(policy["libraryHash"]))
     roles = policy["providers"]
     require(type(roles) is dict and set(roles) in ({"lead"}, {"lead", "reviewer"}))
     for identity in roles.values():
-        _keys(identity, ("kind", "fingerprint"))
+        _keys(
+            identity,
+            (
+                "kind",
+                "fingerprint",
+                *(
+                    {"strategyFingerprint"}
+                    if "strategyFingerprint" in identity
+                    else set()
+                ),
+            ),
+        )
         require(
             identity["kind"] in ("local", "openai-compatible")
             and _digest(identity["fingerprint"])
+            and (
+                "strategyFingerprint" not in identity
+                or _digest(identity["strategyFingerprint"])
+            )
         )
+    require(
+        len({"strategyFingerprint" in identity for identity in roles.values()}) == 1
+    )
 
 
 def final_state(steps, limit):
@@ -120,7 +168,7 @@ def eligible(history):
             ready.difference_update(
                 parent
                 for parent in step["parents"]
-                if step["action"] != "program"
+                if step["action"] not in ("program", "science", "transfer")
                 or history[parent]["action"] == "hypothesis"
             )
         elif step["status"] == "challenged":
@@ -180,7 +228,20 @@ def validate_rounds(rounds, policy, *, complete=False):
                 require(source in SOURCES and _count(count) and 1 <= count <= 4096)
                 require(source != "reference_mismatch" or status == "counterexample")
                 require(source != "source_sampled" or count == 4096)
-            elif action == "program":
+            elif action == "intervene":
+                require(policy["version"] == 2 and _count(count))
+                if status == "unavailable":
+                    require(count == 0 and source is None)
+                elif source == "graph_sampled":
+                    require(count == 4096)
+                else:
+                    require(source == "graph_exhaustive" and 1 <= count <= 4096)
+            elif action in ("program", "science", "transfer"):
+                require(action == "program" or policy["version"] == 2)
+                require(
+                    action != "transfer"
+                    or ("libraryHash" in policy and source != "development_trace")
+                )
                 require(_count(count))
                 if status == "unavailable":
                     require(count == 0 and source is None)

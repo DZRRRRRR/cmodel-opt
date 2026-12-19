@@ -2,11 +2,12 @@
 
 from hashlib import sha256
 from itertools import product
-from math import prod
+from math import prod, sqrt
+from statistics import fmean
 
 from ispopt.explore.engine import fingerprint
 
-from . import lab_probe, lab_program, oracle
+from . import lab_probe, lab_program, oracle, science
 from .theory_check import _evaluate, _MAX_ERROR, _POINT_LIMIT, _point_at, _points
 
 
@@ -163,6 +164,18 @@ def _cases(graph, local, target):
     return source, size, samples, [_evaluate(term, row) for row in samples]
 
 
+def _predictions(proposal, samples):
+    if proposal.get("action") != "science":
+        return lab_program.evaluate(proposal["code"], samples)
+    columns = {name: [row[name] for row in samples] for name in samples[0]}
+    actual = science.evaluate(proposal["code"], columns)
+    # An exactly integral vector has the same identity across both engines.
+    return [
+        int(value) if type(value) is float and value.is_integer() else value
+        for value in actual
+    ]
+
+
 def _compare(parent, panel, samples, expected, errors, tolerance):
     previous = parent["evidence"]
     base = {"parent": parent["id"]}
@@ -171,7 +184,12 @@ def _compare(parent, panel, samples, expected, errors, tolerance):
     if previous["panel"] != panel:
         return {**base, "status": "different_target_or_tolerance"}
     # Re-evaluate one bounded local control. No model, compilation or adapter calls.
-    before = lab_program.evaluate(parent["proposal"]["code"], samples)
+    control = (
+        previous["reused"]
+        if parent["proposal"]["action"] == "transfer"
+        else parent["proposal"]
+    )
+    before = _predictions(control, samples)
     if fingerprint(before) != previous["outputDigest"]:
         raise ValueError("cannot reproduce the parent program")
     failed = {
@@ -198,8 +216,9 @@ def run(graph, local, proposal, records):
         if type(tolerance) is not int or not 0 <= tolerance <= _MAX_ERROR:
             raise ValueError("tolerance must be a nonnegative integer up to 2^64-1")
         source, size, samples, expected = _cases(graph, local, proposal["target"])
-        actual = lab_program.evaluate(proposal["code"], samples)
-        errors = [abs(a - b) for a, b in zip(actual, expected, strict=True)]
+        actual = _predictions(proposal, samples)
+        residuals = [a - b for a, b in zip(actual, expected, strict=True)]
+        errors = list(map(abs, residuals))
         worst = max(range(len(errors)), key=errors.__getitem__)
         failed = sum(e > tolerance for e in errors)
         panel = fingerprint([proposal["target"], tolerance, samples, expected])
@@ -224,10 +243,22 @@ def run(graph, local, proposal, records):
             },
             "scope": "tested_local_inputs_only_no_engineering_measurement",
         }
+        if proposal.get("action") == "science":
+            result["residuals"] = {
+                "mean_error": fmean(residuals),
+                "mae": fmean(errors),
+                "rmse": sqrt(fmean(error * error for error in errors)),
+            }
+            result["panel_type"] = {
+                "development_trace": "ordered_development_observations",
+                "source_exhaustive": "exhaustive_node_grid",
+                "source_sampled": "sampled_node_grid",
+            }[source]
         for parent in reversed(records):
-            if (
-                parent["id"] in proposal["parents"]
-                and parent["proposal"]["action"] == "program"
+            if parent["id"] in proposal["parents"] and parent["proposal"]["action"] in (
+                "program",
+                "science",
+                "transfer",
             ):
                 result["comparison"] = _compare(
                     parent, panel, samples, expected, errors, tolerance

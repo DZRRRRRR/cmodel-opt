@@ -288,8 +288,28 @@ def _trace(run, journal, summary):
             if "leadResearch" in journal["taskCard"]
             else {}
         ),
+        **(
+            {"leadSeals": lead_seals(journal)}
+            if journal["taskCard"].get("leadResearch", {}).get("version") == 2
+            else {}
+        ),
         "slots": slots,
         "audit": audit,
+    }
+
+
+def lead_seals(journal):
+    """Commit to the private development lineage without publishing graphs."""
+    from .lead_evidence import research_group_ids
+
+    keys = research_group_ids(journal["taskCard"]["groups"])
+    return {
+        key: [
+            e["evidenceHash"]
+            for e in journal["events"]
+            if e["kind"] == "round_completed" and e["group"] == key
+        ]
+        for key in keys
     }
 
 
@@ -324,7 +344,27 @@ def _check_card(card, summary):
             for k, v in summary["groups"][0]["baseline_resources"].items()
         )
     )
-    _keys(identity, _IDENTITY)
+    extra = (
+        {"strategyImplementationHash"}
+        if "strategyImplementationHash" in identity
+        else set()
+    )
+    _keys(identity, _IDENTITY | extra)
+    lead = card.get("leadResearch")
+    if lead is not None:
+        from .project import lead_strategy_hash
+
+        bound = all(
+            "strategyFingerprint" in value for value in lead["providers"].values()
+        )
+        _require(bound == bool(extra) and (card["mode"] == "single" or bound))
+        if bound:
+            _require(
+                identity["strategyHash"]
+                == lead_strategy_hash(identity["strategyImplementationHash"], lead)
+            )
+    else:
+        _require(not extra)
     _keys(identity["sources"], ASSETS)
     _require(all(_hash(v) for k, v in identity.items() if k != "sources"))
     _require(all(_hash(v) for v in identity["sources"].values()))
@@ -600,6 +640,11 @@ def _check_trace(trace, summary, card, case):
             *({"prestudy"} if "prestudy" in card else set()),
             *({"investigation"} if "deepResearch" in card else set()),
             *({"leadResearch"} if "leadResearch" in card else set()),
+            *(
+                {"leadSeals"}
+                if card.get("leadResearch", {}).get("version") == 2
+                else set()
+            ),
         },
     )
     _interval(trace["preparedFrom"], trace["preparedAt"])
@@ -610,9 +655,17 @@ def _check_trace(trace, summary, card, case):
     views = {g["id"]: g for g in case["groups"]}
     calls = _check_calls(trace, case, groups, summary["budget"])
     if "leadResearch" in card:
-        from .lead_evidence import validate_rounds
+        from .lead_evidence import research_group_ids, validate_rounds
 
-        _keys(trace["leadResearch"], groups)
+        _keys(trace["leadResearch"], research_group_ids(summary["groups"]))
+        if "leadSeals" in trace:
+            _keys(trace["leadSeals"], trace["leadResearch"].keys())
+            for seals in trace["leadSeals"].values():
+                _require(
+                    type(seals) is list
+                    and len(seals) == summary["budget"]["rounds"]
+                    and all(_hash(v) for v in seals)
+                )
         _require(
             fingerprint(trace["leadResearch"])
             == fingerprint(case["autonomy"].get("leadResearch"))
@@ -928,7 +981,7 @@ def _assemble(trace, summary, card, delivery, studio):
                 )
                 previous_round = [study_node]
         for turn in range(1, summary["budget"]["rounds"] + 1):
-            if "leadResearch" in trace:
+            if key in trace.get("leadResearch", {}):
                 report = trace["leadResearch"][key][turn - 1]
                 for step in report["steps"]:
                     provider = card["leadResearch"]["providers"][step["role"]]

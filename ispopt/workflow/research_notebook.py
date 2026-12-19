@@ -1,5 +1,6 @@
 """Render the public or explicitly private study projection as a research notebook."""
 
+from math import isfinite
 import re
 from unicodedata import category
 
@@ -494,6 +495,19 @@ def _program(lines, proposal, evidence):
                 lines.append(
                     f"- 与 {label} 无法配对 — 目标或容差有变，或上次缺少有效读数。"
                 )
+        if residuals := _obj(evidence.get("residuals")):
+            panel = _label(
+                {
+                    "exhaustive_node_grid": "原版节点声明域穷举",
+                    "sampled_node_grid": "原版节点声明域抽样",
+                    "ordered_development_observations": "有序开发观测",
+                },
+                evidence.get("panel_type"),
+            )
+            lines.append(
+                f"- 残差面板 — {panel}。均值 {_reading(residuals.get('mean_error'))}，"
+                f"MAE {_reading(residuals.get('mae'))}，RMSE {_reading(residuals.get('rmse'))}。"
+            )
     # Unavailable attempts may contain any text. Keep it inside a literal block.
     code = proposal.get("code")
     if type(code) is str:
@@ -508,6 +522,102 @@ def _program(lines, proposal, evidence):
         lines.extend(["", "本次提交的实验程序", "", fence, *rows, fence])
 
 
+def _reading(value):
+    if type(value) is float and isfinite(value):
+        return format(value, ".8g")
+    if type(value) is dict and value.keys() == {"numerator", "denominator"}:
+        numerator, denominator = (
+            _number(value["numerator"]),
+            _number(value["denominator"]),
+        )
+        if numerator and denominator:
+            return numerator + "/" + denominator
+    return _number(value) or "无读数"
+
+
+def _intervention(lines, proposal, evidence):
+    spec = _obj(proposal.get("spec"))
+    lines.extend(
+        [
+            f"- 原图子图 — {_ids(spec.get('nodes'))}。干预 {_code(spec.get('intervene'))}，观察 {_code(spec.get('observe'))}。",
+            "- 边界输入域 — " + _domain(spec.get("variables")),
+            "- 观察效应为干预后减干预前，单位是观察节点的整数输出单位。",
+        ]
+    )
+    if evidence.get("status") == "unavailable":
+        lines.append("- 本次未测量 — " + _text(evidence.get("reason")))
+        return
+    if fit := _obj(evidence.get("fit")):
+        lines.append(
+            f"- 效应模型使用建模子集拟合。变量 {_code(fit.get('variable'))}，斜率 {_reading(fit.get('slope'))}，截距 {_reading(fit.get('intercept'))}。"
+        )
+    for key, title in (("modeling", "建模子集"), ("challenge", "未参与拟合的挑战子集")):
+        result = _obj(evidence.get(key))
+        if not result:
+            continue
+        lines.append(
+            f"- {title} — 检查 {_reading(result.get('checked'))} 点、超差 {_reading(result.get('violations'))} 点。"
+            f"基线最大绝对残差 {_reading(result.get('max_baseline_error'))}，效应最大绝对残差 {_reading(result.get('max_effect_error'))}。"
+        )
+        if direction := _obj(result.get("direction")):
+            lines.append(
+                f"  - 效应范围 {_numbers(result.get('effect_range'))}。输出下降 {_reading(direction.get('decreased'))} 点、"
+                f"不变 {_reading(direction.get('unchanged'))} 点、上升 {_reading(direction.get('increased'))} 点。"
+            )
+        witness = _obj(_obj(result.get("worst")).get("effect"))
+        if witness:
+            lines.append(
+                f"  - 最大效应残差位置 {_inputs(witness.get('inputs'))}。干预前 {_reading(witness.get('original'))}、干预后 {_reading(witness.get('intervened'))}，"
+                f"预测效应 {_reading(witness.get('predicted_effect'))}、实际效应 {_reading(witness.get('observed_effect'))}。"
+            )
+    lines.append(
+        "- 两个子集来自同一声明输入域，且显式边界在干预前后固定。独立留出没有参与。"
+    )
+
+
+def _attribution(lines, row):
+    attribution = _obj(row.get("attribution"))
+    if not attribution:
+        return
+    verdict = _label(
+        {
+            "consistent": "实施符合声明",
+            "mismatch": "实施偏离声明",
+            "unknown": "无法确认实施归因",
+        },
+        attribution.get("verdict"),
+    )
+    if controls_for := _ids(attribution.get("controls_for")):
+        verdict = f"配对对照（用于 {controls_for}）"
+    prototype = _label(
+        {
+            "matched": "原型局部表现一致",
+            "different": "原型局部表现不同",
+            "unavailable": "原型未能核对",
+            "not_requested": "未要求核对原型",
+        },
+        attribution.get("prototype"),
+    )
+    lines.append(f"  - 结构归因 — {verdict} · {prototype}。")
+    for check in _rows(attribution.get("checks")):
+        observed = check.get("observed")
+        result = (
+            "观察到"
+            if observed is True
+            else "未观察到"
+            if observed is False
+            else "缺少可比图"
+        )
+        lines.append(
+            f"  - 预期修改 {_code(check.get('node'))} · {_code(check.get('change'))} · {result}。"
+        )
+    if control := _obj(attribution.get("control")):
+        lines.append(
+            f"  - 同轮配对对照 {_code(control.get('candidate'))}，候选相对对照的总代价代理变化 {_reading(control.get('total_delta'))}。"
+        )
+    _bullets(lines, attribution, [("diagnosis", "排查线索"), ("next", "下一项验证")])
+
+
 def _lead(lines, rounds):
     import json
 
@@ -516,6 +626,9 @@ def _lead(lines, rounds):
         "test": "数学试验",
         "probe": "开发观测分析",
         "program": "程序实验",
+        "science": "科学试验",
+        "intervene": "跨节点干预",
+        "transfer": "复验跨项目经验",
         "review": "请求复核",
         "critique": "独立复核",
         "handoff": "提交工程试验",
@@ -533,7 +646,12 @@ def _lead(lines, rounds):
         "abstained": "本轮无交接",
         "challenged": "审查员提出质疑",
     }
-    sources = {**_SOURCE, "development_trace": "原版开发观测表"}
+    sources = {
+        **_SOURCE,
+        "development_trace": "原版开发观测表",
+        "graph_exhaustive": "原图子图声明边界域穷举",
+        "graph_sampled": "原图子图声明边界域抽样",
+    }
     for report in _rows(rounds):
         lines.extend(
             [
@@ -603,8 +721,10 @@ def _lead(lines, rounds):
                         "重建输出",
                     )
                     _representation(lines, evidence["representation"])
-                if action == "program":
+                if action in ("program", "science"):
                     _program(lines, proposal, evidence)
+                if action == "intervene":
+                    _intervention(lines, proposal, evidence)
                 if action == "probe":
                     lines.append(
                         "- 试验定义 — "
@@ -651,6 +771,7 @@ def _lead(lines, rounds):
                 lines.append(
                     f"- {_code(row['candidate'])} · 父图 {_code(row.get('parent')) or '未记录'} · {metric} {actual} · {verdict} · {_code(row.get('category'))}"
                 )
+                _attribution(lines, row)
             lines.append("")
 
 

@@ -7,7 +7,7 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     command = argv[0] if argv else None
     if command in ("-V", "--version"):
-        print("ispopt.workflow 3.1.0")
+        print("ispopt.workflow 4.0.0")
         return 0
     if command in ("-h", "--help"):
         print(
@@ -21,6 +21,7 @@ def main(argv=None):
             "  research             Analyze source structure and optional development signals offline.\n"
             "  study RUN            Inspect lead decisions, research and local counterexamples.\n"
             "  replay               Review or replay recorded workflow learning.\n"
+            "  evolve               Propose, qualify and activate a research policy offline.\n"
             "  promote MATRIX       Check strategy promotion and rollback evidence.\n"
             "Use --version for the CLI version and COMMAND --help for options.\n"
             "Manual commands follow below.\n"
@@ -51,6 +52,11 @@ def main(argv=None):
         from .research_cli import main as research_main
 
         return research_main(argv[1:])
+
+    if command == "evolve":
+        from .evolution import main as evolution_main
+
+        return evolution_main(argv[1:])
 
     if command == "promote":
         from .promotion import main as promotion_main

@@ -83,6 +83,7 @@
         "objectiveHash": {"$ref":"#/$defs/digest"},
         "evaluatorHash": {"$ref":"#/$defs/digest"},
         "strategyHash": {"$ref":"#/$defs/digest"},
+        "strategyImplementationHash": {"$ref":"#/$defs/digest"},
         "workerHash": {"$ref":"#/$defs/digest"},
         "holdoutCommitment": {"$ref":"#/$defs/digest"}
       },
@@ -870,11 +871,11 @@
         "index":{"type":"integer","minimum":1,"maximum":40},
         "id":{"$ref":"#/$defs/leadId"},
         "role":{"enum":["lead","reviewer"]},
-        "action":{"enum":["hypothesis","test","probe","program","review","critique","handoff"]},
+        "action":{"enum":["hypothesis","test","probe","program","science","intervene","transfer","review","critique","handoff"]},
         "parents":{"$ref":"#/$defs/leadIds"},
         "status":{"enum":["recorded","supported","counterexample","unavailable","review_requested","challenged","endorsed","handed_off"]},
         "checked":{"type":["integer","null"],"minimum":0,"maximum":4096},
-        "source":{"enum":[null,"source_exhaustive","source_sampled","reference_mismatch","declared_subproblem","development_trace"]},
+        "source":{"enum":[null,"source_exhaustive","source_sampled","reference_mismatch","declared_subproblem","development_trace","graph_exhaustive","graph_sampled"]},
         "startedAt":{"$ref":"#/$defs/time"},
         "endedAt":{"$ref":"#/$defs/time"},
         "durationMs":{"$ref":"#/$defs/count"},
@@ -916,8 +917,13 @@
           "minProperties": 1,
           "maxProperties": 20
         },
+        "leadSeals": {
+          "type":"object","propertyNames":{"pattern":"^(single|system)-(0[1-9]|10)$"},
+          "additionalProperties":{"type":"array","items":{"$ref":"#/$defs/digest"},"minItems":1,"maxItems":20},
+          "minProperties":1,"maxProperties":10
+        },
         "leadResearch": {
-          "type":"object","propertyNames":{"$ref":"#/$defs/group"},
+          "type":"object","propertyNames":{"pattern":"^(single|system)-(0[1-9]|10)$"},
           "additionalProperties":{"type":"array","items":{"$ref":"#/$defs/leadReport"},"minItems":1,"maxItems":20},
           "minProperties":1,"maxProperties":10
         },
@@ -1443,7 +1449,7 @@
         {
           "properties": {
             "stage": {"const":"N4"},
-            "nodeId": {"pattern":"^N4/single-(0[1-9]|10)/r([1-9]|1[0-9]|20)/lead/([1-9]|[1-3][0-9]|40)$"},
+            "nodeId": {"pattern":"^N4/(single|system)-(0[1-9]|10)/r([1-9]|1[0-9]|20)/lead/([1-9]|[1-3][0-9]|40)$"},
             "owner":{"const":"provider"},"group":{"$ref":"#/$defs/group"},"candidateId":{"type":"null"},
             "status":{"const":"passed"},"failureClass":{"type":"null"},"artifacts":{"$ref":"#/$defs/N4LeadArtifacts"}
           }

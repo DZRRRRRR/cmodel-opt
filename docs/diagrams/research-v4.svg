@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1200" height="1170" viewBox="0 0 1200 1170">
+<title id="title">从算法假设到下一代研究策略</title><desc id="desc">用局部实验排除错误原理，用同父对照分离结构收益，用独立资格验证决定下一次启用哪套策略。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#59778c"/></marker>
+<marker id="return" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#00796c"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-weight:450}.bold{font-weight:680}.num{font-family:Menlo,Consolas,monospace;font-weight:600;letter-spacing:1px}</style>
+<rect width="1200" height="1170" rx="15" fill="#f7f9fb"/>
+<text x="48" y="53" font-size="29" text-anchor="start" fill="#0d2f46" class="bold">从算法假设到下一代研究策略</text>
+<text x="48" y="87" font-size="16" text-anchor="start" fill="#50697a" class="">用局部实验排除错误原理，用同父对照分离结构收益，用独立资格验证决定下一次启用哪套策略。</text>
+<text x="1150" y="51" font-size="15" text-anchor="end" fill="#00796c" class="num">WORKFLOW   /   4.0</text>
+<rect x="48" y="116" width="1104" height="82" rx="14" stroke="#12384f" fill="#12384f"/>
+<text x="600.0" y="150" font-size="19" text-anchor="middle" fill="#ffffff" class="bold">启动前冻结项目约束与授权</text>
+<text x="600.0" y="178" font-size="15" text-anchor="middle" fill="#d5e7ef" class="">原始图和 IQ　·　开发数据范围　·　独立验收数据　·　质量线与吞吐　·　成本接口　·　模型角色与预算</text>
+<path d="M600 198V231" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="350" y="231" width="500" height="89" rx="14" stroke="#9acbbb" fill="#e1f4ed"/>
+<text x="600.0" y="265" font-size="19" text-anchor="middle" fill="#006653" class="bold">01　主研提出竞争原理</text>
+<text x="600.0" y="293" font-size="15" text-anchor="middle" fill="#39576a" class="">读源码，写下行为模型、关键假设和反证条件</text>
+<rect x="48" y="231" width="250" height="89" rx="14" stroke="#ebca93" fill="#fff3df"/>
+<text x="173.0" y="265" font-size="19" text-anchor="middle" fill="#884d1e" class="bold">证据不足时停止</text>
+<text x="173.0" y="293" font-size="15" text-anchor="middle" fill="#39576a" class="">保留记录，不派发候选</text>
+<path d="M350 275H298" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M600 320V354" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="200" y="354" width="800" height="89" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="600.0" y="388" font-size="19" text-anchor="middle" fill="#143b55" class="bold">02　根据疑点选择实验</text>
+<text x="600.0" y="416" font-size="15" text-anchor="middle" fill="#39576a" class="">跨节点干预　/　整数推导　/　数值程序　/　迁移复验　/　独立审查</text>
+<path d="M1000 397H1090V276H850" fill="none" stroke="#00796c" stroke-width="2" marker-end="url(#return)"/>
+<text x="940" y="258" font-size="15" text-anchor="middle" fill="#00796c" class="bold">反例或新问题</text>
+<path d="M600 443V477" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="200" y="477" width="800" height="89" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="600.0" y="511" font-size="19" text-anchor="middle" fill="#143b55" class="bold">03　交接工程实现</text>
+<text x="600.0" y="539" font-size="15" text-anchor="middle" fill="#39576a" class="">声明改动字段和预期机制，按需关联原型与成本预测。Sol 提交候选和可比对照。</text>
+<path d="M600 566V600" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="200" y="600" width="800" height="89" rx="14" stroke="#9acbbb" fill="#e1f4ed"/>
+<text x="600.0" y="634" font-size="19" text-anchor="middle" fill="#006653" class="bold">04　核对实际实现和收益</text>
+<text x="600.0" y="662" font-size="15" text-anchor="middle" fill="#39576a" class="">计算相对父图和对照的变化，区分实现偏差、质量超限、成本转移和收益未分离。</text>
+<path d="M1000 644H1138V216H776V231" fill="none" stroke="#00796c" stroke-width="2" marker-end="url(#return)"/>
+<text x="1048" y="627" font-size="15" text-anchor="middle" fill="#00796c" class="bold">下一轮</text>
+<path d="M200 646H70V736H199" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="200" y="703" width="350" height="86" rx="14" stroke="#ebca93" fill="#fff3df"/>
+<text x="375.0" y="737" font-size="19" text-anchor="middle" fill="#884d1e" class="bold">锁定后独立验收</text>
+<text x="375.0" y="765" font-size="15" text-anchor="middle" fill="#39576a" class="">只做保留或回退决定</text>
+<path d="M775 689V703" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="574" y="703" width="426" height="86" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="787.0" y="737" font-size="19" text-anchor="middle" fill="#143b55" class="bold">封存开发证据</text>
+<text x="787.0" y="765" font-size="15" text-anchor="middle" fill="#39576a" class="">核验交付摘要、私有记录和开发轮次</text>
+<path d="M786 789V811H600V830" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="200" y="830" width="800" height="83" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="600.0" y="864" font-size="19" text-anchor="middle" fill="#143b55" class="bold">05　按历史前缀回放，生成候选研究策略</text>
+<text x="600.0" y="892" font-size="15" text-anchor="middle" fill="#39576a" class="">保留可迁移的原型与反例，在目标 IP 重新检验。历史命中数只用于研究排序。</text>
+<path d="M600 913V943" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="200" y="943" width="800" height="86" rx="14" stroke="#12384f" fill="#12384f"/>
+<text x="600.0" y="977" font-size="19" text-anchor="middle" fill="#ffffff" class="bold">06　多工况独立资格验证</text>
+<text x="600.0" y="1005" font-size="15" text-anchor="middle" fill="#d5e7ef" class="">候选与回退策略各自对比直接组。双方工程预算一致，额外研究调用单列。</text>
+<path d="M600 1029V1049H224V1066" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="1066" width="352" height="81" rx="14" stroke="#ebca93" fill="#fff3df"/>
+<text x="224.0" y="1100" font-size="19" text-anchor="middle" fill="#884d1e" class="bold">阻断</text>
+<text x="224.0" y="1128" font-size="15" text-anchor="middle" fill="#39576a" class="">回退策略未合格，不写启用清单</text>
+<path d="M600 1029V1049H600V1066" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="424" y="1066" width="352" height="81" rx="14" stroke="#c4d4de" fill="#ffffff"/>
+<text x="600.0" y="1100" font-size="19" text-anchor="middle" fill="#143b55" class="bold">回退</text>
+<text x="600.0" y="1128" font-size="15" text-anchor="middle" fill="#39576a" class="">仅回退策略合格，保留旧策略</text>
+<path d="M600 1029V1049H976V1066" fill="none" stroke="#59778c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="800" y="1066" width="352" height="81" rx="14" stroke="#9acbbb" fill="#e1f4ed"/>
+<text x="976.0" y="1100" font-size="19" text-anchor="middle" fill="#006653" class="bold">晋级</text>
+<text x="976.0" y="1128" font-size="15" text-anchor="middle" fill="#39576a" class="">双方均合格，导出新策略清单</text>
+</svg>

@@ -363,18 +363,27 @@ def main(argv):
                     args.run, state, private=args.private
                 ).items()
             }
+        direct_group = False
         if "leadResearch" in state["taskCard"]:
             from .lead import study as verify_lead
 
             error_code = "lead_research_changed"
 
-            result = {
-                key: {"leadResearch": rounds}
-                for key, rounds in verify_lead(
-                    args.run, state, private=args.private
-                ).items()
-            }
-        if args.group is not None:
+            direct_group = any(
+                row["id"] == args.group and row["strategy"] == "direct"
+                for row in state["taskCard"]["groups"]
+            )
+            result = (
+                {}
+                if direct_group
+                else {
+                    key: {"leadResearch": rounds}
+                    for key, rounds in verify_lead(
+                        args.run, state, private=args.private
+                    ).items()
+                }
+            )
+        if args.group is not None and not direct_group:
             result = {args.group: result[args.group]}
         if args.private and "prestudy" in state["taskCard"]:
             for key, report in result.items():

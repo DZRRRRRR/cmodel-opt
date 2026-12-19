@@ -1027,7 +1027,7 @@ def replay(run, group_id=None, *, strategy=None):
     provider_plans = _provider_plans(journal.get("events", []), identifier)
     recorded_research = {}
     recorded_lead = {}
-    if "leadResearch" in manifest.get("config", {}):
+    if not direct and "leadResearch" in manifest.get("config", {}):
         from .lead import verify_records
 
         recorded_lead = {

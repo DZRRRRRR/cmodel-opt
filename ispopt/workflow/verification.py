@@ -500,17 +500,18 @@ def _validate_card(card, summary, version):
             code,
         )
     if version == 2 and "leadResearch" in card:
-        from .lead_evidence import validate_policy
+        from .lead_evidence import research_group_ids, validate_policy
 
         extra.add("leadResearch")
         _check(
-            not {"prestudy", "deepResearch"} & card.keys()
-            and card["mode"] == "single"
-            and all(g.get("strategy") == "research" for g in card["groups"]),
+            not {"prestudy", "deepResearch"} & card.keys(),
             code,
         )
         try:
             validate_policy(card["leadResearch"])
+            required = research_group_ids(card["groups"])
+            prefix = "single-" if card["mode"] == "single" else "system-"
+            _check(all(key.startswith(prefix) for key in required), code)
         except (TypeError, ValueError, KeyError):
             _check(False, code)
     _keys(card, _CARD_FIELDS | present | extra, code)
